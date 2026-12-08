@@ -1,0 +1,114 @@
+rules_version = '2';
+
+// Regras do Painel Aqualela.
+// - Só entra quem tem documento em /socias/{e-mail em minúsculas} (e não está com ativo = false).
+// - Toda gravação leva o e-mail de quem gravou (atualizadoPor). Ninguém grava em nome de outra pessoa.
+// - O histórico (/log) só aceita inclusão: não pode ser editado nem apagado.
+// - Informativos e obrigações só ficam "conferidos" com DUAS fontes e conferência de OUTRA sócia
+//   (quem escreveu o conteúdo não pode conferir o próprio texto). Mudou o conteúdo, a conferência cai.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function isSocia() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/socias/$(email()))
+        && get(/databases/$(database)/documents/socias/$(email())).data.get('ativo', true) != false;
+    }
+    function assinado() {
+      return request.resource.data.atualizadoPor == email();
+    }
+
+    // Conferência em dupla (informativos e catálogo de obrigações)
+    function semConferenciaNaCriacao() {
+      return request.resource.data.get('conferidoPor', null) == null
+        && request.resource.data.get('autorConteudo', '') == email();
+    }
+    function conferenciaValida(camposConteudo) {
+      let novo = request.resource.data.get('conferidoPor', null);
+      let antigo = resource.data.get('conferidoPor', null);
+      let mudouConteudo = request.resource.data.diff(resource.data).affectedKeys().hasAny(camposConteudo);
+      return (mudouConteudo
+                && novo == null
+                && request.resource.data.get('autorConteudo', '') == email())
+        || (!mudouConteudo && (
+              novo == antigo
+              || novo == null
+              || (novo == email()
+                  && request.resource.data.get('autorConteudo', '') != email()
+                  && request.resource.data.get('fonte1', '') != ''
+                  && request.resource.data.get('fonte2', '') != '')));
+    }
+
+    match /socias/{id} {
+      allow read: if isSocia();
+      allow create, update: if isSocia() && assinado() && id == id.lower();
+      allow delete: if false; // use ativo = false
+    }
+
+    match /clientes/{id} {
+      allow read: if isSocia();
+      allow create, update: if isSocia() && assinado();
+      allow delete: if false; // use ativo = false, para não perder o histórico
+    }
+
+    match /entregas/{id} {
+      allow read: if isSocia();
+      // Quem marca "entregue" fica registrada como a pessoa que entregou.
+      allow create: if isSocia() && assinado()
+        && (request.resource.data.get('status', '') != 'entregue'
+            || request.resource.data.get('entreguePor', '') == email());
+      allow update: if isSocia() && assinado()
+        && (request.resource.data.get('entreguePor', '') == resource.data.get('entreguePor', '')
+            || request.resource.data.get('entreguePor', '') == email()
+            || request.resource.data.get('entreguePor', '') == '');
+      allow delete: if false;
+    }
+
+    match /obrigacoes/{id} {
+      allow read: if isSocia();
+      allow create: if isSocia() && assinado() && semConferenciaNaCriacao();
+      allow update: if isSocia() && assinado()
+        && conferenciaValida(['nome', 'regra', 'regimes', 'periodicidade', 'temFolha', 'fonte1', 'fonte2']);
+      allow delete: if isSocia();
+    }
+
+    match /informativos/{id} {
+      allow read: if isSocia();
+      allow create: if isSocia() && assinado() && semConferenciaNaCriacao();
+      allow update: if isSocia() && assinado()
+        && conferenciaValida(['titulo', 'texto', 'area', 'fonte1', 'fonte2']);
+      allow delete: if isSocia() && resource.data.get('conferidoPor', null) == null;
+    }
+
+    match /demandas/{id} {
+      allow read: if isSocia();
+      allow create, update: if isSocia() && assinado();
+      allow delete: if isSocia();
+    }
+
+    match /simulacoes/{id} {
+      allow read: if isSocia();
+      allow create, update: if isSocia() && assinado();
+      allow delete: if isSocia();
+    }
+
+    match /parametros/{id} {
+      allow read: if isSocia();
+      allow create, update: if isSocia() && assinado();
+      allow delete: if false;
+    }
+
+    match /log/{id} {
+      allow read: if isSocia();
+      allow create: if isSocia()
+        && request.resource.data.quem == email()
+        && request.resource.data.em == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

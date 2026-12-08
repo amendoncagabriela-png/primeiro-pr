@@ -1,0 +1,51 @@
+# Painel Aqualela
+
+Painel de trabalho das sócias da Aqualela para acompanhar os clientes: obrigações acessórias do mês (pendentes, atrasadas, entregues e por quem), pastas e backups no OneDrive, demandas que chegam por e-mail, comparação de regimes tributários com o reflexo em 2027 e informativos para os clientes em PDF ou imagem para WhatsApp.
+
+Tudo fica registrado: quem cadastrou, quem entregou, quem conferiu, quem leu cada informativo e quem enviou para cada cliente.
+
+## Hospedagem recomendada
+
+É a mesma estrutura da Rotina BIN, que vocês já usam:
+
+| Parte | Onde fica | Custo |
+| --- | --- | --- |
+| Tela do painel (`index.html`) | GitHub Pages: `https://amendoncagabriela-png.github.io/primeiro-pr/aqualela/` | gratuito |
+| Login de cada sócia e banco de dados | **Projeto Firebase próprio da Aqualela** (não use o `rotina-lojas`) | plano gratuito (Spark) atende um escritório |
+| Arquivos (recibos, backups, documentos) | OneDrive que vocês já usam: o painel guarda **só o link** | já existente |
+
+Por que assim:
+- Cada sócia entra com o próprio e-mail. As regras do banco (`firestore.rules`) gravam o e-mail de quem fez cada coisa, e ninguém consegue gravar em nome de outra pessoa.
+- O histórico (`log`) só aceita inclusão: não pode ser editado nem apagado.
+- Os documentos dos clientes continuam no OneDrive. Assim não há cópia de dados fiscais em outro lugar, e o backup segue como hoje.
+- O código fica público no GitHub, mas os dados não ficam: sem login liberado, ninguém lê nada. Se preferirem o código privado, dá para mover a pasta para um repositório privado com Firebase Hosting (também gratuito).
+
+## Modo demonstração
+
+Enquanto `firebase-config.js` estiver com `apiKey` vazio, o painel abre em **modo demonstração**: clientes fictícios, duas sócias de teste (Ana e Bia) e dados guardados só no navegador. Troque a sócia no canto superior para testar a conferência em dupla.
+
+## Configuração (uma vez)
+
+1. Em <https://console.firebase.google.com>, **crie um projeto novo** (ex.: `aqualela-painel`).
+2. **Authentication → Método de login:** ative **E-mail/senha** com **Link do e-mail (login sem senha)**, e ative **Google**.
+3. **Authentication → Configurações → Domínios autorizados:** adicione `amendoncagabriela-png.github.io`.
+4. **Firestore Database → Criar banco de dados:** local `southamerica-east1`, modo de produção.
+5. **Firestore Database → Regras:** cole o conteúdo de `aqualela/firestore.rules` e clique em **Publicar**.
+6. **Cadastre a primeira sócia:** Firestore → Dados → Iniciar coleção `socias` → ID do documento = e-mail em minúsculas → campos `nome` (texto) e `ativo` (booleano, `true`). As outras sócias essa primeira cadastra pela tela **Equipe e histórico**.
+7. **Configurações do projeto → Seus apps → app Web:** copie os valores para `aqualela/firebase-config.js`.
+8. Publique no GitHub (branch `main`). Em seguida, abra o painel e, em **Obrigações → Catálogo**, clique em **Carregar catálogo inicial**.
+
+## Como funciona a confiabilidade das informações
+
+- **Catálogo de obrigações:** cada prazo só fica *conferido* com duas fontes (norma oficial + agenda tributária da Receita, portal do SPED, Sefaz ou prefeitura) e com a conferência de uma sócia diferente de quem cadastrou a regra. Se alguém mudar a regra, a conferência cai. O catálogo inicial entra todo como “a conferir”. Os itens estaduais e municipais (EFD ICMS/IPI, ISS) e alguns prazos ficam em branco para vocês preencherem.
+- **Informativos:** o mesmo princípio. Sem duas fontes e sem a conferência de outra sócia, a imagem e o PDF saem com a marca “RASCUNHO — NÃO CONFERIDO”, e o envio aos clientes fica bloqueado.
+- **Simulador tributário:** usa as tabelas e as alíquotas da lei, com a base legal mostrada na tela. Pontos com discussão ou regulamentação pendente aparecem marcados como *conferir*:
+  - o acréscimo de 10% da LC 224/2025 no Presumido tem decisões suspendendo e discussão sobre vigência; dá para ligar e desligar na tela;
+  - a alíquota da CBS de 2027 não vem preenchida, porque a equipe deve informar a oficial; sem ela, o painel não calcula o reflexo de 2027 no Presumido e no Real.
+- **Vencimentos:** consideram fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa e Corpus Christi. Feriados estaduais e municipais não entram.
+
+## Próximas etapas sugeridas
+
+1. **Leitura automática do e-mail da empresa.** Se o e-mail for Microsoft 365/Outlook: registrar um app no Azure (Microsoft Entra) e ler a caixa pelo Microsoft Graph, criando as demandas automaticamente. Se for Gmail/Google Workspace: o mesmo pela API do Gmail. Hoje o painel tem o botão para o webmail e o registro manual das demandas.
+2. **Upload direto para o OneDrive** pelo Microsoft Graph, para não precisar copiar e colar o link.
+3. **Resumo diário por e-mail** para as sócias, igual ao da Rotina BIN (GitHub Actions), com o que vence na semana e o que está atrasado.
