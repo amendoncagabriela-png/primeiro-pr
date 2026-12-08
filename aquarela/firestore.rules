@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Painel Aqualela.
+// Regras do Painel Aquarela.
 // - Só entra quem tem documento em /socias/{e-mail em minúsculas} (e não está com ativo = false).
 // - Toda gravação leva o e-mail de quem gravou (atualizadoPor). Ninguém grava em nome de outra pessoa.
 // - O histórico (/log) só aceita inclusão: não pode ser editado nem apagado.

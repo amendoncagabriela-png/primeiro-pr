@@ -1,6 +1,6 @@
-# Painel Aqualela
+# Painel Aquarela
 
-Painel de trabalho das sócias da Aqualela para acompanhar os clientes: obrigações acessórias do mês (pendentes, atrasadas, entregues e por quem), pastas e backups no OneDrive, demandas que chegam por e-mail, comparação de regimes tributários com o reflexo em 2027 e informativos para os clientes em PDF ou imagem para WhatsApp.
+Painel de trabalho das sócias da Aquarela para acompanhar os clientes: obrigações acessórias do mês (pendentes, atrasadas, entregues e por quem), pastas e backups no OneDrive, demandas que chegam por e-mail, comparação de regimes tributários com o reflexo em 2027 e informativos para os clientes em PDF ou imagem para WhatsApp.
 
 Tudo fica registrado: quem cadastrou, quem entregou, quem conferiu, quem leu cada informativo e quem enviou para cada cliente.
 
@@ -10,8 +10,8 @@ Tudo fica registrado: quem cadastrou, quem entregou, quem conferiu, quem leu cad
 
 | Parte | Onde fica | Custo |
 | --- | --- | --- |
-| Tela do painel (`index.html`) | GitHub Pages: `https://amendoncagabriela-png.github.io/primeiro-pr/aqualela/` | gratuito |
-| Login de cada sócia e banco de dados | **Projeto Firebase próprio da Aqualela** (não use o `rotina-lojas`) | plano gratuito (Spark) atende um escritório |
+| Tela do painel (`index.html`) | GitHub Pages: `https://amendoncagabriela-png.github.io/primeiro-pr/aquarela/` | gratuito |
+| Login de cada sócia e banco de dados | **Projeto Firebase próprio da Aquarela** (não use o `rotina-lojas`) | plano gratuito (Spark) atende um escritório |
 | Arquivos (recibos, backups, documentos) | OneDrive que vocês já usam: o painel guarda **só o link** | já existente |
 
 Por que assim:
@@ -26,13 +26,13 @@ Enquanto `firebase-config.js` estiver com `apiKey` vazio, o painel abre em **mod
 
 ## Configuração (uma vez)
 
-1. Em <https://console.firebase.google.com>, **crie um projeto novo** (ex.: `aqualela-painel`).
+1. Em <https://console.firebase.google.com>, **crie um projeto novo** (ex.: `aquarela-painel`).
 2. **Authentication → Método de login:** ative **E-mail/senha** com **Link do e-mail (login sem senha)**, e ative **Google**.
 3. **Authentication → Configurações → Domínios autorizados:** adicione `amendoncagabriela-png.github.io`.
 4. **Firestore Database → Criar banco de dados:** local `southamerica-east1`, modo de produção.
-5. **Firestore Database → Regras:** cole o conteúdo de `aqualela/firestore.rules` e clique em **Publicar**.
+5. **Firestore Database → Regras:** cole o conteúdo de `aquarela/firestore.rules` e clique em **Publicar**.
 6. **Cadastre a primeira sócia:** Firestore → Dados → Iniciar coleção `socias` → ID do documento = e-mail em minúsculas → campos `nome` (texto) e `ativo` (booleano, `true`). As outras sócias essa primeira cadastra pela tela **Equipe e histórico**.
-7. **Configurações do projeto → Seus apps → app Web:** copie os valores para `aqualela/firebase-config.js`.
+7. **Configurações do projeto → Seus apps → app Web:** copie os valores para `aquarela/firebase-config.js`.
 8. Publique no GitHub (branch `main`). Em seguida, abra o painel e, em **Obrigações → Catálogo**, clique em **Carregar catálogo inicial**.
 
 ## Como funciona a confiabilidade das informações

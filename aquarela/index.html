@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Painel Aqualela</title>
+<title>Painel Aquarela</title>
+<link rel="icon" href="img/simbolo.png">
 <style>
-:root{--cor:#0b6e75;--cor2:#e6f3f4;--txt:#1d2a2c;--muted:#5d6f72;--line:#d8e3e4;--bg:#f5f8f8;--ok:#1f7a3d;--okbg:#e5f4ea;--warn:#8a5a00;--warnbg:#fff3d6;--bad:#a32121;--badbg:#fde8e8;--info:#1d4f91;--infobg:#e6eefb}
+:root{--cor:#5a3c6b;--cor2:#f1ecf4;--azul:#3c427b;--roxo:#643962;--verm:#b93f4f;--grad:linear-gradient(90deg,#3c427b,#643962 55%,#b93f4f);--txt:#1d2a2c;--muted:#5d6f72;--line:#d8e3e4;--bg:#f7f6f9;--ok:#1f7a3d;--okbg:#e5f4ea;--warn:#8a5a00;--warnbg:#fff3d6;--bad:#a32121;--badbg:#fde8e8;--info:#1d4f91;--infobg:#e6eefb}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:var(--bg)}
 a{color:var(--cor)}
-header{background:var(--cor);color:#fff;position:sticky;top:0;z-index:5}
+header{background:var(--grad);color:#fff;position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
-.brand{font-weight:800;font-size:1.15rem;letter-spacing:.3px}
-.brand small{font-weight:400;opacity:.8;margin-left:6px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:300;font-size:1.25rem;letter-spacing:4px;text-transform:uppercase}
+.brand img{width:36px;height:36px;background:#fff;border-radius:50%;padding:2px}
+.brand small{display:block;font-size:.72rem;letter-spacing:2.5px;text-transform:lowercase;opacity:.85;margin-top:-3px}
 .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:.9rem}
 .who select{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:6px;padding:3px 6px}
 .who select option{color:#000}
@@ -41,6 +43,7 @@ textarea{width:100%;min-height:160px;resize:vertical}
 .kpi b{display:block;font-size:1.7rem;line-height:1.1}
 .kpi span{color:var(--muted);font-size:.85rem}
 .kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn)}.kpi.ok b{color:var(--ok)}
+.kpi{border-top:3px solid var(--cor2)}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:860px){.grid2{grid-template-columns:1fr}}
@@ -88,6 +91,8 @@ tr.best td{background:#eef8f0}
 tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
 #login{max-width:420px;margin:10vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px}
 #login h1{color:var(--cor)}
+#login{border-top:6px solid transparent;border-image:var(--grad) 1}
+#login .logo{display:block;width:150px;margin:0 auto 12px}
 #login .form{grid-template-columns:1fr}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:10px 16px;border-radius:8px;z-index:99;max-width:90vw;font-size:.9rem}
 .empty{padding:20px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:10px}
@@ -101,7 +106,7 @@ img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
 <div id="app" hidden>
   <header>
     <div class="top">
-      <span class="brand" id="brand">Aqualela<small>Painel de clientes</small></span>
+      <span class="brand" id="brand"></span>
       <span class="who" id="who"></span>
     </div>
     <nav id="nav"></nav>
@@ -115,7 +120,7 @@ img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
 import {firebaseConfig} from "./firebase-config.js";
 
 /* =====================================================================
-   Painel Aqualela — acompanhamento de clientes, obrigações acessórias,
+   Painel Aquarela — acompanhamento de clientes, obrigações acessórias,
    tributação, informativos e demandas de e-mail.
    ===================================================================== */
 
@@ -249,7 +254,7 @@ function instancias(ym,cli){
 }
 
 /* ---------------- camada de dados (Firebase ou demonstração) ---------------- */
-const DEMO_KEY="aqualela-demo-v1";
+const DEMO_KEY="aquarela-demo-v2";
 let demoDB=null;
 function demoPersist(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoDB))}
 function demoEmit(){for(const c of COLS)S.d[c]=Object.fromEntries(Object.entries(demoDB[c]||{}).map(([k,v])=>[k,{id:k,...v}]));S.log=[...demoDB.log].reverse();agendar()}
@@ -382,8 +387,8 @@ const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigaç
 function render(){
   if(!S.me)return;
   const c=cfg();
-  document.documentElement.style.setProperty("--cor",c.cor||"#0b6e75");
-  $("#brand").innerHTML=`${esc(c.nome||"Aqualela")}<small>Painel de clientes</small>`;
+  document.documentElement.style.setProperty("--cor",c.cor||"#5a3c6b");
+  $("#brand").innerHTML=`<img src="img/simbolo.png" alt=""><span>${esc(c.nome||"Aquarela")}<small>painel de clientes</small></span>`;
   const naoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length;
   $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
   $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
@@ -708,9 +713,9 @@ function vEquipe(){
   </div><div>
    <h2>Configurações</h2>
    <div class="card"><div class="form">
-    <label>Nome do escritório<input id="cfNome" value="${esc(c.nome||"Aqualela")}"></label>
-    <label>Subtítulo nas artes<input id="cfSub" value="${esc(c.subtitulo||"Informativo ao cliente")}"></label>
-    <label>Cor principal<input id="cfCor" type="color" value="${esc(c.cor||"#0b6e75")}"></label>
+    <label>Nome do escritório<input id="cfNome" value="${esc(c.nome||"Aquarela")}"></label>
+    <label>Subtítulo nas artes<input id="cfSub" value="${esc(c.subtitulo||"assessoria contábil")}"></label>
+    <label>Cor de destaque<input id="cfCor" type="color" value="${esc(c.cor||"#5a3c6b")}"></label>
     <label>WhatsApp do escritório (rodapé das artes)<input id="cfZap" value="${esc(c.zap)}"></label>
     <label class="full">Endereço do webmail da empresa<input id="cfWeb" value="${esc(c.webmail)}" placeholder="https://outlook.office.com/mail/"></label>
     <label class="full">Pasta raiz de backups no OneDrive<input id="cfOne" value="${esc(c.onedrive)}"></label>
@@ -755,29 +760,40 @@ function quebrar(x,t,maxW){
   }
   return out;
 }
+const IMG={};
+for(const k of ["logo-colorido","onda"]){const i=new Image();i.src="img/"+k+".png";IMG[k]=i}
+const pronta=i=>i&&i.complete&&i.naturalWidth>0;
 function arte({titulo,area,texto,para,rodape,rascunho}){
   const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
-  const x=c.getContext("2d"),cor=cfg().cor||"#0b6e75",F="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
-  x.fillStyle="#f7fbfb";x.fillRect(0,0,W,H);
-  x.fillStyle=cor;x.fillRect(0,0,W,190);
-  x.fillStyle="#fff";x.font=`800 62px ${F}`;x.fillText(cfg().nome||"Aqualela",64,106);
-  x.font=`400 30px ${F}`;x.fillText(cfg().subtitulo||"Informativo ao cliente",64,152);
-  let y=250;
-  if(area){x.font=`700 26px ${F}`;const w=x.measureText(area.toUpperCase()).width+36;x.fillStyle=cor+"22";x.beginPath();x.roundRect(64,y-34,w,48,24);x.fill();x.fillStyle=cor;x.fillText(area.toUpperCase(),82,y);y+=50}
-  if(para){x.fillStyle="#56676a";x.font=`400 30px ${F}`;x.fillText("Para: "+para,64,y+12);y+=50}
-  x.fillStyle="#1d2a2c";x.font=`800 54px ${F}`;
+  const x=c.getContext("2d"),cor=cfg().cor||"#5a3c6b",F="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  // faixa fina com o degradê da marca
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#3c427b");g.addColorStop(.55,"#643962");g.addColorStop(1,"#b93f4f");
+  x.fillStyle=g;x.fillRect(0,0,W,14);
+  // logotipo colorido + nome
+  if(pronta(IMG["logo-colorido"]))x.drawImage(IMG["logo-colorido"],52,40,190,190);
+  else{x.fillStyle="#808080";x.font=`300 56px ${F}`;x.fillText((cfg().nome||"Aquarela").toUpperCase(),64,130)}
+  x.textAlign="right";x.font=`600 26px ${F}`;x.fillStyle=cor;x.fillText("INFORMATIVO",W-64,120);
+  x.fillStyle="#808080";x.font=`400 24px ${F}`;x.fillText(fData(new Date()),W-64,156);x.textAlign="left";
+  let y=300;
+  if(area){x.font=`700 26px ${F}`;const w=x.measureText(area.toUpperCase()).width+36;x.fillStyle=cor+"1f";x.beginPath();x.roundRect(64,y-34,w,48,24);x.fill();x.fillStyle=cor;x.fillText(area.toUpperCase(),82,y);y+=50}
+  if(para){x.fillStyle="#6b6b6b";x.font=`400 30px ${F}`;x.fillText("Para: "+para,64,y+12);y+=50}
+  x.fillStyle="#2b2340";x.font=`800 54px ${F}`;
   for(const l of quebrar(x,titulo,952).slice(0,4)){y+=64;x.fillText(l,64,y)}
   y+=30;
-  const fimTexto=H-190;
+  const fimTexto=H-330;
   let tam=36,linhas;
   for(;tam>=22;tam-=2){x.font=`400 ${tam}px ${F}`;linhas=quebrar(x,texto,952);if(y+linhas.length*tam*1.42<=fimTexto)break}
-  x.fillStyle="#26393c";
+  x.fillStyle="#333";
   for(const l of linhas){y+=tam*1.42;if(y>fimTexto){x.fillText("…",64,y);break}x.fillText(l,64,y)}
-  x.fillStyle=cor;x.fillRect(0,H-150,W,150);
+  // rodapé: onda da identidade visual + faixa sólida
+  if(pronta(IMG.onda))x.drawImage(IMG.onda,0,H-120-200,W,200);
+  const g2=x.createLinearGradient(0,0,W,0);g2.addColorStop(0,"#9f425c");g2.addColorStop(1,"#613a62");
+  x.fillStyle=g2;x.fillRect(0,H-122,W,122);
   x.fillStyle="#fff";x.font=`400 22px ${F}`;
-  let fy=H-112;for(const l of quebrar(x,rodape||"",952).slice(0,3)){x.fillText(l,64,fy);fy+=30}
-  x.font=`600 24px ${F}`;x.fillText(`${fData(new Date())}${cfg().zap?" · WhatsApp "+cfg().zap:""}`,64,H-24);
-  if(rascunho){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(190,0,0,.20)";x.font=`900 110px ${F}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${F}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}
+  let fy=H-86;for(const l of quebrar(x,rodape||"",952).slice(0,2)){x.fillText(l,64,fy);fy+=28}
+  x.font=`600 24px ${F}`;x.fillText(`${fData(new Date())}${cfg().zap?" · WhatsApp "+cfg().zap:""}`,64,H-22);
+  if(rascunho){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(185,63,79,.22)";x.font=`900 110px ${F}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${F}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}
   return c;
 }
 async function mostrarArte(c,nome){
@@ -793,14 +809,14 @@ async function baixarArte(){
 }
 function imprimir(titulo,corpo,rascunho){
   const w=window.open("","_blank");if(!w){toast("Permita pop-ups deste site para gerar o PDF.");return}
-  const cor=cfg().cor||"#0b6e75";
+  const cor=cfg().cor||"#5a3c6b";
   w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
   body{font:12pt/1.5 system-ui,sans-serif;color:#1d2a2c;margin:0}
-  .hd{background:${cor};color:#fff;padding:18px 28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd b{font-size:20pt}.hd div{opacity:.85}
+  .hd{display:flex;align-items:center;gap:16px;padding:16px 28px 12px;border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#3c427b,#643962 55%,#b93f4f) 1;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd img{height:78px}.hd .t{margin-left:auto;text-align:right;color:#808080;font-size:10pt}.hd .t b{display:block;color:${cor};font-size:11pt;letter-spacing:1px}
   .ct{padding:18px 28px}h1{font-size:16pt;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0}th,td{border:1px solid #ccd;padding:4px 6px;text-align:left}th{background:#eef5f5}
   .num{text-align:right}.muted{color:#5d6f72;font-size:9.5pt}.pre{white-space:pre-wrap}.wm{position:fixed;top:40%;left:10%;font-size:60pt;color:rgba(190,0,0,.15);transform:rotate(-25deg);font-weight:900}
   footer{margin-top:24px;border-top:1px solid #ccd;padding-top:6px;font-size:9pt;color:#5d6f72}@page{margin:12mm}</style></head><body>
-  <div class="hd"><b>${esc(cfg().nome||"Aqualela")}</b><div>${esc(cfg().subtitulo||"Informativo ao cliente")}</div></div>
+  <div class="hd"><img src="${new URL("img/logo-colorido.png",location.href).href}" alt="${esc(cfg().nome||"Aquarela")}"><div class="t"><b>${esc((cfg().nome||"Aquarela").toUpperCase())}</b>${esc(cfg().subtitulo||"assessoria contábil")}</div></div>
   ${rascunho?`<div class="wm">RASCUNHO — NÃO CONFERIDO</div>`:""}
   <div class="ct">${corpo}<footer>Gerado em ${fDH(agora())} por ${esc(nomeDe(S.me.email))}${cfg().zap?" · WhatsApp "+esc(cfg().zap):""}</footer></div>
   <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
@@ -890,7 +906,7 @@ const ACT={
   infPdf(d){const i=S.d.informativos[d.id];imprimir(i.titulo,`<div class="muted">${esc(i.area)} · ${fData(new Date())}</div><h1>${esc(i.titulo)}</h1><div class="pre">${esc(i.texto)}</div><p class="muted"><b>Fontes:</b><br>${[i.fonte1,i.fonte2].filter(Boolean).map(esc).join("<br>")}</p>`,!i.conferidoPor)},
   async infWa(d){
     const i=S.d.informativos[d.id],c=S.d.clientes[d.cli];
-    const txt=`*${i.titulo}*\n\n${i.texto}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aqualela"}`;
+    const txt=`*${i.titulo}*\n\n${i.texto}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aquarela"}`;
     window.open(`https://wa.me/${fone(c.whatsapp)}?text=${encodeURIComponent(txt)}`,"_blank","noopener");
     if(confirm(`Marcar como enviado para ${nomeCli(c)}?`))await ACT.infMarca(d,true);
   },
@@ -950,7 +966,7 @@ const ACT={
   },
   async exportar(){
     const dados={geradoEm:agora(),geradoPor:S.me.email,...S.d,log:S.log};
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}));a.download=`backup-painel-aqualela-${isoData(new Date())}.json`;a.click();
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}));a.download=`backup-painel-aquarela-${isoData(new Date())}.json`;a.click();
     await salvar(()=>DB.save("parametros","geral",{ultimoBackup:agora(),ultimoBackupPor:S.me.email},"baixou o backup completo do painel"));
     if(linkOk(cfg().onedrive))setTimeout(()=>{if(confirm("Abrir a pasta de backups no OneDrive para subir o arquivo?"))window.open(cfg().onedrive,"_blank","noopener")},400);
   },
@@ -1035,7 +1051,7 @@ document.addEventListener("change",e=>{
   if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
   const f=t.dataset.f;
   if(f==="cliReg"){renderObChecks();return}
-  if(f==="demoUser"){S.me={email:t.value,nome:nomeDe(t.value)};localStorage.setItem("aqualela-demo-user",t.value);render();toast("Agora você é "+nomeDe(t.value)+".");return}
+  if(f==="demoUser"){S.me={email:t.value,nome:nomeDe(t.value)};localStorage.setItem("aquarela-demo-user",t.value);render();toast("Agora você é "+nomeDe(t.value)+".");return}
   if(f==="mes"){if(t.value)S.mes=t.value;render();return}
   if(f&&f in S){S[f]=t.value;render();return}
   if(t.dataset.sim!==undefined)simInput(t);
@@ -1078,7 +1094,7 @@ const CATALOGO=[
   {id:"ecf",nome:"ECF",area:"Federal",regimes:["LP","LR"],periodicidade:"anual",regra:{tipo:"ultimoUtil",mes:7},fonte1:"",fonte2:"",obs:""},
   {id:"efdicms",nome:"EFD ICMS/IPI (SPED Fiscal)",area:"Estadual",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Prazo definido por cada Sefaz — preencher conforme a UF"},
   {id:"issmun",nome:"ISS / declaração municipal de serviços",area:"Municipal",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Prazo definido pelo município — preencher"},
-  {id:"dirpf",nome:"IRPF dos sócios",area:"Pessoa física",regimes:[],periodicidade:"anual",regra:{},fonte1:"",fonte2:"",obs:"Marcar nos clientes cujos sócios a Aqualela atende; prazo sai na IN anual da Receita"}
+  {id:"dirpf",nome:"IRPF dos sócios",area:"Pessoa física",regimes:[],periodicidade:"anual",regra:{},fonte1:"",fonte2:"",obs:"Marcar nos clientes cujos sócios a Aquarela atende; prazo sai na IN anual da Receita"}
 ];
 
 /* =====================================================================
@@ -1088,7 +1104,7 @@ function telaLogin(html){$("#app").hidden=true;const l=$("#login");l.hidden=fals
 function entrar(){$("#login").hidden=true;$("#app").hidden=false;$("#demoBar").hidden=!DEMO;if(!S.sim)S.sim=simDefault();DB.listen();render()}
 
 function demoSeed(){
-  const a="ana@demo.aqualela",b="bia@demo.aqualela",t=agora(),I=(o)=>({...o,criadoEm:t,atualizadoEm:t});
+  const a="ana@demo.aquarela",b="bia@demo.aquarela",t=agora(),I=(o)=>({...o,criadoEm:t,atualizadoEm:t});
   const ob={};for(const o of CATALOGO)ob[o.id]=I({...o,regra:normRegra(o.regra),temFolha:!!o.temFolha,autorConteudo:a,conferidoPor:null,criadoPor:a,atualizadoPor:a});
   const ini=ymAdd(ymHoje(),-2);
   return {
@@ -1101,14 +1117,14 @@ function demoSeed(){
     obrigacoes:ob,entregas:{},simulacoes:{},
     informativos:{i1:I({titulo:"Dividendos acima de R$ 50 mil/mês têm retenção de 10%",area:"Pessoa física",texto:"Desde janeiro de 2026, quando a mesma empresa paga mais de R$ 50 mil no mês ao mesmo sócio, há retenção de 10% de imposto de renda sobre o total pago no mês.\n\nO valor retido é antecipação do imposto mínimo anual de quem tem renda acima de R$ 600 mil por ano.\n\nAntes de distribuir lucros, fale com a gente para planejarmos os valores e as datas.",fonte1:"Lei 15.270/2025 — https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm",fonte2:"",publico:{tipo:"todos"},autorConteudo:a,conferidoPor:null,criadoPor:a,atualizadoPor:a,lidoPor:{[a]:t}})},
     demandas:{d1:I({assunto:"Pedido de 2ª via do DAS",clienteId:"c1",de:"financeiro@exemplo",recebido:isoData(new Date()),prazo:isoData(new Date(Date.now()+2*864e5)),responsavel:a,status:"aberta",criadoPor:b,atualizadoPor:b})},
-    parametros:{geral:I({nome:"Aqualela",subtitulo:"Informativo ao cliente",cor:"#0b6e75",desde:ini,webmail:"https://outlook.office.com/mail/"})},
+    parametros:{geral:I({nome:"Aquarela",subtitulo:"assessoria contábil",cor:"#5a3c6b",desde:ini,webmail:"https://outlook.office.com/mail/"})},
     log:[{id:"l0",quem:a,acao:"criou a demonstração do painel",em:t,ref:"",clienteId:""}]
   };
 }
 async function iniciarDemo(){
   try{demoDB=JSON.parse(localStorage.getItem(DEMO_KEY))}catch(e){}
   if(!demoDB){demoDB=demoSeed();demoPersist()}
-  const u=localStorage.getItem("aqualela-demo-user");
+  const u=localStorage.getItem("aquarela-demo-user");
   const email=demoDB.socias[u]?u:Object.keys(demoDB.socias)[0];
   S.me={email,nome:demoDB.socias[email].nome};
   entrar();
@@ -1120,8 +1136,8 @@ async function iniciarFirebase(){
   F={...auth,...fs,auth:auth.getAuth(a),db:fs.initializeFirestore(a,{ignoreUndefinedProperties:true})};
   F.auth.languageCode="pt-BR";
   if(F.isSignInWithEmailLink(F.auth,location.href)){
-    let em=localStorage.getItem("aqualela-email")||prompt("Confirme o e-mail em que você recebeu o link:");
-    if(em){try{await F.signInWithEmailLink(F.auth,em.trim().toLowerCase(),location.href);localStorage.removeItem("aqualela-email")}catch(e){toast("Link inválido ou vencido. Peça um novo.")}}
+    let em=localStorage.getItem("aquarela-email")||prompt("Confirme o e-mail em que você recebeu o link:");
+    if(em){try{await F.signInWithEmailLink(F.auth,em.trim().toLowerCase(),location.href);localStorage.removeItem("aquarela-email")}catch(e){toast("Link inválido ou vencido. Peça um novo.")}}
     history.replaceState(null,"",location.origin+location.pathname);
   }
   F.onAuthStateChanged(F.auth,async u=>{
@@ -1137,14 +1153,14 @@ async function iniciarFirebase(){
   });
 }
 function login(msg=""){
-  telaLogin(`<h1>Painel Aqualela</h1><p class="muted">Acesso das sócias.</p>${msg}
-   <div class="form"><label>Seu e-mail<input type="email" id="lgEmail" autocomplete="email" value="${esc(localStorage.getItem("aqualela-email")||"")}"></label>
+  telaLogin(`<img class="logo" src="img/logo-colorido.png" alt="Aquarela assessoria contábil"><p class="muted" style="text-align:center">Painel de clientes — acesso das sócias.</p>${msg}
+   <div class="form"><label>Seu e-mail<input type="email" id="lgEmail" autocomplete="email" value="${esc(localStorage.getItem("aquarela-email")||"")}"></label>
    <button class="btn pri" id="lgLink">Receber link de acesso por e-mail</button>
    <button class="btn" id="lgGoogle">Entrar com Google</button></div>
    <p class="small muted">Sem senha: o link chega no seu e-mail; abra no mesmo aparelho.</p>`);
   $("#lgLink").onclick=async()=>{
     const em=$("#lgEmail").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){toast("Digite um e-mail válido.");return}
-    try{await F.sendSignInLinkToEmail(F.auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});localStorage.setItem("aqualela-email",em);login(`<div class="alert ok">Link enviado para <b>${esc(em)}</b>. Abra o e-mail neste aparelho e toque no link.</div>`)}
+    try{await F.sendSignInLinkToEmail(F.auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});localStorage.setItem("aquarela-email",em);login(`<div class="alert ok">Link enviado para <b>${esc(em)}</b>. Abra o e-mail neste aparelho e toque no link.</div>`)}
     catch(e){console.error(e);toast(e.code==="auth/operation-not-allowed"?"Login por link ainda não ativado no Firebase.":e.code==="auth/unauthorized-continue-uri"?"Este endereço não está autorizado no Firebase.":"Não foi possível enviar o link ("+(e.code||"erro")+").")}
   };
   const popup=prov=>F.signInWithPopup(F.auth,prov).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code||""))toast(e.code==="auth/operation-not-allowed"?"Este provedor ainda não foi ativado no Firebase.":e.code==="auth/account-exists-with-different-credential"?"Este e-mail já entrou por outro método. Use o link por e-mail.":"Não foi possível entrar ("+(e.code||"erro")+").")});
