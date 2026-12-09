@@ -87,6 +87,10 @@ dialog::backdrop{background:#0006}
 .sim{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
 @media(max-width:900px){.sim{grid-template-columns:1fr}}
 .sim .form{grid-template-columns:1fr}
+.form.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.form.c4{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.form.c4{grid-template-columns:1fr}}
+details>summary{cursor:pointer}
 tr.best td{background:#eef8f0}
 tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
 #login{max-width:420px;margin:10vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px}
@@ -132,7 +136,7 @@ const AREAS = ["Tributário","Contábil","Financeiro","Trabalhista","Pessoa fís
 
 const S = {
   me:null, d:Object.fromEntries(COLS.map(c=>[c,{}])), log:[],
-  view:"painel", mes:ymHoje(), carteira:"", busca:"", fStatus:"", fObrig:"", fLog:"",
+  view:"painel", mes:ymHoje(), carteira:"", busca:"", fStatus:"", fObrig:"", fCli:"", fLog:"",
   sim:null, pend:false
 };
 let F = null; // funções e instâncias do Firebase
@@ -553,10 +557,12 @@ function vObrigacoes(){
   let ii=instancias(S.mes).filter(daCarteira);
   if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
   if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
+  if(S.fCli)ii=ii.filter(i=>i.cli.id===S.fCli);
   const obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
   return `<h1>Obrigações acessórias</h1>
   <div class="bar">${selMes()}${selCarteira()}
     <select data-f="fStatus"><option value="">Todas as situações</option>${["atrasada","proxima","pendente","entregue","dispensada"].map(s=>`<option value="${s}" ${S.fStatus===s?"selected":""}>${ST_TXT[s]}</option>`).join("")}</select>
+    <select data-f="fCli"><option value="">Todos os clientes</option>${clientesAtivos().map(c=>`<option value="${esc(c.id)}" ${S.fCli===c.id?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select>
     <select data-f="fObrig"><option value="">Todas as obrigações</option>${obs.map(o=>`<option value="${o.id}" ${S.fObrig===o.id?"selected":""}>${esc(o.nome)}</option>`).join("")}</select>
     <button class="btn" data-act="pdfObr">PDF da lista</button></div>
   <p class="small muted">Mostra o que vence em ${ymTxt(S.mes)} e o que venceu antes (desde o início do acompanhamento de cada cliente) e ainda não foi entregue. Vencimentos consideram fins de semana e feriados nacionais; feriados estaduais e municipais não.</p>
@@ -591,36 +597,65 @@ function formObrig(o){
 
 /* ---------- Tributação ---------- */
 function vTributacao(){
-  const p=S.sim||(S.sim=simDefault());
-  const cli=S.d.clientes[p.clienteId];
+  if(!S.sim)S.sim={...simDefault(),receita:"",folha:""};
+  const p=S.sim,cli=S.d.clientes[p.clienteId];
   const inp=(k,l,extra="")=>`<label>${l}<input type="number" step="any" data-sim="${k}" value="${esc(p[k])}" ${extra}></label>`;
-  return `<h1>Tributação atual × outros regimes</h1>
-  <div class="sim">
-   <div class="card"><div class="form">
-    <label>Cliente<select data-sim="clienteId"><option value="">(simulação livre)</option>${clientesAtivos().map(c=>`<option value="${c.id}" ${p.clienteId===c.id?"selected":""}>${esc(nomeCli(c))} — ${c.regime}</option>`).join("")}</select></label>
-    <label>Atividade<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>
-    ${inp("receita","Receita bruta dos últimos 12 meses (R$)")}
-    ${inp("folha","Folha dos últimos 12 meses, com pró-labore (R$)")}
-    ${inp("local","ISS/ICMS efetivo fora do Simples (% da receita)",'placeholder="ex.: 5"')}
-    ${inp("rat","RAT × FAP (%) — conforme CNAE")}
-    ${inp("terceiros","Terceiros (%) — conforme FPAS")}
-    ${inp("margem","Lucro Real: lucro tributável estimado (% da receita)")}
-    ${inp("credito","Compras/despesas que geram crédito (% da receita)")}
-    <label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Aplicar acréscimo da LC 224/2025 no Presumido</label>
-    ${inp("limite224","Limite anual da LC 224 (R$)")}
-    <h3 style="margin-bottom:0">Próximo exercício (2027)</h3>
-    ${inp("cresc","Crescimento esperado da receita (%)")}
-    ${inp("cbs","Alíquota da CBS 2027 (%) — preencher com a oficial",'placeholder="em branco = não calcula"')}
-    <h3 style="margin-bottom:0">Pessoa física dos sócios</h3>
-    ${inp("dist","Lucro distribuído por mês a um mesmo sócio (R$)")}
-   </div></div>
-   <div>
-    <div id="simRes">${simResultados()}</div>
-    <div class="bar"><button class="btn pri" data-act="simSalvar" ${cli?"":"disabled title='Escolha um cliente'"}>Salvar no cliente</button><button class="btn" data-act="simPdf">Gerar PDF para o cliente</button><button class="btn" data-act="simReset">Limpar</button></div>
-    <div class="card small"><b>Base legal e premissas</b><ul class="legal">${BASE_LEGAL.map(([t,f,c])=>`<li>${esc(t)}. <span class="muted">${esc(f)}</span>${c?` <span class="chip c-proxima">conferir</span>`:""}</li>`).join("")}</ul>
-    <div class="muted">Estimativa anual simplificada para comparar regimes: usa a receita dos 12 meses como RBT12, não considera ST/monofásicos, exportação, retenções, incentivos nem créditos específicos. Não substitui o planejamento tributário formal.</div></div>
-   </div>
-  </div>`;
+  const selAtiv=`<label>Atividade (anexo do Simples)<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>`;
+  const essenciais=`${inp("receita","Receita bruta 12 meses (R$)",'placeholder="obrigatório"')}${inp("folha","Folha 12 meses, com pró-labore (R$)")}${selAtiv}${inp("local","ISS/ICMS fora do Simples (% receita)",'placeholder="ex.: 5"')}`;
+  const avancados=`<div class="form c4">${inp("rat","RAT × FAP (%)")}${inp("terceiros","Terceiros (%) — FPAS")}${inp("margem","Lucro Real: lucro estimado (% receita)")}${inp("credito","Compras com crédito (% receita)")}${inp("cresc","2027: crescimento da receita (%)")}${inp("cbs","2027: alíquota da CBS (%)",'placeholder="em branco = não calcula"')}${inp("dist","Lucro distribuído/mês a um sócio (R$)")}${inp("limite224","Limite anual LC 224 (R$)")}<label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Acréscimo LC 224/2025 no Presumido</label></div>`;
+  const legal=`<details class="card small"><summary><b>Base legal e premissas</b></summary><ul class="legal">${BASE_LEGAL.map(([t,f,c])=>`<li>${esc(t)}. <span class="muted">${esc(f)}</span>${c?` <span class="chip c-proxima">conferir</span>`:""}</li>`).join("")}</ul>
+    <div class="muted">Estimativa anual simplificada: usa a receita dos 12 meses como RBT12; não considera ST/monofásicos, exportação, retenções, incentivos nem créditos específicos. Não substitui o planejamento tributário formal.</div></details>`;
+
+  if(S.simModo==="livre")return `<h1>Comparativo livre</h1>
+  <div class="bar"><button class="btn" data-act="simModo" data-m="cliente">← Voltar aos clientes</button><span class="small muted">Para novos clientes e consultas. Nada é gravado em cliente.</span><span class="grow"></span><button class="btn" data-act="simPdf">PDF</button><button class="btn" data-act="simReset">Limpar</button></div>
+  <div class="card"><div class="form c4">${essenciais}</div>
+   <details style="margin-top:10px"><summary class="small"><b>Mais parâmetros</b> (encargos, Lucro Real, 2027, dividendos)</summary><div style="margin-top:8px">${avancados}</div></details></div>
+  <div id="simRes">${simResultados()}</div>${legal}`;
+
+  const lista=clientesAtivos();
+  const rot=c=>`${nomeCli(c)} — ${c.cnpj||"sem CNPJ"}`;
+  const topo=`<h1>Tributação dos clientes</h1>
+  <div class="bar"><input id="tribBusca" list="dlTrib" class="grow" placeholder="Buscar cliente por nome ou CNPJ" value="${cli?esc(rot(cli)):""}" autocomplete="off"><datalist id="dlTrib">${lista.map(c=>`<option value="${esc(rot(c))}"></option>`).join("")}</datalist>
+   ${cli?`<button class="btn" data-act="simReset">Limpar</button>`:""}<button class="btn pri" data-act="simModo" data-m="livre">Comparativo livre (novo cliente ou consulta)</button></div>`;
+  if(!cli)return topo+`<div class="empty">Escolha um cliente na busca acima para ver o resumo da tributação dele.</div>`;
+
+  const ult=Object.values(S.d.simulacoes).filter(x=>x.clienteId===cli.id).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0];
+  const cnae=String(cli.atividades||"").split(";")[0].trim();
+  return topo+`<div class="card">
+   <div style="margin-bottom:8px"><b style="font-size:1.05rem">${esc(nomeCli(cli))}</b> <span class="chip c-pendente">${esc(REGIMES[cli.regime]||"")}</span>
+    <div class="small muted">${cnae?esc(cnae)+" · ":""}${cli.ativ?esc(ATIV[cli.ativ]?.nome||""):`<span style="color:var(--warn)">atividade do simulador não cadastrada no cliente: confira abaixo</span>`}${ult?` · última simulação salva por ${esc(primeiro(ult.criadoPor))} em ${fData(ult.criadoEm)}`:""}</div></div>
+   <div class="form c4">${essenciais}</div>
+   <div id="simRes" style="margin-top:12px">${simResumo()}</div>
+   <div class="bar" style="margin:10px 0 0"><button class="btn pri" data-act="simSalvar">Salvar no cliente</button><button class="btn" data-act="simPdf">PDF para o cliente</button></div>
+  </div>
+  <details class="card"><summary><b>Detalhes do cálculo</b> <span class="small muted">parâmetros, valores por tributo, 2027 e base legal</span></summary>
+   <div style="margin-top:10px">${avancados}</div><div id="simDet" style="margin-top:10px">${simResultados()}</div>${legal}</details>`;
+}
+// Resumo curto do cliente: total por regime, a conclusão e o reflexo em 2027.
+function simResumo(){
+  const p=S.sim,c=S.d.clientes[p.clienteId];if(!c)return "";
+  const rec=+p.receita||0,fol=+p.folha||0;
+  if(!rec)return `<div class="alert info">Informe a receita bruta dos últimos 12 meses (e a folha, se houver) para ver o comparativo.</div>`;
+  const r=calcular(p,rec,fol,false),g=1+(+p.cresc||0)/100,r2=calcular(p,rec*g,fol*g,true);
+  const at=r.res.find(x=>x.k===c.regime),val=r.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total),min=val[0];
+  const linhas=r.res.map(x=>`<tr class="${x===min?"best":""} ${x.k===c.regime?"atual":""}"><td><b>${esc(x.nome)}</b>${x.k===c.regime?` <span class="chip c-pendente">atual</span>`:""}${x===min?` <span class="chip c-entregue">menor</span>`:""}</td><td class="num"><b>${brl(x.total)}</b></td><td class="num">${x.total!=null?pct(x.total/rec):"—"}</td><td class="num">${at?.total!=null&&x.total!=null&&x!==at?(x.total>at.total?"+":"−")+brl(Math.abs(x.total-at.total)):""}</td></tr>`).join("");
+  let concl;
+  if(!at)concl=`<div class="alert info">Cliente ${esc(REGIMES[c.regime]||c.regime)}: comparativo para quando sair do regime atual. Menor custo com estes números: <b>${esc(min?.nome||"—")}</b>.</div>`;
+  else if(at.total==null)concl=`<div class="alert warn">Não foi possível calcular o regime atual com estes dados.</div>`;
+  else if(min===at)concl=`<div class="alert ok">O regime atual é o de menor custo com estes números.</div>`;
+  else concl=`<div class="alert warn"><b>${esc(min.nome)}</b> pagaria cerca de <b>${brl(at.total-min.total)}</b> a menos por ano (${pct((at.total-min.total)/at.total,1)} do imposto atual). Vale um estudo antes da próxima opção de regime.</div>`;
+  const at2=r2.res.find(x=>x.k===c.regime),v2=r2.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total),falta=r2.res.some(x=>x.total==null);
+  const l27=`<div class="small">${"<b>2027</b> (receita "+brl(rec*g)+"): "}${at2?.total!=null?"regime atual "+brl(at2.total)+"; ":""}menor ${esc(v2[0]?.nome||"—")} ${brl(v2[0]?.total)}.${falta?` <span class="muted">Presumido e Real em 2027 dependem da alíquota da CBS (em Detalhes).</span>`:""}</div>`;
+  const dist=+p.dist||0;
+  const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
+  return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
+   ${concl}${l27}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
+}
+function escolherCliTrib(id){
+  const c=S.d.clientes[id];if(!c)return;
+  const ult=Object.values(S.d.simulacoes).filter(x=>x.clienteId===id).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0];
+  S.sim={...simDefault(),receita:"",folha:"",...(ult?.entradas||{}),clienteId:id,ativ:c.ativ||ult?.entradas?.ativ||"servIII"};
+  S.simModo="cliente";
 }
 function tabelaSim(r,atual){
   const validos=r.res.filter(x=>x.total!=null);const min=validos.length?Math.min(...validos.map(x=>x.total)):null;
@@ -977,20 +1012,23 @@ const ACT={
     DB.log(`gerou ${d.modo==="img"?"a imagem de resumo":"o relatório em PDF"} de ${ymTxt(S.mes)} de ${nomeCli(c)}`,{clienteId:d.id});
   },
 
-  simCliente(d){const c=S.d.clientes[d.id];fecharDlg();S.sim={...(S.sim||simDefault()),clienteId:d.id,ativ:c.ativ||"servIII"};S.view="tributacao";render();scrollTo(0,0)},
-  simReset(){S.sim=simDefault();render()},
+  simCliente(d){fecharDlg();escolherCliTrib(d.id);S.view="tributacao";render();scrollTo(0,0)},
+  simReset(){S.sim=S.simModo==="livre"?simDefault():{...simDefault(),receita:"",folha:""};render()},
+  simModo(d){S.simModo=d.m;if(d.m==="livre")S.sim=+S.sim?.receita?{...S.sim,clienteId:""}:simDefault();else if(d.m==="cliente")S.sim={...simDefault(),receita:"",folha:""};render();scrollTo(0,0)},
   async simSalvar(){
     const p=S.sim,c=S.d.clientes[p.clienteId];if(!c)return;
     const r=calcular(p,+p.receita||0,+p.folha||0,false);const at=r.res.find(x=>x.k===c.regime);
     const min=r.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total)[0];
     const resumo=`${REGIMES[c.regime]} ${at?.total!=null?brl(at.total):""}; menor: ${min?.nome} ${brl(min?.total)}`;
+    if(!+p.receita){toast("Informe a receita dos 12 meses antes de salvar.");return}
     await salvar(()=>DB.add("simulacoes",{clienteId:c.id,entradas:{...p},resumo},`salvou simulação tributária de ${nomeCli(c)} (${resumo})`,{clienteId:c.id}));
+    if(!c.ativ)await salvar(()=>DB.save("clientes",c.id,{ativ:p.ativ},`definiu a atividade de ${nomeCli(c)} no simulador: ${ATIV[p.ativ]?.nome}`,{clienteId:c.id}));
     toast("Simulação salva no cliente.");
   },
-  simCarregar(d){const s=S.d.simulacoes[d.id];fecharDlg();S.sim={...simDefault(),...s.entradas};S.view="tributacao";render()},
+  simCarregar(d){const s=S.d.simulacoes[d.id];fecharDlg();S.sim={...simDefault(),...s.entradas};S.simModo=s.entradas?.clienteId?"cliente":"livre";S.view="tributacao";render()},
   simPdf(){
     const p=S.sim,c=S.d.clientes[p.clienteId];
-    imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}</span></p>${$("#simRes").innerHTML}
+    imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}</span></p>${simResultados()}
      <p class="muted"><b>Base legal:</b><br>${BASE_LEGAL.map(([t,f,cf])=>`• ${esc(t)} — ${esc(f)}${cf?" (em conferência)":""}`).join("<br>")}</p>
      <p class="muted">Estimativa para apoiar a decisão; não substitui o planejamento tributário formal. Valores anuais aproximados.</p>`);
     if(c)DB.log(`gerou o PDF do comparativo tributário de ${nomeCli(c)}`,{clienteId:c.id});
@@ -1022,7 +1060,9 @@ const ACT={
   pdfObr(){
     let ii=instancias(S.mes).filter(daCarteira);
     if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
-    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<br><small>resp. ${esc(respTxt(i))}</small></td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
+    if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
+    if(S.fCli)ii=ii.filter(i=>i.cli.id===S.fCli);
+    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.fCli?" — "+esc(nomeCli(S.d.clientes[S.fCli])):""}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<br><small>resp. ${esc(respTxt(i))}</small></td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
   },
   baixarArte(){baixarArte()},
 
@@ -1239,6 +1279,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.id==="tribBusca"){const v=t.value.trim().toLowerCase(),dv=v.replace(/\D/g,"");const c=clientesAtivos().find(c=>`${nomeCli(c)} — ${c.cnpj||"sem CNPJ"}`.toLowerCase()===v)||clientesAtivos().find(c=>nomeCli(c).toLowerCase().includes(v)||(dv.length>=8&&String(c.cnpj||"").replace(/\D/g,"").startsWith(dv)));if(c){escolherCliTrib(c.id);render()}else if(v)toast("Nenhum cliente encontrado com essa busca.");return}
   if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
   if(t.dataset.respCli){
     const c=S.d.clientes[t.dataset.respCli];if(!c)return;
@@ -1271,7 +1312,8 @@ function simInput(t){
   S.sim[k]=t.type==="checkbox"?t.checked:t.value;
   if(k==="clienteId"){const c=S.d.clientes[t.value];if(c){S.sim.ativ=c.ativ||S.sim.ativ;}render();return}
   if(k==="ativ"){render();return}
-  $("#simRes").innerHTML=simResultados();
+  const a=$("#simRes");if(a)a.innerHTML=S.simModo==="livre"?simResultados():simResumo();
+  const b=$("#simDet");if(b)b.innerHTML=simResultados();
 }
 
 /* =====================================================================
