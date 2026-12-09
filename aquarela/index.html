@@ -526,6 +526,7 @@ async function abrirCliente(id){
     <div class="bar" style="margin-top:10px">${lnk(c.pasta,"📁 Pasta do cliente")}${c.whatsapp?`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${fone(c.whatsapp)}">WhatsApp</a>`:""}${c.emailCli?`<a class="btn sm" href="mailto:${esc(c.emailCli)}">E-mail</a>`:""}
       <button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="img">Aviso do mês (imagem)</button><button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="pdf">Relatório do mês (PDF)</button><button class="btn sm" data-act="simCliente" data-id="${id}">Simular tributação</button></div>
     <h3>Obrigações — ${ymTxt(S.mes)}</h3>
+    ${divisaoCliente(c)}
     ${tabelaInst(ii,true)}
     <h3>Backups na nuvem</h3>
     <div class="small">${bks.length?bks.map(([k,u])=>`${ymTxt(k)}: ${lnk(u,"abrir")}`).join(" · "):"Nenhum link registrado."} <button class="btn sm" data-act="backup" data-id="${id}" data-ym="${ymAdd(S.mes,-1)}">Anexar backup de ${ymTxt(ymAdd(S.mes,-1))}</button></div>
@@ -720,6 +721,19 @@ function formDem(d){
 }
 
 /* ---------- Equipe, configurações e histórico ---------- */
+// Quem faz cada obrigação NESTE cliente: a escolha aqui vale antes da divisão geral (Equipe).
+function divisaoCliente(c){
+  const obs=obrigsDo(c);if(!obs.length)return "";
+  const padrao=o=>{const ini=cfg().respObrig?.[o.id];return ini?`divisão geral: ${nomeDeIni(ini).split(" ")[0]}`:`responsável do cliente: ${primeiro(c.responsavel)}`};
+  const exc=obs.filter(o=>c.respObrig?.[o.id]).length;
+  return `<details ${exc?"open":""} class="card small" style="margin:6px 0 10px"><summary><b>Quem faz cada obrigação deste cliente</b> <span class="muted">${exc?exc+" definida(s) só para este cliente":"segue a divisão geral"}</span></summary>
+   <div class="bar" style="margin:8px 0"><span>Passar todas para</span><select data-resp-cli="${esc(c.id)}" data-todas="1"><option value="">— escolha —</option><option value="*">voltar todas para o padrão</option>${opcoesIni("")}</select></div>
+   <div class="tw"><table>${obs.map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-cli="${esc(c.id)}" data-ob-id="${esc(o.id)}"><option value="">Padrão (${esc(padrao(o))})</option>${opcoesIni(c.respObrig?.[o.id]||"")}</select></td></tr>`).join("")}</table></div></details>`;
+}
+async function salvarRespCli(cid,mapa,acao){
+  await salvar(()=>DB.save("clientes",cid,{respObrig:mapa},acao,{clienteId:cid}));
+  setTimeout(()=>{if($("#dlg").open)abrirCliente(cid)},250);
+}
 function opcoesIni(sel){
   const m={...(cfg().iniciais||{})};for(const s of sociasAtivas())if(s.iniciais)m[s.iniciais.toUpperCase()]=s.nome;
   if(sel&&!m[sel])m[sel]=sel;
@@ -734,7 +748,7 @@ function vEquipe(){
    <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
    <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsIni" placeholder="Iniciais" maxlength="4" style="width:80px"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
    <h2>Divisão das tarefas</h2>
-   <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
+   <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Para um cliente diferente, abra a ficha dele → “Quem faz cada obrigação deste cliente”. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
    <div class="tw" style="margin-top:8px"><table>${Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(c.respObrig?.[o.id])}</select></td></tr>`).join("")}</table></div></div>
    <h2>Importar dados (planilha e pastas)</h2>
    <div class="card small">Carregue o arquivo <b>.json</b> de importação (clientes, recibos encontrados nas pastas e o controle de obrigações da planilha). Você vê o resumo antes de gravar. Nada que já foi registrado no painel é sobrescrito: clientes existentes só têm os campos <b>vazios</b> completados.
@@ -1226,6 +1240,19 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
+  if(t.dataset.respCli){
+    const c=S.d.clientes[t.dataset.respCli];if(!c)return;
+    if(t.dataset.todas){
+      if(!t.value)return;
+      const v=t.value==="*"?"":t.value;
+      const mapa=Object.fromEntries(obrigsDo(c).map(o=>[o.id,v]));
+      salvarRespCli(c.id,mapa,v?`passou todas as obrigações de ${nomeCli(c)} para ${nomeDeIni(v)}`:`voltou as obrigações de ${nomeCli(c)} para a divisão geral`);
+    }else{
+      const o=S.d.obrigacoes[t.dataset.obId];
+      salvarRespCli(c.id,{[t.dataset.obId]:t.value},t.value?`definiu que ${o?.nome} de ${nomeCli(c)} fica com ${nomeDeIni(t.value)}`:`voltou ${o?.nome} de ${nomeCli(c)} para o padrão`);
+    }
+    return;
+  }
   if(t.dataset.respOb){const o=S.d.obrigacoes[t.dataset.respOb];salvar(()=>DB.save("parametros","geral",{respObrig:{[t.dataset.respOb]:t.value}},`definiu que ${o?.nome} fica com ${t.value?nomeDeIni(t.value):"a responsável de cada cliente"}`));return}
   const f=t.dataset.f;
   if(f==="cliReg"){renderObChecks();return}
