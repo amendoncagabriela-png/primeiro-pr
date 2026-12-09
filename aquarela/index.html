@@ -136,7 +136,7 @@ const AREAS = ["Tributário","Contábil","Financeiro","Trabalhista","Pessoa fís
 
 const S = {
   me:null, d:Object.fromEntries(COLS.map(c=>[c,{}])), log:[],
-  view:"painel", mes:ymHoje(), carteira:"", busca:"", fStatus:"", fObrig:"", fLog:"",
+  view:"painel", mes:ymHoje(), carteira:"", busca:"", fStatus:"", fObrig:"", fCli:"", fLog:"",
   sim:null, pend:false
 };
 let F = null; // funções e instâncias do Firebase
@@ -557,10 +557,12 @@ function vObrigacoes(){
   let ii=instancias(S.mes).filter(daCarteira);
   if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
   if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
+  if(S.fCli)ii=ii.filter(i=>i.cli.id===S.fCli);
   const obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
   return `<h1>Obrigações acessórias</h1>
   <div class="bar">${selMes()}${selCarteira()}
     <select data-f="fStatus"><option value="">Todas as situações</option>${["atrasada","proxima","pendente","entregue","dispensada"].map(s=>`<option value="${s}" ${S.fStatus===s?"selected":""}>${ST_TXT[s]}</option>`).join("")}</select>
+    <select data-f="fCli"><option value="">Todos os clientes</option>${clientesAtivos().map(c=>`<option value="${esc(c.id)}" ${S.fCli===c.id?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select>
     <select data-f="fObrig"><option value="">Todas as obrigações</option>${obs.map(o=>`<option value="${o.id}" ${S.fObrig===o.id?"selected":""}>${esc(o.nome)}</option>`).join("")}</select>
     <button class="btn" data-act="pdfObr">PDF da lista</button></div>
   <p class="small muted">Mostra o que vence em ${ymTxt(S.mes)} e o que venceu antes (desde o início do acompanhamento de cada cliente) e ainda não foi entregue. Vencimentos consideram fins de semana e feriados nacionais; feriados estaduais e municipais não.</p>
@@ -1058,7 +1060,9 @@ const ACT={
   pdfObr(){
     let ii=instancias(S.mes).filter(daCarteira);
     if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
-    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<br><small>resp. ${esc(respTxt(i))}</small></td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
+    if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
+    if(S.fCli)ii=ii.filter(i=>i.cli.id===S.fCli);
+    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.fCli?" — "+esc(nomeCli(S.d.clientes[S.fCli])):""}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<br><small>resp. ${esc(respTxt(i))}</small></td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
   },
   baixarArte(){baixarArte()},
 
