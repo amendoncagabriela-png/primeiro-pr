@@ -158,6 +158,21 @@ function primeiro(email){return nomeDe(email).split(" ")[0]}
 function cfg(){return S.d.parametros.geral||{}}
 function linkOk(u){return /^https?:\/\//i.test(u||"")}
 function lnk(u,t){return linkOk(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:""}
+function sociaPorIni(ini){ini=String(ini||"").trim().toUpperCase();return ini?Object.values(S.d.socias).find(s=>(s.iniciais||"").toUpperCase()===ini):null}
+// Quem fez a entrega: no registro feito pelo painel é quem clicou; no importado vale o que a planilha diz (iniciais).
+function quemFezId(e){if(!e)return "";if(e.importado)return sociaPorIni(e.feitoPor)?.id||"";return e.entreguePor||""}
+function quemFezTxt(e){
+  if(!e?.importado)return `${esc(primeiro(e.entreguePor))}${e.entregueEm?" em "+fData(e.entregueEm):""}`;
+  const s=sociaPorIni(e.feitoPor),nomeIni=s?.nome||cfg().iniciais?.[String(e.feitoPor||"").toUpperCase()]||"";
+  const quem=e.feitoPor?(nomeIni?esc(nomeIni.split(" ")[0])+` <span class="muted">(${esc(e.feitoPor)})</span>`:esc(e.feitoPor)):`<span class="muted">${esc(e.origem||"importado")}</span>`;
+  return `${quem}${e.feitoEm?" em "+fData(e.feitoEm):""}<div class="muted" title="Registro importado por ${esc(nomeDe(e.entreguePor||e.atualizadoPor))}">importado</div>`;
+}
+function nomeDeIni(ini){ini=String(ini||"").toUpperCase();return sociaPorIni(ini)?.nome||cfg().iniciais?.[ini]||ini}
+function respIni(i){return i.cli.respObrig?.[i.ob.id]||cfg().respObrig?.[i.ob.id]||""}
+// e-mail de quem responde pela tarefa (vazio se a divisão aponta para iniciais de quem ainda não tem acesso)
+function respDe(i){const ini=respIni(i);if(!ini)return i.cli.responsavel;return sociaPorIni(ini)?.id||""}
+function respTxt(i){const ini=respIni(i);return ini?nomeDeIni(ini).split(" ")[0]:primeiro(i.cli.responsavel)}
+function daCarteira(i){return !S.carteira||respDe(i)===S.carteira}
 function sociasAtivas(){return Object.values(S.d.socias).filter(s=>s.ativo!==false).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""))}
 function clientesAtivos(){return Object.values(S.d.clientes).filter(c=>c.ativo!==false).sort((a,b)=>(a.razao||"").localeCompare(b.razao||""))}
 function nomeCli(c){return c?(c.fantasia||c.razao||"(sem nome)"):"—"}
@@ -234,10 +249,13 @@ function instancias(ym,cli){
   const ini=new Date(Y,M-1,1),fim=new Date(Y,M,0,23,59);
   const out=[];
   for(const c of (cli?[cli]:clientesAtivos())){
-    const desdeYm=c.inicio||cfg().desde||ymHoje();
+    // c.inicio = 1ª competência sob responsabilidade da Aquarela; cfg().desde = quando o painel começou a cobrar atrasos.
+    const iniComp=c.inicio||"";
+    const desdeYm=[c.inicio,cfg().desde].filter(Boolean).sort().pop()||ymHoje();
     const desde=new Date(+desdeYm.slice(0,4),+desdeYm.slice(5,7)-1,1);
     for(const o of obrigsDo(c)){
       for(const comp of compsCandidatas(o,ym)){
+        if(iniComp&&(o.periodicidade==="anual"?comp<iniComp.slice(0,4):comp<iniComp))continue;
         const v=vencimento(o,comp);
         const id=chave(c.id,o.id,comp);
         const e=S.d.entregas[id];
@@ -400,12 +418,12 @@ function selMes(){return `<label class="small muted">Mês de trabalho <input typ
 
 /* ---------- Painel ---------- */
 function vPainel(){
-  const inst=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+  const inst=instancias(S.mes).filter(daCarteira);
   const n=k=>inst.filter(i=>i.st===k).length;
   const total=inst.length;
   const sem=sociasAtivas().map(s=>{
-    const ii=inst.filter(i=>i.cli.responsavel===s.id);
-    return `<tr><td>${esc(s.nome)}</td><td class="num">${clientesAtivos().filter(c=>c.responsavel===s.id).length}</td><td class="num">${ii.filter(i=>i.st==="entregue").length}/${ii.length}</td><td class="num">${ii.filter(i=>["pendente","proxima","semdata"].includes(i.st)).length}</td><td class="num" style="color:var(--bad)">${ii.filter(i=>i.st==="atrasada").length||""}</td><td class="num">${inst.filter(i=>i.e?.entreguePor===s.id&&i.st==="entregue").length}</td></tr>`;
+    const ii=inst.filter(i=>respDe(i)===s.id);
+    return `<tr><td>${esc(s.nome)}</td><td class="num">${clientesAtivos().filter(c=>c.responsavel===s.id).length}</td><td class="num">${ii.filter(i=>i.st==="entregue").length}/${ii.length}</td><td class="num">${ii.filter(i=>["pendente","proxima","semdata"].includes(i.st)).length}</td><td class="num" style="color:var(--bad)">${ii.filter(i=>i.st==="atrasada").length||""}</td><td class="num">${inst.filter(i=>i.st==="entregue"&&quemFezId(i.e)===s.id).length}</td></tr>`;
   }).join("");
   const atencao=inst.filter(i=>["atrasada","proxima","semdata"].includes(i.st)).slice(0,25);
   const meusNaoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]);
@@ -427,7 +445,7 @@ function vPainel(){
       <h2>Por sócia</h2>
       <div class="tw"><table><tr><th>Sócia</th><th class="num">Clientes</th><th class="num">Entregues</th><th class="num">Pendentes</th><th class="num">Atrasadas</th><th class="num">Ela entregou</th></tr>${sem||`<tr><td colspan="6" class="muted">Cadastre as sócias em Equipe.</td></tr>`}</table></div>
       <h2>Precisa de atenção</h2>
-      ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">${esc(primeiro(i.cli.responsavel))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
+      ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
     </div>
     <div>
       <h2>Informativos</h2>
@@ -438,7 +456,7 @@ function vPainel(){
       </div>
       <h2>Demandas de e-mail em aberto (${dem.length})</h2>
       ${dem.length?`<div class="tw"><table>${dem.slice(0,8).map(d=>`<tr><td>${esc(d.assunto)}<div class="small muted">${esc(nomeCli(S.d.clientes[d.clienteId]))}</div></td><td>${esc(primeiro(d.responsavel))}</td><td>${d.prazo?fData(d.prazo):""}${d.prazo&&new Date(d.prazo+"T23:59")<new Date()?` <span class="chip c-atrasada">vencida</span>`:""}</td></tr>`).join("")}</table></div>`:`<div class="empty">Nenhuma demanda aberta.</div>`}
-      <h2>Backup de ${ymTxt(ymAdd(S.mes,-1))} no OneDrive</h2>
+      <h2>Backup de ${ymTxt(ymAdd(S.mes,-1))} na nuvem</h2>
       ${semBackup.length?`<div class="card small">${semBackup.length} cliente(s) sem link de backup: ${semBackup.slice(0,12).map(c=>`<a href="#" data-act="backup" data-id="${c.id}" data-ym="${ymAdd(S.mes,-1)}">${esc(nomeCli(c))}</a>`).join(" · ")}</div>`:`<div class="alert ok">Todos os clientes com backup registrado.</div>`}
     </div>
   </div>`;
@@ -468,8 +486,8 @@ function formCliente(c){
   DLG.ov={...(c.obrig||{})};
   return `<div class="form">
     <label class="full">Razão social<input name="razao" value="${esc(c.razao)}" required></label>
-    <label>Nome fantasia<input name="fantasia" value="${esc(c.fantasia)}"></label>
-    <label>CNPJ / CPF<input name="cnpj" value="${esc(c.cnpj)}"></label>
+    <label>Nome fantasia / como chamamos<input name="fantasia" value="${esc(c.fantasia)}"></label>
+    <label>CNPJ / CPF<span class="bar" style="flex-wrap:nowrap;margin:0"><input name="cnpj" value="${esc(c.cnpj)}" class="grow"><button class="btn sm" type="button" data-act="cnpjBuscar" title="Preenche razão social, UF, município e CNAEs com os dados públicos da Receita (via BrasilAPI)">Buscar na Receita</button></span></label>
     <label>Regime atual<select name="regime" data-f="cliReg">${Object.entries(REGIMES).map(([k,v])=>`<option value="${k}" ${c.regime===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Tipo de atividade (para o simulador)<select name="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${c.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>
     <label class="full">Atividades exercidas / CNAEs<input name="atividades" value="${esc(c.atividades)}" placeholder="Ex.: 4930-2/02 transporte rodoviário de carga"></label>
@@ -479,7 +497,9 @@ function formCliente(c){
     <label>Acompanhar a partir de (competência)<input type="month" name="inicio" value="${esc(c.inicio||"")}"></label>
     <label>WhatsApp do cliente<input name="whatsapp" value="${esc(c.whatsapp)}" placeholder="(11) 99999-0000"></label>
     <label>E-mail do cliente<input name="emailCli" value="${esc(c.emailCli)}"></label>
-    <label class="full">Pasta do cliente no OneDrive (link)<input name="pasta" value="${esc(c.pasta)}" placeholder="https://...sharepoint.com/... ou https://1drv.ms/..."></label>
+    <label>Contato / sócio do cliente<input name="contato" value="${esc(c.contato)}"></label>
+    <label>Honorário mensal (R$)<input name="mensalidade" type="number" step="0.01" min="0" value="${esc(c.mensalidade??"")}"></label>
+    <label class="full">Pasta do cliente (link do OneDrive ou do Google Drive)<input name="pasta" value="${esc(c.pasta)}" placeholder="https://1drv.ms/... ou https://drive.google.com/drive/folders/..."></label>
     <label class="ck full"><input type="checkbox" name="temFolha" data-f="cliReg" ${c.temFolha?"checked":""}> Tem folha (empregados ou pró-labore)</label>
     <div class="full"><div class="small muted" style="margin-bottom:4px">Obrigações acompanhadas (marcadas automaticamente pelo regime; desmarque ou marque exceções)</div><div class="checks" id="obChecks"></div></div>
     <label class="full">Observações<textarea name="obs" style="min-height:70px">${esc(c.obs)}</textarea></label>
@@ -499,13 +519,15 @@ async function abrirCliente(id){
   const hist=S.log.filter(l=>l.clienteId===id).slice(0,40);
   const bks=Object.entries(c.backups||{}).sort((a,b)=>b[0].localeCompare(a[0]));
   abrirDlg(nomeCli(c),`
-    <div class="small muted">${esc(c.razao)} · ${esc(c.cnpj||"sem CNPJ")} · ${esc(REGIMES[c.regime])} · ${esc(ATIV[c.ativ]?.nome||"")} · responsável ${esc(nomeDe(c.responsavel))}</div>
+    <div class="small muted">${[c.razao,c.cnpj||"sem CNPJ",REGIMES[c.regime],ATIV[c.ativ]?.nome,"responsável "+nomeDe(c.responsavel)].filter(Boolean).map(esc).join(" · ")}</div>
     ${c.atividades?`<div class="small">Atividades: ${esc(c.atividades)}</div>`:""}
-    <div class="bar" style="margin-top:10px">${lnk(c.pasta,"📁 Pasta no OneDrive")}${c.whatsapp?`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${fone(c.whatsapp)}">WhatsApp</a>`:""}${c.emailCli?`<a class="btn sm" href="mailto:${esc(c.emailCli)}">E-mail</a>`:""}
+    ${c.contato||c.mensalidade||c.clienteDesde?`<div class="small">${[c.clienteDesde?"Cliente desde "+ymTxt(c.clienteDesde):"",c.contato?"Contato: "+esc(c.contato):"",c.mensalidade?"Honorário: "+brl(+c.mensalidade):"",c.inicio?"obrigações acompanhadas no painel desde "+ymTxt(c.inicio):""].filter(Boolean).join(" · ")}</div>`:""}
+    ${c.obs?`<div class="small muted">${esc(c.obs)}</div>`:""}
+    <div class="bar" style="margin-top:10px">${lnk(c.pasta,"📁 Pasta do cliente")}${c.whatsapp?`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${fone(c.whatsapp)}">WhatsApp</a>`:""}${c.emailCli?`<a class="btn sm" href="mailto:${esc(c.emailCli)}">E-mail</a>`:""}
       <button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="img">Aviso do mês (imagem)</button><button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="pdf">Relatório do mês (PDF)</button><button class="btn sm" data-act="simCliente" data-id="${id}">Simular tributação</button></div>
     <h3>Obrigações — ${ymTxt(S.mes)}</h3>
     ${tabelaInst(ii,true)}
-    <h3>Backups no OneDrive</h3>
+    <h3>Backups na nuvem</h3>
     <div class="small">${bks.length?bks.map(([k,u])=>`${ymTxt(k)}: ${lnk(u,"abrir")}`).join(" · "):"Nenhum link registrado."} <button class="btn sm" data-act="backup" data-id="${id}" data-ym="${ymAdd(S.mes,-1)}">Anexar backup de ${ymTxt(ymAdd(S.mes,-1))}</button></div>
     <h3>Simulações salvas</h3>
     <div class="small">${sims.length?sims.map(s=>`<div>${fDH(s.criadoEm)} por ${esc(primeiro(s.criadoPor))}: atual ${esc(s.resumo||"")} <button class="btn sm" data-act="simCarregar" data-id="${s.id}">abrir</button></div>`).join(""):"Nenhuma."}</div>
@@ -520,14 +542,14 @@ async function abrirCliente(id){
 function tabelaInst(ii,curta){
   if(!ii.length)return `<div class="empty">Nenhuma obrigação para este filtro.</div>`;
   return `<div class="tw"><table><tr>${curta?"":"<th>Cliente</th>"}<th>Obrigação</th><th>Competência</th><th>Vencimento</th><th>Situação</th><th>Quem / quando</th><th>Comprovante</th><th></th></tr>
-  ${ii.map(i=>`<tr>${curta?"":`<td><a href="#" data-act="cliAbrir" data-id="${i.cli.id}">${esc(nomeCli(i.cli))}</a><div class="small muted">${esc(primeiro(i.cli.responsavel))}</div></td>`}
-   <td>${esc(i.ob.nome)}${i.ob.conferidoPor?"":` <span title="Prazo ainda não conferido em duas fontes" class="small" style="color:var(--warn)">⚠</span>`}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${chip(i.st)}</td>
-   <td class="small">${i.e?.status==="entregue"?`${esc(primeiro(i.e.entreguePor))} em ${fData(i.e.entregueEm)}`:i.e?.status==="dispensada"?`dispensada por ${esc(primeiro(i.e.atualizadoPor))}`:""}${i.e?.obs?`<div class="muted">${esc(i.e.obs)}</div>`:""}</td>
+  ${ii.map(i=>`<tr>${curta?"":`<td><a href="#" data-act="cliAbrir" data-id="${i.cli.id}">${esc(nomeCli(i.cli))}</a></td>`}
+   <td>${esc(i.ob.nome)}${i.ob.conferidoPor?"":` <span title="Prazo ainda não conferido em duas fontes" class="small" style="color:var(--warn)">⚠</span>`}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${chip(i.st)}</td>
+   <td class="small">${i.e?.status==="entregue"?quemFezTxt(i.e):i.e?.status==="dispensada"?(i.e.importado?`dispensada <span class="muted">(importado)</span>`:`dispensada por ${esc(primeiro(i.e.atualizadoPor))}`):""}${i.e?.obs?`<div class="muted">${esc(i.e.obs)}</div>`:""}</td>
    <td>${lnk(i.e?.recibo,"recibo")}</td>
    <td>${["entregue","dispensada"].includes(i.st)?`<button class="btn sm" data-act="reabrir" data-id="${i.id}">Reabrir</button>`:`<button class="btn sm pri" data-act="entregar" data-id="${i.id}">Entregar</button> <button class="btn sm" data-act="dispensar" data-id="${i.id}">Dispensar</button>`}</td></tr>`).join("")}</table></div>`;
 }
 function vObrigacoes(){
-  let ii=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+  let ii=instancias(S.mes).filter(daCarteira);
   if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
   if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
   const obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
@@ -698,17 +720,29 @@ function formDem(d){
 }
 
 /* ---------- Equipe, configurações e histórico ---------- */
+function opcoesIni(sel){
+  const m={...(cfg().iniciais||{})};for(const s of sociasAtivas())if(s.iniciais)m[s.iniciais.toUpperCase()]=s.nome;
+  if(sel&&!m[sel])m[sel]=sel;
+  return Object.entries(m).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${esc(k)}" ${k===sel?"selected":""}>${esc(v)} (${esc(k)})${sociaPorIni(k)?"":" — sem acesso ainda"}</option>`).join("");
+}
 function vEquipe(){
   const c=cfg();
   const logs=S.log.filter(l=>!S.fLog||l.quem===S.fLog).slice(0,300);
   return `<h1>Equipe, configurações e histórico</h1>
   <div class="grid2"><div>
    <h2>Sócias com acesso</h2>
-   <div class="tw"><table><tr><th>Nome</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
-   <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
+   <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
+   <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsIni" placeholder="Iniciais" maxlength="4" style="width:80px"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
+   <h2>Divisão das tarefas</h2>
+   <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
+   <div class="tw" style="margin-top:8px"><table>${Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(c.respObrig?.[o.id])}</select></td></tr>`).join("")}</table></div></div>
+   <h2>Importar dados (planilha e pastas)</h2>
+   <div class="card small">Carregue o arquivo <b>.json</b> de importação (clientes, recibos encontrados nas pastas e o controle de obrigações da planilha). Você vê o resumo antes de gravar. Nada que já foi registrado no painel é sobrescrito: clientes existentes só têm os campos <b>vazios</b> completados.
+   <div class="bar" style="margin-top:8px"><input type="file" id="impArq" accept=".json,application/json"><button class="btn pri" data-act="impLer">Ver o que será importado</button></div>
+   <div class="bar" style="margin-top:8px"><button class="btn" data-act="cnpjLote">Completar cadastros pelo CNPJ (Receita)</button><span class="muted">preenche razão social, UF, município e CNAEs só onde estiver vazio</span></div></div>
    <h2>Backup dos dados do painel</h2>
-   <div class="card small">Baixe uma cópia completa (JSON) e guarde na pasta de backups do OneDrive.
-   <div class="bar" style="margin-top:8px"><button class="btn pri" data-act="exportar">Baixar backup completo</button>${lnk(c.onedrive,"Abrir pasta de backups no OneDrive")}</div>
+   <div class="card small">Baixe uma cópia completa (JSON) e guarde na pasta de backups (OneDrive ou Google Drive).
+   <div class="bar" style="margin-top:8px"><button class="btn pri" data-act="exportar">Baixar backup completo</button>${lnk(c.onedrive,"Abrir pasta de backups")}</div>
    ${c.ultimoBackup?`<div class="muted">Último backup baixado por ${esc(primeiro(c.ultimoBackupPor))} em ${fDH(c.ultimoBackup)}.</div>`:""}</div>
   </div><div>
    <h2>Configurações</h2>
@@ -718,7 +752,7 @@ function vEquipe(){
     <label>Cor de destaque<input id="cfCor" type="color" value="${esc(c.cor||"#5a3c6b")}"></label>
     <label>WhatsApp do escritório (rodapé das artes)<input id="cfZap" value="${esc(c.zap)}"></label>
     <label class="full">Endereço do webmail da empresa<input id="cfWeb" value="${esc(c.webmail)}" placeholder="https://outlook.office.com/mail/"></label>
-    <label class="full">Pasta raiz de backups no OneDrive<input id="cfOne" value="${esc(c.onedrive)}"></label>
+    <label class="full">Pasta raiz de backups (OneDrive ou Google Drive)<input id="cfOne" value="${esc(c.onedrive)}"></label>
     <label>Acompanhar obrigações desde (competência)<input id="cfDesde" type="month" value="${esc(c.desde||ymHoje())}"></label>
     <div class="full"><button class="btn pri" data-act="cfgSalvar">Salvar configurações</button></div>
    </div></div>
@@ -839,7 +873,7 @@ const ACT={
   async cliAtivo(d){const c=S.d.clientes[d.id];const at=c.ativo===false;if(!at&&!confirm("Inativar este cliente? O histórico fica guardado."))return;await salvar(()=>DB.save("clientes",d.id,{ativo:at},`${at?"reativou":"inativou"} o cliente ${nomeCli(c)}`,{clienteId:d.id}));fecharDlg()},
   async backup(d){
     const c=S.d.clientes[d.id];
-    const u=prompt(`Cole o link do backup de ${ymTxt(d.ym)} de ${nomeCli(c)} no OneDrive.\n(Na pasta do OneDrive: botão direito no arquivo → Copiar link.)`,c.backups?.[d.ym]||"");
+    const u=prompt(`Cole o link do backup de ${ymTxt(d.ym)} de ${nomeCli(c)} (OneDrive ou Google Drive).\n(Na pasta: botão direito no arquivo → Copiar link / Compartilhar → Copiar link.)`,c.backups?.[d.ym]||"");
     if(u==null)return;if(u&&!linkOk(u)){toast("O link precisa começar com https://");return}
     await salvar(()=>DB.save("clientes",d.id,{backups:{[d.ym]:u}},`${u?"anexou":"removeu"} o link de backup de ${ymTxt(d.ym)} de ${nomeCli(c)}`,{clienteId:d.id}));
     toast("Backup registrado.");
@@ -849,9 +883,9 @@ const ACT={
     const [cid,oid,comp]=d.id.split("__");const c=S.d.clientes[cid],o=S.d.obrigacoes[oid],e=S.d.entregas[d.id]||{};
     abrirDlg(`Entregar: ${o?.nome}`,`<p><b>${esc(nomeCli(c))}</b> · competência ${ymTxt(comp)} · entregue por <b>${esc(nomeDe(S.me.email))}</b></p>
      <div class="form"><label>Data da entrega<input type="date" name="entregueEm" value="${isoData(new Date())}"></label>
-     <label class="full">Link do recibo/comprovante no OneDrive<input name="recibo" value="${esc(e.recibo)}" placeholder="https://..."></label>
+     <label class="full">Link do recibo/comprovante (OneDrive ou Google Drive)<input name="recibo" value="${esc(e.recibo)}" placeholder="https://..."></label>
      <label class="full">Observação<input name="obs" value="${esc(e.obs)}"></label></div>
-     ${c?.pasta?`<p class="small">${lnk(c.pasta,"Abrir a pasta do cliente no OneDrive")} para salvar o recibo e copiar o link.</p>`:""}`,
+     ${c?.pasta?`<p class="small">${lnk(c.pasta,"Abrir a pasta do cliente")} para salvar o recibo e copiar o link.</p>`:""}`,
      {txtSalvar:"Confirmar entrega",salvar:async f=>{
        if(f.recibo&&!linkOk(f.recibo)){toast("O link do recibo precisa começar com https://");return}
        await salvar(()=>DB.save("entregas",d.id,{clienteId:cid,obrigId:oid,comp,status:"entregue",entreguePor:S.me.email,entregueEm:f.entregueEm,recibo:f.recibo,obs:f.obs},`entregou ${o?.nome} (${ymTxt(comp)}) de ${nomeCli(c)}`,{clienteId:cid}));
@@ -952,10 +986,11 @@ const ACT={
   demEditar(d){abrirDlg("Editar demanda",formDem(S.d.demandas[d.id]),{salvar:salvarDem(d.id)})},
 
   async sociaNova(){
-    const nome=$("#nsNome").value.trim(),email=$("#nsEmail").value.trim().toLowerCase();
+    const nome=$("#nsNome").value.trim(),email=$("#nsEmail").value.trim().toLowerCase(),iniciais=$("#nsIni").value.trim().toUpperCase();
     if(!nome||!/^\S+@\S+\.\S+$/.test(email)){toast("Informe nome e e-mail válidos.");return}
-    await salvar(()=>DB.save("socias",email,{nome,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`deu acesso a ${nome} (${email})`));
+    await salvar(()=>DB.save("socias",email,{nome,iniciais,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`deu acesso a ${nome} (${email})`));
     toast(`${nome} pode entrar com ${email}.`);
+    await assumirClientes(email,iniciais);
   },
   async sociaAtivo(d){const s=S.d.socias[d.id];const at=s.ativo===false;if(!confirm(`${at?"Reativar":"Bloquear"} o acesso de ${s.nome}?`))return;await salvar(()=>DB.save("socias",d.id,{ativo:at},`${at?"reativou":"bloqueou"} o acesso de ${s.nome}`))},
   async cfgSalvar(){
@@ -968,18 +1003,160 @@ const ACT={
     const dados={geradoEm:agora(),geradoPor:S.me.email,...S.d,log:S.log};
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}));a.download=`backup-painel-aquarela-${isoData(new Date())}.json`;a.click();
     await salvar(()=>DB.save("parametros","geral",{ultimoBackup:agora(),ultimoBackupPor:S.me.email},"baixou o backup completo do painel"));
-    if(linkOk(cfg().onedrive))setTimeout(()=>{if(confirm("Abrir a pasta de backups no OneDrive para subir o arquivo?"))window.open(cfg().onedrive,"_blank","noopener")},400);
+    if(linkOk(cfg().onedrive))setTimeout(()=>{if(confirm("Abrir a pasta de backups para subir o arquivo?"))window.open(cfg().onedrive,"_blank","noopener")},400);
   },
   pdfObr(){
-    let ii=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+    let ii=instancias(S.mes).filter(daCarteira);
     if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
-    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}</td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
+    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<br><small>resp. ${esc(respTxt(i))}</small></td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
   },
-  baixarArte(){baixarArte()}
+  baixarArte(){baixarArte()},
+
+  async sociaIni(d){
+    const s=S.d.socias[d.id];const v=prompt(`Iniciais de ${s.nome} nas planilhas de controle (ex.: GM):`,s.iniciais||"");
+    if(v==null)return;const ini=v.trim().toUpperCase().slice(0,4);
+    const outra=ini&&Object.values(S.d.socias).find(x=>x.id!==s.id&&(x.iniciais||"").toUpperCase()===ini);
+    if(outra){toast(`${ini} já são as iniciais de ${outra.nome}.`);return}
+    await salvar(()=>DB.save("socias",d.id,{iniciais:ini},`definiu as iniciais de ${s.nome} como ${ini||"(vazio)"}`));
+    await assumirClientes(d.id,ini);
+  },
+
+  async cnpjBuscar(d,b){
+    const f=b.closest("form,.form")||$("#dlg");const v=n=>f.querySelector(`[name=${n}]`);
+    const dig=v("cnpj").value.replace(/\D/g,"");if(dig.length!==14){toast("Digite um CNPJ com 14 dígitos.");return}
+    b.disabled=true;b.textContent="Buscando…";
+    try{
+      const r=await consultaCNPJ(dig);
+      const put=(n,x)=>{if(x&&!v(n).value.trim())v(n).value=x};
+      put("razao",r.razao);put("fantasia",r.fantasia);put("uf",r.uf);put("municipio",r.municipio);put("atividades",r.atividades);
+      v("cnpj").value=r.cnpjFmt;
+      toast(`Dados da Receita: ${r.situacao||"situação não informada"}. Campos vazios preenchidos — confira antes de salvar.`);
+    }catch(e){toast(e.message||"Não foi possível consultar o CNPJ.")}
+    b.disabled=false;b.textContent="Buscar na Receita";
+  },
+  async cnpjLote(){
+    const alvo=clientesAtivos().filter(c=>String(c.cnpj||"").replace(/\D/g,"").length===14&&(!c.razao||!c.atividades||!c.uf||!c.municipio));
+    if(!alvo.length){toast("Todos os clientes com CNPJ já têm razão social, CNAEs, UF e município.");return}
+    if(!confirm(`Consultar na Receita (via BrasilAPI) ${alvo.length} cliente(s) e preencher só os campos vazios?`))return;
+    let ok=0,falha=[];
+    for(const c of alvo){
+      try{
+        const r=await consultaCNPJ(String(c.cnpj).replace(/\D/g,""));
+        const novo={};for(const k of ["razao","uf","municipio","atividades"])if(!c[k]&&r[k])novo[k]=r[k];
+        if(!c.fantasia&&r.fantasia)novo.fantasia=r.fantasia;
+        if(Object.keys(novo).length)await salvar(()=>DB.save("clientes",c.id,{...novo,cnpjConsultadoEm:agora(),cnpjSituacao:r.situacao||""},`completou o cadastro de ${nomeCli(c)} com os dados públicos do CNPJ (Receita/BrasilAPI)`,{clienteId:c.id}));
+        ok++;
+      }catch(e){falha.push(nomeCli(c))}
+      await new Promise(r=>setTimeout(r,400));
+    }
+    toast(`${ok} cadastro(s) consultado(s).${falha.length?" Falharam: "+falha.join(", "):""}`);
+  },
+
+  async impLer(){
+    const arq=$("#impArq")?.files?.[0];if(!arq){toast("Escolha o arquivo .json de importação.");return}
+    let j;try{j=JSON.parse(await arq.text())}catch(e){toast("O arquivo não é um JSON válido.");return}
+    if(j.formato!=="aquarela-import-v1"||!Array.isArray(j.clientes)){toast("Este arquivo não é uma importação do Painel Aquarela.");return}
+    const plano=planoImportacao(j);S.imp=plano;
+    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}${x.novo&&x.dados.ativo===false?` <span class="chip c-dispensada">inativo</span>`:""}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}${x.dados.responsavelIni?" · resp. "+esc(plano.iniciais[x.dados.responsavelIni]||nomeDeIni(x.dados.responsavelIni)):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":x.campos.length?"completa: "+esc(x.campos.join(", ")):"nada a completar"}</td></tr>`).join("");
+    abrirDlg("Importar dados — confira antes de gravar",`
+      <p class="small">${esc(j.origem||"")}${j.geradoEm?` · gerado em ${fDH(j.geradoEm)}`:""}</p>
+      <div class="kpis"><div class="kpi"><b>${plano.clientes.filter(x=>x.novo).length}</b><span>clientes novos</span></div><div class="kpi"><b>${plano.clientes.filter(x=>!x.novo).length}</b><span>clientes já cadastrados</span></div><div class="kpi ok"><b>${plano.entregas.length}</b><span>registros de obrigações</span></div><div class="kpi"><b>${plano.pulas}</b><span>já registrados no painel (mantidos)</span></div></div>
+      ${plano.obrigNovas.length?`<div class="alert warn">Entram no catálogo, como “a conferir”: ${esc(plano.obrigNovas.map(o=>o.nome).join(", "))}.</div>`:""}
+      ${Object.keys(plano.iniciais).length?`<div class="alert info">Iniciais da planilha: ${esc(Object.entries(plano.iniciais).map(([k,v])=>k+" = "+v).join(" · "))}. Quando cada sócia tiver acesso, informe as iniciais dela em Equipe para a contagem “Ela entregou” incluir o histórico.</div>`:""}
+      ${Object.keys(plano.respObrig).length?`<div class="alert info">Divisão das tarefas (dá para mudar em Equipe): ${esc(Object.entries(plano.respObrig).map(([k,v])=>(S.d.obrigacoes[k]?.nome||CATALOGO.find(o=>o.id===k)?.nome||k)+" → "+(plano.iniciais[v]||nomeDeIni(v))).join(" · "))}</div>`:""}
+      ${plano.desde?`<div class="alert info">O painel passa a cobrar atrasos desde ${ymTxt(plano.desde)}.</div>`:""}
+      <div class="form" style="margin:10px 0"><label>Sócia responsável pelos clientes novos sem indicação na planilha (dá para trocar depois em cada cliente)<select id="impResp">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label></div>
+      <div class="tw"><table><tr><th>Cliente</th><th></th><th>Regime</th><th class="num">Registros</th><th>Atualização</th></tr>${linhas}</table></div>
+      <p class="small muted">Registros vindos da planilha guardam as iniciais de quem fez (defina as iniciais de cada sócia em Equipe). Recibos achados nas pastas entram como entregues com o link do recibo. Tudo fica marcado como “importado” e a importação aparece no histórico em seu nome.</p>`,
+      {wide:true,txtSalvar:"Gravar importação",salvar:async()=>{await gravarImportacao(S.imp,$("#impResp").value)}});
+  }
 };
 
+/* ---------------- consulta pública de CNPJ (BrasilAPI, dados da Receita Federal) ---------------- */
+async function consultaCNPJ(dig){
+  let r;try{r=await fetch(`https://brasilapi.com.br/api/cnpj/v1/${dig}`)}catch(e){throw new Error("Sem conexão com a BrasilAPI.")}
+  if(r.status===404)throw new Error("CNPJ não encontrado na base da Receita.");
+  if(!r.ok)throw new Error(`A BrasilAPI respondeu ${r.status}. Tente de novo em instantes.`);
+  const j=await r.json();
+  const cn=(c,d)=>{const s=String(c||"").padStart(7,"0");return `${s.slice(0,4)}-${s[4]}/${s.slice(5)} ${d||""}`.trim()};
+  const ativ=[j.cnae_fiscal?cn(j.cnae_fiscal,j.cnae_fiscal_descricao)+" (principal)":"",...(j.cnaes_secundarios||[]).filter(x=>x.codigo).map(x=>cn(x.codigo,x.descricao))].filter(Boolean).join("; ");
+  const t=(x)=>String(x||"").toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+  return {razao:j.razao_social||"",fantasia:j.nome_fantasia||"",uf:j.uf||"",municipio:t(j.municipio),atividades:ativ,situacao:j.descricao_situacao_cadastral||"",
+    cnpjFmt:dig.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5")};
+}
+
+/* ---------------- importação (arquivo aquarela-import-v1) ---------------- */
+function idPorCNPJ(cnpj){
+  const dig=String(cnpj||"").replace(/\D/g,"");if(!dig)return null;
+  const c=Object.values(S.d.clientes).find(c=>String(c.cnpj||"").replace(/\D/g,"")===dig);
+  return c?c.id:dig;
+}
+const IMP_CAMPOS=["responsavelIni","clienteDesde","razao","fantasia","regime","ativ","atividades","uf","municipio","inicio","whatsapp","emailCli","pasta","contato","mensalidade","obs"];
+function planoImportacao(j){
+  const clientes=[],entregas=[];let pulas=0;
+  for(const c of j.clientes){
+    const id=idPorCNPJ(c.cnpj);if(!id)continue;
+    const ex=S.d.clientes[id];
+    const dados={...c};
+    let campos=[];
+    if(ex){campos=IMP_CAMPOS.filter(k=>dados[k]!==undefined&&dados[k]!==""&&(ex[k]===undefined||ex[k]===""||ex[k]===null))}
+    clientes.push({id,novo:!ex,dados,campos,ent:0});
+  }
+  const porCnpj=Object.fromEntries(clientes.map(x=>[String(x.dados.cnpj).replace(/\D/g,""),x]));
+  for(const e of (j.entregas||[])){
+    const x=porCnpj[String(e.cnpj).replace(/\D/g,"")];if(!x)continue;
+    const id=chave(x.id,e.obrigId,e.comp);
+    if(S.d.entregas[id]){pulas++;continue}
+    entregas.push({id,cid:x.id,...e});x.ent++;
+  }
+  const precisa=new Set([...entregas.map(e=>e.obrigId),...clientes.flatMap(x=>Object.keys(x.dados.obrig||{}))]);
+  const vazio=!Object.keys(S.d.obrigacoes).length;
+  const obrigNovas=CATALOGO.filter(o=>!S.d.obrigacoes[o.id]&&(vazio||precisa.has(o.id)));
+  const desde=j.desde&&(!cfg().desde||j.desde<cfg().desde)?j.desde:"";
+  const iniciais=Object.fromEntries(Object.entries(j.iniciais||{}).map(([k,v])=>[String(k).toUpperCase(),String(v)]).filter(([k,v])=>k&&v&&cfg().iniciais?.[k]!==v));
+  const respObrig=Object.fromEntries(Object.entries(j.respObrig||{}).filter(([k,v])=>v&&!cfg().respObrig?.[k]));
+  return {clientes,entregas,pulas,obrigNovas,desde,iniciais,respObrig,origem:j.origem||"importação"};
+}
+async function assumirClientes(email,ini){
+  ini=String(ini||"").toUpperCase();if(!ini)return;
+  const cs=Object.values(S.d.clientes).filter(c=>(c.responsavelIni||"").toUpperCase()===ini&&c.responsavel!==email);
+  for(const c of cs)await DB.save("clientes",c.id,{responsavel:email},`passou ${nomeCli(c)} para ${nomeDe(email)} (iniciais ${ini} da planilha)`,{clienteId:c.id});
+  if(cs.length)toast(`${cs.length} cliente(s) passaram para ${nomeDe(email)}.`);
+}
+async function gravarImportacao(p,resp){
+  const btn=$("#dlg [data-act=dlgSalvar]");if(btn){btn.disabled=true;btn.textContent="Gravando…"}
+  const em=agora(),me=S.me.email;
+  try{
+    for(const o of p.obrigNovas)await DB.save("obrigacoes",o.id,{...o,regra:normRegra(o.regra),temFolha:!!o.temFolha,autorConteudo:me,conferidoPor:null,criadoPor:me,criadoEm:em});
+    if(p.obrigNovas.length)await DB.log(`incluiu no catálogo (a conferir): ${p.obrigNovas.map(o=>o.nome).join(", ")}`);
+    if(Object.keys(p.iniciais||{}).length)await DB.save("parametros","geral",{iniciais:p.iniciais},`registrou as iniciais da planilha: ${Object.entries(p.iniciais).map(([k,v])=>k+" = "+v).join(", ")}`);
+    if(Object.keys(p.respObrig||{}).length)await DB.save("parametros","geral",{respObrig:p.respObrig},`definiu a divisão das tarefas: ${Object.entries(p.respObrig).map(([k,v])=>(S.d.obrigacoes[k]?.nome||CATALOGO.find(o=>o.id===k)?.nome||k)+" → "+v).join("; ")}`);
+    if(p.desde)await DB.save("parametros","geral",{desde:p.desde},`definiu que o painel cobra atrasos desde ${ymTxt(p.desde)}`);
+    for(const x of p.clientes){
+      const d=x.dados,nome=d.fantasia||d.razao;
+      if(x.novo){
+        const {cnpj:_c,...resto}=d;
+        await DB.save("clientes",x.id,{...resto,cnpj:d.cnpj,obrig:d.obrig||{},temFolha:!!d.temFolha,responsavel:sociaPorIni(d.responsavelIni)?.id||resp,ativo:d.ativo!==false,importado:true,criadoPor:me,criadoEm:em},`cadastrou o cliente ${nome} (${REGIMES[d.regime]||d.regime}) por importação`,{clienteId:x.id});
+      }else if(x.campos.length){
+        await DB.save("clientes",x.id,Object.fromEntries(x.campos.map(k=>[k,d[k]])),`completou o cadastro de ${nome} por importação (${x.campos.join(", ")})`,{clienteId:x.id});
+      }
+    }
+    const fila=[...p.entregas];
+    const grava=async e=>{
+      const ent=e.status==="entregue";
+      await DB.save("entregas",e.id,{clienteId:e.cid,obrigId:e.obrigId,comp:e.comp,status:e.status,entreguePor:ent?me:"",entregueEm:ent?(e.feitoEm||""):"",feitoPor:e.feitoPor||"",feitoEm:e.feitoEm||"",recibo:e.recibo||"",obs:e.obs||"",origem:e.origem||"",importado:true});
+    };
+    if(DEMO)for(const e of fila)await grava(e);
+    else while(fila.length)await Promise.all(fila.splice(0,20).map(grava));
+    const nE=p.entregas.filter(e=>e.status==="entregue").length,nD=p.entregas.filter(e=>e.status==="dispensada").length;
+    await DB.log(`importou ${p.entregas.length} registros de obrigações (${nE} entregues, ${nD} dispensadas, ${p.entregas.length-nE-nD} pendentes) de: ${p.origem}`);
+    fecharDlg();toast("Importação concluída.");
+  }catch(e){console.error(e);toast("A importação parou no meio. O que já foi gravado fica; rode de novo para completar.");if(btn){btn.disabled=false;btn.textContent="Gravar importação"}}
+}
+
 function salvarCliente(id){return async f=>{
-  if(!f.razao){toast("Informe a razão social.");return}
+  if(!f.razao){toast("Informe a razão social (ou use “Buscar na Receita”).");return}
+  f.mensalidade=f.mensalidade===""?"":+f.mensalidade;
   const obrig={};
   for(const o of Object.values(S.d.obrigacoes)){const ov=DLG.ov[o.id];if(ov!==undefined&&ov!==autoAplica(o,f.regime,f.temFolha))obrig[o.id]=ov}
   if(f.pasta&&!linkOk(f.pasta)){toast("O link da pasta precisa começar com https://");return}
@@ -1049,6 +1226,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
+  if(t.dataset.respOb){const o=S.d.obrigacoes[t.dataset.respOb];salvar(()=>DB.save("parametros","geral",{respObrig:{[t.dataset.respOb]:t.value}},`definiu que ${o?.nome} fica com ${t.value?nomeDeIni(t.value):"a responsável de cada cliente"}`));return}
   const f=t.dataset.f;
   if(f==="cliReg"){renderObChecks();return}
   if(f==="demoUser"){S.me={email:t.value,nome:nomeDe(t.value)};localStorage.setItem("aquarela-demo-user",t.value);render();toast("Agora você é "+nomeDe(t.value)+".");return}
@@ -1094,6 +1272,8 @@ const CATALOGO=[
   {id:"ecf",nome:"ECF",area:"Federal",regimes:["LP","LR"],periodicidade:"anual",regra:{tipo:"ultimoUtil",mes:7},fonte1:"",fonte2:"",obs:""},
   {id:"efdicms",nome:"EFD ICMS/IPI (SPED Fiscal)",area:"Estadual",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Prazo definido por cada Sefaz — preencher conforme a UF"},
   {id:"issmun",nome:"ISS / declaração municipal de serviços",area:"Municipal",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Prazo definido pelo município — preencher"},
+  {id:"pccirrf",nome:"PCC + IRRF retidos (DARF)",area:"Federal",regimes:["LP","LR"],periodicidade:"mensal",regra:{tipo:"dia",dia:20,mesesApos:1,ajuste:"antecipa"},fonte1:"Lei 10.833/2003, art. 35 (redação da Lei 13.137/2015): último dia útil do 2º decêndio do mês seguinte — https://www.planalto.gov.br/ccivil_03/leis/2003/l10.833.htm",fonte2:"",obs:"IRRF sobre serviços: conferir o prazo do código usado. Só quando houver retenção — dispense no mês sem retenção."},
+  {id:"demonstr",nome:"Demonstrações contábeis do mês",area:"Federal",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Rotina interna do escritório (balancete/DRE); sem prazo legal mensal."},
   {id:"dirpf",nome:"IRPF dos sócios",area:"Pessoa física",regimes:[],periodicidade:"anual",regra:{},fonte1:"",fonte2:"",obs:"Marcar nos clientes cujos sócios a Aquarela atende; prazo sai na IN anual da Receita"}
 ];
 

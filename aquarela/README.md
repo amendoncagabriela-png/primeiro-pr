@@ -44,6 +44,23 @@ Enquanto `firebase-config.js` estiver com `apiKey` vazio, o painel abre em **mod
   - a alíquota da CBS de 2027 não vem preenchida, porque a equipe deve informar a oficial; sem ela, o painel não calcula o reflexo de 2027 no Presumido e no Real.
 - **Vencimentos:** consideram fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa e Corpus Christi. Feriados estaduais e municipais não entram.
 
+## Importar clientes e histórico
+
+Em **Equipe e histórico → Importar dados** carregue um arquivo `.json` no formato `aquarela-import-v1`
+(clientes, recibos encontrados nas pastas e o controle da planilha de obrigações). O painel mostra o
+resumo antes de gravar e:
+
+- identifica o cliente pelo CNPJ (se já existir, só completa campos vazios);
+- nunca sobrescreve uma entrega já registrada no painel;
+- grava cada registro como `importado`, com as iniciais de quem fez (`feitoPor`) conforme a planilha —
+  defina as iniciais de cada sócia em Equipe para o nome aparecer;
+- registra a importação no histórico em nome de quem importou.
+
+**Arquivos de importação têm dados de clientes: não coloque no repositório** (ele é público).
+
+O botão **Completar cadastros pelo CNPJ** consulta os dados públicos da Receita via BrasilAPI e
+preenche só razão social, UF, município e CNAEs que estiverem vazios.
+
 ## Próximas etapas sugeridas
 
 1. **Leitura automática do e-mail da empresa.** Se o e-mail for Microsoft 365/Outlook: registrar um app no Azure (Microsoft Entra) e ler a caixa pelo Microsoft Graph, criando as demandas automaticamente. Se for Gmail/Google Workspace: o mesmo pela API do Gmail. Hoje o painel tem o botão para o webmail e o registro manual das demandas.
