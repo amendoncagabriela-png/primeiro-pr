@@ -163,8 +163,8 @@ function sociaPorIni(ini){ini=String(ini||"").trim().toUpperCase();return ini?Ob
 function quemFezId(e){if(!e)return "";if(e.importado)return sociaPorIni(e.feitoPor)?.id||"";return e.entreguePor||""}
 function quemFezTxt(e){
   if(!e?.importado)return `${esc(primeiro(e.entreguePor))}${e.entregueEm?" em "+fData(e.entregueEm):""}`;
-  const s=sociaPorIni(e.feitoPor);
-  const quem=e.feitoPor?(s?esc((s.nome||"").split(" ")[0])+` <span class="muted">(${esc(e.feitoPor)})</span>`:esc(e.feitoPor)):`<span class="muted">${esc(e.origem||"importado")}</span>`;
+  const s=sociaPorIni(e.feitoPor),nomeIni=s?.nome||cfg().iniciais?.[String(e.feitoPor||"").toUpperCase()]||"";
+  const quem=e.feitoPor?(nomeIni?esc(nomeIni.split(" ")[0])+` <span class="muted">(${esc(e.feitoPor)})</span>`:esc(e.feitoPor)):`<span class="muted">${esc(e.origem||"importado")}</span>`;
   return `${quem}${e.feitoEm?" em "+fData(e.feitoEm):""}<div class="muted" title="Registro importado por ${esc(nomeDe(e.entreguePor||e.atualizadoPor))}">importado</div>`;
 }
 function sociasAtivas(){return Object.values(S.d.socias).filter(s=>s.ativo!==false).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""))}
@@ -513,7 +513,7 @@ async function abrirCliente(id){
   const hist=S.log.filter(l=>l.clienteId===id).slice(0,40);
   const bks=Object.entries(c.backups||{}).sort((a,b)=>b[0].localeCompare(a[0]));
   abrirDlg(nomeCli(c),`
-    <div class="small muted">${esc(c.razao)} · ${esc(c.cnpj||"sem CNPJ")} · ${esc(REGIMES[c.regime])} · ${esc(ATIV[c.ativ]?.nome||"")} · responsável ${esc(nomeDe(c.responsavel))}</div>
+    <div class="small muted">${[c.razao,c.cnpj||"sem CNPJ",REGIMES[c.regime],ATIV[c.ativ]?.nome,"responsável "+nomeDe(c.responsavel)].filter(Boolean).map(esc).join(" · ")}</div>
     ${c.atividades?`<div class="small">Atividades: ${esc(c.atividades)}</div>`:""}
     ${c.contato||c.mensalidade||c.clienteDesde?`<div class="small">${[c.clienteDesde?"Cliente desde "+ymTxt(c.clienteDesde):"",c.contato?"Contato: "+esc(c.contato):"",c.mensalidade?"Honorário: "+brl(+c.mensalidade):"",c.inicio?"obrigações acompanhadas no painel desde "+ymTxt(c.inicio):""].filter(Boolean).join(" · ")}</div>`:""}
     ${c.obs?`<div class="small muted">${esc(c.obs)}</div>`:""}
@@ -721,7 +721,7 @@ function vEquipe(){
   <div class="grid2"><div>
    <h2>Sócias com acesso</h2>
    <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
-   <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
+   <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsIni" placeholder="Iniciais" maxlength="4" style="width:80px"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
    <h2>Importar dados (planilha e pastas)</h2>
    <div class="card small">Carregue o arquivo <b>.json</b> de importação (clientes, recibos encontrados nas pastas e o controle de obrigações da planilha). Você vê o resumo antes de gravar. Nada que já foi registrado no painel é sobrescrito: clientes existentes só têm os campos <b>vazios</b> completados.
    <div class="bar" style="margin-top:8px"><input type="file" id="impArq" accept=".json,application/json"><button class="btn pri" data-act="impLer">Ver o que será importado</button></div>
@@ -972,9 +972,9 @@ const ACT={
   demEditar(d){abrirDlg("Editar demanda",formDem(S.d.demandas[d.id]),{salvar:salvarDem(d.id)})},
 
   async sociaNova(){
-    const nome=$("#nsNome").value.trim(),email=$("#nsEmail").value.trim().toLowerCase();
+    const nome=$("#nsNome").value.trim(),email=$("#nsEmail").value.trim().toLowerCase(),iniciais=$("#nsIni").value.trim().toUpperCase();
     if(!nome||!/^\S+@\S+\.\S+$/.test(email)){toast("Informe nome e e-mail válidos.");return}
-    await salvar(()=>DB.save("socias",email,{nome,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`deu acesso a ${nome} (${email})`));
+    await salvar(()=>DB.save("socias",email,{nome,iniciais,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`deu acesso a ${nome} (${email})`));
     toast(`${nome} pode entrar com ${email}.`);
   },
   async sociaAtivo(d){const s=S.d.socias[d.id];const at=s.ativo===false;if(!confirm(`${at?"Reativar":"Bloquear"} o acesso de ${s.nome}?`))return;await salvar(()=>DB.save("socias",d.id,{ativo:at},`${at?"reativou":"bloqueou"} o acesso de ${s.nome}`))},
@@ -1046,6 +1046,7 @@ const ACT={
       <p class="small">${esc(j.origem||"")}${j.geradoEm?` · gerado em ${fDH(j.geradoEm)}`:""}</p>
       <div class="kpis"><div class="kpi"><b>${plano.clientes.filter(x=>x.novo).length}</b><span>clientes novos</span></div><div class="kpi"><b>${plano.clientes.filter(x=>!x.novo).length}</b><span>clientes já cadastrados</span></div><div class="kpi ok"><b>${plano.entregas.length}</b><span>registros de obrigações</span></div><div class="kpi"><b>${plano.pulas}</b><span>já registrados no painel (mantidos)</span></div></div>
       ${plano.obrigNovas.length?`<div class="alert warn">Entram no catálogo, como “a conferir”: ${esc(plano.obrigNovas.map(o=>o.nome).join(", "))}.</div>`:""}
+      ${Object.keys(plano.iniciais).length?`<div class="alert info">Iniciais da planilha: ${esc(Object.entries(plano.iniciais).map(([k,v])=>k+" = "+v).join(" · "))}. Quando cada sócia tiver acesso, informe as iniciais dela em Equipe para a contagem “Ela entregou” incluir o histórico.</div>`:""}
       ${plano.desde?`<div class="alert info">O painel passa a cobrar atrasos desde ${ymTxt(plano.desde)}.</div>`:""}
       <div class="form" style="margin:10px 0"><label>Sócia responsável pelos clientes novos (dá para trocar depois em cada cliente)<select id="impResp">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label></div>
       <div class="tw"><table><tr><th>Cliente</th><th></th><th>Regime</th><th class="num">Registros</th><th>Atualização</th></tr>${linhas}</table></div>
@@ -1095,7 +1096,8 @@ function planoImportacao(j){
   const vazio=!Object.keys(S.d.obrigacoes).length;
   const obrigNovas=CATALOGO.filter(o=>!S.d.obrigacoes[o.id]&&(vazio||precisa.has(o.id)));
   const desde=j.desde&&(!cfg().desde||j.desde<cfg().desde)?j.desde:"";
-  return {clientes,entregas,pulas,obrigNovas,desde,origem:j.origem||"importação"};
+  const iniciais=Object.fromEntries(Object.entries(j.iniciais||{}).map(([k,v])=>[String(k).toUpperCase(),String(v)]).filter(([k,v])=>k&&v&&cfg().iniciais?.[k]!==v));
+  return {clientes,entregas,pulas,obrigNovas,desde,iniciais,origem:j.origem||"importação"};
 }
 async function gravarImportacao(p,resp){
   const btn=$("#dlg [data-act=dlgSalvar]");if(btn){btn.disabled=true;btn.textContent="Gravando…"}
@@ -1103,6 +1105,7 @@ async function gravarImportacao(p,resp){
   try{
     for(const o of p.obrigNovas)await DB.save("obrigacoes",o.id,{...o,regra:normRegra(o.regra),temFolha:!!o.temFolha,autorConteudo:me,conferidoPor:null,criadoPor:me,criadoEm:em});
     if(p.obrigNovas.length)await DB.log(`incluiu no catálogo (a conferir): ${p.obrigNovas.map(o=>o.nome).join(", ")}`);
+    if(Object.keys(p.iniciais||{}).length)await DB.save("parametros","geral",{iniciais:p.iniciais},`registrou as iniciais da planilha: ${Object.entries(p.iniciais).map(([k,v])=>k+" = "+v).join(", ")}`);
     if(p.desde)await DB.save("parametros","geral",{desde:p.desde},`definiu que o painel cobra atrasos desde ${ymTxt(p.desde)}`);
     for(const x of p.clientes){
       const d=x.dados,nome=d.fantasia||d.razao;
