@@ -167,6 +167,12 @@ function quemFezTxt(e){
   const quem=e.feitoPor?(nomeIni?esc(nomeIni.split(" ")[0])+` <span class="muted">(${esc(e.feitoPor)})</span>`:esc(e.feitoPor)):`<span class="muted">${esc(e.origem||"importado")}</span>`;
   return `${quem}${e.feitoEm?" em "+fData(e.feitoEm):""}<div class="muted" title="Registro importado por ${esc(nomeDe(e.entreguePor||e.atualizadoPor))}">importado</div>`;
 }
+function nomeDeIni(ini){ini=String(ini||"").toUpperCase();return sociaPorIni(ini)?.nome||cfg().iniciais?.[ini]||ini}
+function respIni(i){return i.cli.respObrig?.[i.ob.id]||cfg().respObrig?.[i.ob.id]||""}
+// e-mail de quem responde pela tarefa (vazio se a divisão aponta para iniciais de quem ainda não tem acesso)
+function respDe(i){const ini=respIni(i);if(!ini)return i.cli.responsavel;return sociaPorIni(ini)?.id||""}
+function respTxt(i){const ini=respIni(i);return ini?nomeDeIni(ini).split(" ")[0]:primeiro(i.cli.responsavel)}
+function daCarteira(i){return !S.carteira||respDe(i)===S.carteira}
 function sociasAtivas(){return Object.values(S.d.socias).filter(s=>s.ativo!==false).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""))}
 function clientesAtivos(){return Object.values(S.d.clientes).filter(c=>c.ativo!==false).sort((a,b)=>(a.razao||"").localeCompare(b.razao||""))}
 function nomeCli(c){return c?(c.fantasia||c.razao||"(sem nome)"):"—"}
@@ -412,11 +418,11 @@ function selMes(){return `<label class="small muted">Mês de trabalho <input typ
 
 /* ---------- Painel ---------- */
 function vPainel(){
-  const inst=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+  const inst=instancias(S.mes).filter(daCarteira);
   const n=k=>inst.filter(i=>i.st===k).length;
   const total=inst.length;
   const sem=sociasAtivas().map(s=>{
-    const ii=inst.filter(i=>i.cli.responsavel===s.id);
+    const ii=inst.filter(i=>respDe(i)===s.id);
     return `<tr><td>${esc(s.nome)}</td><td class="num">${clientesAtivos().filter(c=>c.responsavel===s.id).length}</td><td class="num">${ii.filter(i=>i.st==="entregue").length}/${ii.length}</td><td class="num">${ii.filter(i=>["pendente","proxima","semdata"].includes(i.st)).length}</td><td class="num" style="color:var(--bad)">${ii.filter(i=>i.st==="atrasada").length||""}</td><td class="num">${inst.filter(i=>i.st==="entregue"&&quemFezId(i.e)===s.id).length}</td></tr>`;
   }).join("");
   const atencao=inst.filter(i=>["atrasada","proxima","semdata"].includes(i.st)).slice(0,25);
@@ -439,7 +445,7 @@ function vPainel(){
       <h2>Por sócia</h2>
       <div class="tw"><table><tr><th>Sócia</th><th class="num">Clientes</th><th class="num">Entregues</th><th class="num">Pendentes</th><th class="num">Atrasadas</th><th class="num">Ela entregou</th></tr>${sem||`<tr><td colspan="6" class="muted">Cadastre as sócias em Equipe.</td></tr>`}</table></div>
       <h2>Precisa de atenção</h2>
-      ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">${esc(primeiro(i.cli.responsavel))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
+      ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
     </div>
     <div>
       <h2>Informativos</h2>
@@ -536,14 +542,14 @@ async function abrirCliente(id){
 function tabelaInst(ii,curta){
   if(!ii.length)return `<div class="empty">Nenhuma obrigação para este filtro.</div>`;
   return `<div class="tw"><table><tr>${curta?"":"<th>Cliente</th>"}<th>Obrigação</th><th>Competência</th><th>Vencimento</th><th>Situação</th><th>Quem / quando</th><th>Comprovante</th><th></th></tr>
-  ${ii.map(i=>`<tr>${curta?"":`<td><a href="#" data-act="cliAbrir" data-id="${i.cli.id}">${esc(nomeCli(i.cli))}</a><div class="small muted">${esc(primeiro(i.cli.responsavel))}</div></td>`}
-   <td>${esc(i.ob.nome)}${i.ob.conferidoPor?"":` <span title="Prazo ainda não conferido em duas fontes" class="small" style="color:var(--warn)">⚠</span>`}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${chip(i.st)}</td>
+  ${ii.map(i=>`<tr>${curta?"":`<td><a href="#" data-act="cliAbrir" data-id="${i.cli.id}">${esc(nomeCli(i.cli))}</a></td>`}
+   <td>${esc(i.ob.nome)}${i.ob.conferidoPor?"":` <span title="Prazo ainda não conferido em duas fontes" class="small" style="color:var(--warn)">⚠</span>`}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${chip(i.st)}</td>
    <td class="small">${i.e?.status==="entregue"?quemFezTxt(i.e):i.e?.status==="dispensada"?(i.e.importado?`dispensada <span class="muted">(importado)</span>`:`dispensada por ${esc(primeiro(i.e.atualizadoPor))}`):""}${i.e?.obs?`<div class="muted">${esc(i.e.obs)}</div>`:""}</td>
    <td>${lnk(i.e?.recibo,"recibo")}</td>
    <td>${["entregue","dispensada"].includes(i.st)?`<button class="btn sm" data-act="reabrir" data-id="${i.id}">Reabrir</button>`:`<button class="btn sm pri" data-act="entregar" data-id="${i.id}">Entregar</button> <button class="btn sm" data-act="dispensar" data-id="${i.id}">Dispensar</button>`}</td></tr>`).join("")}</table></div>`;
 }
 function vObrigacoes(){
-  let ii=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+  let ii=instancias(S.mes).filter(daCarteira);
   if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
   if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
   const obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
@@ -714,6 +720,11 @@ function formDem(d){
 }
 
 /* ---------- Equipe, configurações e histórico ---------- */
+function opcoesIni(sel){
+  const m={...(cfg().iniciais||{})};for(const s of sociasAtivas())if(s.iniciais)m[s.iniciais.toUpperCase()]=s.nome;
+  if(sel&&!m[sel])m[sel]=sel;
+  return Object.entries(m).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${esc(k)}" ${k===sel?"selected":""}>${esc(v)} (${esc(k)})${sociaPorIni(k)?"":" — sem acesso ainda"}</option>`).join("");
+}
 function vEquipe(){
   const c=cfg();
   const logs=S.log.filter(l=>!S.fLog||l.quem===S.fLog).slice(0,300);
@@ -722,6 +733,9 @@ function vEquipe(){
    <h2>Sócias com acesso</h2>
    <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
    <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsIni" placeholder="Iniciais" maxlength="4" style="width:80px"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
+   <h2>Divisão das tarefas</h2>
+   <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
+   <div class="tw" style="margin-top:8px"><table>${Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(c.respObrig?.[o.id])}</select></td></tr>`).join("")}</table></div></div>
    <h2>Importar dados (planilha e pastas)</h2>
    <div class="card small">Carregue o arquivo <b>.json</b> de importação (clientes, recibos encontrados nas pastas e o controle de obrigações da planilha). Você vê o resumo antes de gravar. Nada que já foi registrado no painel é sobrescrito: clientes existentes só têm os campos <b>vazios</b> completados.
    <div class="bar" style="margin-top:8px"><input type="file" id="impArq" accept=".json,application/json"><button class="btn pri" data-act="impLer">Ver o que será importado</button></div>
@@ -976,6 +990,7 @@ const ACT={
     if(!nome||!/^\S+@\S+\.\S+$/.test(email)){toast("Informe nome e e-mail válidos.");return}
     await salvar(()=>DB.save("socias",email,{nome,iniciais,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`deu acesso a ${nome} (${email})`));
     toast(`${nome} pode entrar com ${email}.`);
+    await assumirClientes(email,iniciais);
   },
   async sociaAtivo(d){const s=S.d.socias[d.id];const at=s.ativo===false;if(!confirm(`${at?"Reativar":"Bloquear"} o acesso de ${s.nome}?`))return;await salvar(()=>DB.save("socias",d.id,{ativo:at},`${at?"reativou":"bloqueou"} o acesso de ${s.nome}`))},
   async cfgSalvar(){
@@ -991,9 +1006,9 @@ const ACT={
     if(linkOk(cfg().onedrive))setTimeout(()=>{if(confirm("Abrir a pasta de backups para subir o arquivo?"))window.open(cfg().onedrive,"_blank","noopener")},400);
   },
   pdfObr(){
-    let ii=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+    let ii=instancias(S.mes).filter(daCarteira);
     if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
-    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}</td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
+    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<br><small>resp. ${esc(respTxt(i))}</small></td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
   },
   baixarArte(){baixarArte()},
 
@@ -1003,6 +1018,7 @@ const ACT={
     const outra=ini&&Object.values(S.d.socias).find(x=>x.id!==s.id&&(x.iniciais||"").toUpperCase()===ini);
     if(outra){toast(`${ini} já são as iniciais de ${outra.nome}.`);return}
     await salvar(()=>DB.save("socias",d.id,{iniciais:ini},`definiu as iniciais de ${s.nome} como ${ini||"(vazio)"}`));
+    await assumirClientes(d.id,ini);
   },
 
   async cnpjBuscar(d,b){
@@ -1041,14 +1057,15 @@ const ACT={
     let j;try{j=JSON.parse(await arq.text())}catch(e){toast("O arquivo não é um JSON válido.");return}
     if(j.formato!=="aquarela-import-v1"||!Array.isArray(j.clientes)){toast("Este arquivo não é uma importação do Painel Aquarela.");return}
     const plano=planoImportacao(j);S.imp=plano;
-    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":x.campos.length?"completa: "+esc(x.campos.join(", ")):"nada a completar"}</td></tr>`).join("");
+    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}${x.dados.responsavelIni?" · resp. "+esc(plano.iniciais[x.dados.responsavelIni]||nomeDeIni(x.dados.responsavelIni)):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":x.campos.length?"completa: "+esc(x.campos.join(", ")):"nada a completar"}</td></tr>`).join("");
     abrirDlg("Importar dados — confira antes de gravar",`
       <p class="small">${esc(j.origem||"")}${j.geradoEm?` · gerado em ${fDH(j.geradoEm)}`:""}</p>
       <div class="kpis"><div class="kpi"><b>${plano.clientes.filter(x=>x.novo).length}</b><span>clientes novos</span></div><div class="kpi"><b>${plano.clientes.filter(x=>!x.novo).length}</b><span>clientes já cadastrados</span></div><div class="kpi ok"><b>${plano.entregas.length}</b><span>registros de obrigações</span></div><div class="kpi"><b>${plano.pulas}</b><span>já registrados no painel (mantidos)</span></div></div>
       ${plano.obrigNovas.length?`<div class="alert warn">Entram no catálogo, como “a conferir”: ${esc(plano.obrigNovas.map(o=>o.nome).join(", "))}.</div>`:""}
       ${Object.keys(plano.iniciais).length?`<div class="alert info">Iniciais da planilha: ${esc(Object.entries(plano.iniciais).map(([k,v])=>k+" = "+v).join(" · "))}. Quando cada sócia tiver acesso, informe as iniciais dela em Equipe para a contagem “Ela entregou” incluir o histórico.</div>`:""}
+      ${Object.keys(plano.respObrig).length?`<div class="alert info">Divisão das tarefas (dá para mudar em Equipe): ${esc(Object.entries(plano.respObrig).map(([k,v])=>(S.d.obrigacoes[k]?.nome||CATALOGO.find(o=>o.id===k)?.nome||k)+" → "+(plano.iniciais[v]||nomeDeIni(v))).join(" · "))}</div>`:""}
       ${plano.desde?`<div class="alert info">O painel passa a cobrar atrasos desde ${ymTxt(plano.desde)}.</div>`:""}
-      <div class="form" style="margin:10px 0"><label>Sócia responsável pelos clientes novos (dá para trocar depois em cada cliente)<select id="impResp">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label></div>
+      <div class="form" style="margin:10px 0"><label>Sócia responsável pelos clientes novos sem indicação na planilha (dá para trocar depois em cada cliente)<select id="impResp">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label></div>
       <div class="tw"><table><tr><th>Cliente</th><th></th><th>Regime</th><th class="num">Registros</th><th>Atualização</th></tr>${linhas}</table></div>
       <p class="small muted">Registros vindos da planilha guardam as iniciais de quem fez (defina as iniciais de cada sócia em Equipe). Recibos achados nas pastas entram como entregues com o link do recibo. Tudo fica marcado como “importado” e a importação aparece no histórico em seu nome.</p>`,
       {wide:true,txtSalvar:"Gravar importação",salvar:async()=>{await gravarImportacao(S.imp,$("#impResp").value)}});
@@ -1074,7 +1091,7 @@ function idPorCNPJ(cnpj){
   const c=Object.values(S.d.clientes).find(c=>String(c.cnpj||"").replace(/\D/g,"")===dig);
   return c?c.id:dig;
 }
-const IMP_CAMPOS=["clienteDesde","razao","fantasia","regime","ativ","atividades","uf","municipio","inicio","whatsapp","emailCli","pasta","contato","mensalidade","obs"];
+const IMP_CAMPOS=["responsavelIni","clienteDesde","razao","fantasia","regime","ativ","atividades","uf","municipio","inicio","whatsapp","emailCli","pasta","contato","mensalidade","obs"];
 function planoImportacao(j){
   const clientes=[],entregas=[];let pulas=0;
   for(const c of j.clientes){
@@ -1097,7 +1114,14 @@ function planoImportacao(j){
   const obrigNovas=CATALOGO.filter(o=>!S.d.obrigacoes[o.id]&&(vazio||precisa.has(o.id)));
   const desde=j.desde&&(!cfg().desde||j.desde<cfg().desde)?j.desde:"";
   const iniciais=Object.fromEntries(Object.entries(j.iniciais||{}).map(([k,v])=>[String(k).toUpperCase(),String(v)]).filter(([k,v])=>k&&v&&cfg().iniciais?.[k]!==v));
-  return {clientes,entregas,pulas,obrigNovas,desde,iniciais,origem:j.origem||"importação"};
+  const respObrig=Object.fromEntries(Object.entries(j.respObrig||{}).filter(([k,v])=>v&&!cfg().respObrig?.[k]));
+  return {clientes,entregas,pulas,obrigNovas,desde,iniciais,respObrig,origem:j.origem||"importação"};
+}
+async function assumirClientes(email,ini){
+  ini=String(ini||"").toUpperCase();if(!ini)return;
+  const cs=Object.values(S.d.clientes).filter(c=>(c.responsavelIni||"").toUpperCase()===ini&&c.responsavel!==email);
+  for(const c of cs)await DB.save("clientes",c.id,{responsavel:email},`passou ${nomeCli(c)} para ${nomeDe(email)} (iniciais ${ini} da planilha)`,{clienteId:c.id});
+  if(cs.length)toast(`${cs.length} cliente(s) passaram para ${nomeDe(email)}.`);
 }
 async function gravarImportacao(p,resp){
   const btn=$("#dlg [data-act=dlgSalvar]");if(btn){btn.disabled=true;btn.textContent="Gravando…"}
@@ -1106,12 +1130,13 @@ async function gravarImportacao(p,resp){
     for(const o of p.obrigNovas)await DB.save("obrigacoes",o.id,{...o,regra:normRegra(o.regra),temFolha:!!o.temFolha,autorConteudo:me,conferidoPor:null,criadoPor:me,criadoEm:em});
     if(p.obrigNovas.length)await DB.log(`incluiu no catálogo (a conferir): ${p.obrigNovas.map(o=>o.nome).join(", ")}`);
     if(Object.keys(p.iniciais||{}).length)await DB.save("parametros","geral",{iniciais:p.iniciais},`registrou as iniciais da planilha: ${Object.entries(p.iniciais).map(([k,v])=>k+" = "+v).join(", ")}`);
+    if(Object.keys(p.respObrig||{}).length)await DB.save("parametros","geral",{respObrig:p.respObrig},`definiu a divisão das tarefas: ${Object.entries(p.respObrig).map(([k,v])=>(S.d.obrigacoes[k]?.nome||CATALOGO.find(o=>o.id===k)?.nome||k)+" → "+v).join("; ")}`);
     if(p.desde)await DB.save("parametros","geral",{desde:p.desde},`definiu que o painel cobra atrasos desde ${ymTxt(p.desde)}`);
     for(const x of p.clientes){
       const d=x.dados,nome=d.fantasia||d.razao;
       if(x.novo){
         const {cnpj:_c,...resto}=d;
-        await DB.save("clientes",x.id,{...resto,cnpj:d.cnpj,obrig:d.obrig||{},temFolha:!!d.temFolha,responsavel:resp,ativo:true,importado:true,criadoPor:me,criadoEm:em},`cadastrou o cliente ${nome} (${REGIMES[d.regime]||d.regime}) por importação`,{clienteId:x.id});
+        await DB.save("clientes",x.id,{...resto,cnpj:d.cnpj,obrig:d.obrig||{},temFolha:!!d.temFolha,responsavel:sociaPorIni(d.responsavelIni)?.id||resp,ativo:true,importado:true,criadoPor:me,criadoEm:em},`cadastrou o cliente ${nome} (${REGIMES[d.regime]||d.regime}) por importação`,{clienteId:x.id});
       }else if(x.campos.length){
         await DB.save("clientes",x.id,Object.fromEntries(x.campos.map(k=>[k,d[k]])),`completou o cadastro de ${nome} por importação (${x.campos.join(", ")})`,{clienteId:x.id});
       }
@@ -1201,6 +1226,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
+  if(t.dataset.respOb){const o=S.d.obrigacoes[t.dataset.respOb];salvar(()=>DB.save("parametros","geral",{respObrig:{[t.dataset.respOb]:t.value}},`definiu que ${o?.nome} fica com ${t.value?nomeDeIni(t.value):"a responsável de cada cliente"}`));return}
   const f=t.dataset.f;
   if(f==="cliReg"){renderObChecks();return}
   if(f==="demoUser"){S.me={email:t.value,nome:nomeDe(t.value)};localStorage.setItem("aquarela-demo-user",t.value);render();toast("Agora você é "+nomeDe(t.value)+".");return}
