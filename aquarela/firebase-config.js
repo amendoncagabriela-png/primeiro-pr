@@ -1,14 +1,11 @@
-// Dados do app web do Painel Aquarela no Firebase.
-// Enquanto apiKey estiver vazio, o painel abre em MODO DEMONSTRAÇÃO:
-// os dados ficam só no navegador de quem está testando (nada vai para a nuvem).
-// Para usar de verdade, crie um projeto Firebase SÓ da Aquarela (não reaproveite o da Rotina BIN)
-// e cole aqui os valores de "Configurações do projeto → Seus apps → app Web".
+// Dados do app web do Painel Aquarela no projeto Firebase aquarela-painel.
 // Estes valores podem ficar públicos: quem protege os dados são as regras em firestore.rules.
+// (Se apiKey estiver vazio, o painel abre em modo demonstração, com dados só no navegador.)
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyC3YW3s52gaN4KVuYDcMl0Rb4NFeZG398Y",
+  authDomain: "aquarela-painel.firebaseapp.com",
+  projectId: "aquarela-painel",
+  storageBucket: "aquarela-painel.firebasestorage.app",
+  messagingSenderId: "663101036175",
+  appId: "1:663101036175:web:0d3d54a8ac5ec982d742fa"
 };
