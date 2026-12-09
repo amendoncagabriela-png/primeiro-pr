@@ -1057,7 +1057,7 @@ const ACT={
     let j;try{j=JSON.parse(await arq.text())}catch(e){toast("O arquivo não é um JSON válido.");return}
     if(j.formato!=="aquarela-import-v1"||!Array.isArray(j.clientes)){toast("Este arquivo não é uma importação do Painel Aquarela.");return}
     const plano=planoImportacao(j);S.imp=plano;
-    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}${x.dados.responsavelIni?" · resp. "+esc(plano.iniciais[x.dados.responsavelIni]||nomeDeIni(x.dados.responsavelIni)):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":x.campos.length?"completa: "+esc(x.campos.join(", ")):"nada a completar"}</td></tr>`).join("");
+    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}${x.novo&&x.dados.ativo===false?` <span class="chip c-dispensada">inativo</span>`:""}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}${x.dados.responsavelIni?" · resp. "+esc(plano.iniciais[x.dados.responsavelIni]||nomeDeIni(x.dados.responsavelIni)):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":x.campos.length?"completa: "+esc(x.campos.join(", ")):"nada a completar"}</td></tr>`).join("");
     abrirDlg("Importar dados — confira antes de gravar",`
       <p class="small">${esc(j.origem||"")}${j.geradoEm?` · gerado em ${fDH(j.geradoEm)}`:""}</p>
       <div class="kpis"><div class="kpi"><b>${plano.clientes.filter(x=>x.novo).length}</b><span>clientes novos</span></div><div class="kpi"><b>${plano.clientes.filter(x=>!x.novo).length}</b><span>clientes já cadastrados</span></div><div class="kpi ok"><b>${plano.entregas.length}</b><span>registros de obrigações</span></div><div class="kpi"><b>${plano.pulas}</b><span>já registrados no painel (mantidos)</span></div></div>
@@ -1136,7 +1136,7 @@ async function gravarImportacao(p,resp){
       const d=x.dados,nome=d.fantasia||d.razao;
       if(x.novo){
         const {cnpj:_c,...resto}=d;
-        await DB.save("clientes",x.id,{...resto,cnpj:d.cnpj,obrig:d.obrig||{},temFolha:!!d.temFolha,responsavel:sociaPorIni(d.responsavelIni)?.id||resp,ativo:true,importado:true,criadoPor:me,criadoEm:em},`cadastrou o cliente ${nome} (${REGIMES[d.regime]||d.regime}) por importação`,{clienteId:x.id});
+        await DB.save("clientes",x.id,{...resto,cnpj:d.cnpj,obrig:d.obrig||{},temFolha:!!d.temFolha,responsavel:sociaPorIni(d.responsavelIni)?.id||resp,ativo:d.ativo!==false,importado:true,criadoPor:me,criadoEm:em},`cadastrou o cliente ${nome} (${REGIMES[d.regime]||d.regime}) por importação`,{clienteId:x.id});
       }else if(x.campos.length){
         await DB.save("clientes",x.id,Object.fromEntries(x.campos.map(k=>[k,d[k]])),`completou o cadastro de ${nome} por importação (${x.campos.join(", ")})`,{clienteId:x.id});
       }
