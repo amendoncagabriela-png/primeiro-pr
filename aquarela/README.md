@@ -55,6 +55,14 @@ resumo antes de gravar e:
 - grava cada registro como `importado`, com as iniciais de quem fez (`feitoPor`) conforme a planilha —
   defina as iniciais de cada sócia em Equipe para o nome aparecer;
 - registra a importação no histórico em nome de quem importou.
+- atualiza o bloco `fiscal` de clientes já cadastrados (receita lida nos recibos do PGDAS-D ou nas
+  apurações, imposto pago, anexo conferido com as tabelas da LC 123/2006, o que falta nas pastas);
+  um arquivo só com `cnpj` + `fiscal` não cria clientes novos.
+
+Em **Tributação**, ao escolher o cliente, o cartão “Dados para o comparativo” mostra esses dados com o
+link de cada documento, compara o imposto pago com o calculado e marca o que falta (receita, folha,
+pró-labore, ISS do município, margem do Lucro Real). Sem simulação salva, o comparativo já abre com a
+receita e a folha das pastas.
 
 **Arquivos de importação têm dados de clientes: não coloque no repositório** (ele é público).
 

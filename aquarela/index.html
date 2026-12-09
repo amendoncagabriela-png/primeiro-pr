@@ -103,6 +103,9 @@ tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
 .pre{white-space:pre-wrap}
 img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
 .legal li{margin-bottom:5px}
+.chk{list-style:none;padding:0;margin:6px 0}.chk li{padding:4px 0 4px 26px;position:relative;border-bottom:1px solid var(--line)}.chk li:last-child{border-bottom:0}
+.chk li:before{position:absolute;left:4px;top:4px;font-weight:700}.chk .ok:before{content:"✓";color:var(--ok)}.chk .par:before{content:"◐";color:var(--warn)}.chk .fal:before{content:"✗";color:var(--bad)}
+.chk .fal b{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -623,7 +626,8 @@ function vTributacao(){
   const cnae=String(cli.atividades||"").split(";")[0].trim();
   return topo+`<div class="card">
    <div style="margin-bottom:8px"><b style="font-size:1.05rem">${esc(nomeCli(cli))}</b> <span class="chip c-pendente">${esc(REGIMES[cli.regime]||"")}</span>
-    <div class="small muted">${cnae?esc(cnae)+" · ":""}${cli.ativ?esc(ATIV[cli.ativ]?.nome||""):`<span style="color:var(--warn)">atividade do simulador não cadastrada no cliente: confira abaixo</span>`}${ult?` · última simulação salva por ${esc(primeiro(ult.criadoPor))} em ${fData(ult.criadoEm)}`:""}</div></div>
+    <div class="small muted">${cnae?esc(cnae)+" · ":""}${cli.ativ?esc(ATIV[cli.ativ]?.nome||""):cli.fiscal?.anexo?`atividade sugerida pelos recibos: Anexo ${esc(cli.fiscal.anexo)} (salve para gravar no cliente)`:`<span style="color:var(--warn)">atividade do simulador não cadastrada no cliente: confira abaixo</span>`}${ult?` · última simulação salva por ${esc(primeiro(ult.criadoPor))} em ${fData(ult.criadoEm)}`:""}</div></div>
+   <div id="simDados">${dadosComparativo(cli)}</div>
    <div class="form c4">${essenciais}</div>
    <div id="simRes" style="margin-top:12px">${simResumo()}</div>
    <div class="bar" style="margin:10px 0 0"><button class="btn pri" data-act="simSalvar">Salvar no cliente</button><button class="btn" data-act="simPdf">PDF para o cliente</button></div>
@@ -647,15 +651,77 @@ function simResumo(){
   const at2=r2.res.find(x=>x.k===c.regime),v2=r2.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total),falta=r2.res.some(x=>x.total==null);
   const l27=`<div class="small">${"<b>2027</b> (receita "+brl(rec*g)+"): "}${at2?.total!=null?"regime atual "+brl(at2.total)+"; ":""}menor ${esc(v2[0]?.nome||"—")} ${brl(v2[0]?.total)}.${falta?` <span class="muted">Presumido e Real em 2027 dependem da alíquota da CBS (em Detalhes).</span>`:""}</div>`;
   const dist=+p.dist||0;
+  const fr=dicaFatorR(p,rec,fol,c);
   const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
   return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
-   ${concl}${l27}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
+   ${concl}${fr}${l27}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
 }
 function escolherCliTrib(id){
   const c=S.d.clientes[id];if(!c)return;
   const ult=Object.values(S.d.simulacoes).filter(x=>x.clienteId===id).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0];
-  S.sim={...simDefault(),receita:"",folha:"",...(ult?.entradas||{}),clienteId:id,ativ:c.ativ||ult?.entradas?.ativ||"servIII"};
+  S.sim={...simDefault(),receita:"",folha:"",...(ult?.entradas||{}),clienteId:id,ativ:c.ativ||ult?.entradas?.ativ||ANEXO_ATIV[c.fiscal?.anexo]||"servIII"};
+  if(!ult)usarPastas(c);
   S.simModo="cliente";
+}
+/* ---------- dados lidos nas pastas (campo fiscal do cliente, vindo da importação) ---------- */
+const ANEXO_ATIV={I:"comercio",II:"industria",III:"servIII",IV:"servIV",V:"servV"};
+function usarPastas(c){
+  const f=c.fiscal;if(!f)return;
+  if(f.receita12>0)S.sim.receita=Math.round(f.receita12);
+  if(f.semFolha)S.sim.folha=0;
+  if(f.anexo&&!c.ativ)S.sim.ativ=ANEXO_ATIV[f.anexo]||S.sim.ativ;
+}
+function anexoDoSim(p,rec,fol){const a=ATIV[p.ativ]||ATIV.servIII;return a.fatorR?(rec>0&&fol/rec>=.28?"III":"V"):a.anexo}
+function dicaFatorR(p,rec,fol,c){
+  if(c?.regime!=="SN"||!ATIV[p.ativ]?.fatorR||!rec)return "";
+  const fr=fol/rec;if(fr>=.28)return "";
+  const v=aliqSN("V",rec),t=aliqSN("III",rec);if(v==null||t==null)return "";
+  return `<div class="alert info small"><b>Fator R:</b> folha com pró-labore em ${pct(fr,1)} da receita, então Anexo V. Com mais ${brl(.28*rec-fol)}/ano de folha ou pró-labore (28% da receita), iria para o Anexo III: DAS de ${brl(rec*v)} para ${brl(rec*t)} (${brl(rec*(v-t))} a menos), antes do custo do pró-labore (INSS de 11% do sócio, até o teto, e IRPF). LC 123/2006, art. 18, §§ 5º-J e 5º-M.</div>`;
+}
+function dadosComparativo(c){
+  const p=S.sim,f=c.fiscal||{},ms=f.meses||[],it=[];
+  const add=(st,t,d)=>it.push(`<li class="${st}"><b>${esc(t)}</b>${d?` <span class="small">${d}</span>`:""}</li>`);
+  const rec=+p.receita||0,fol=+p.folha||0;
+  // 1. receita
+  if(f.receita12>0)add(/estimativa|deduzido|início/.test(f.receitaBase||"")?"par":"ok","Receita bruta 12 meses",`${brl(f.receita12)}: ${esc(f.receitaBase)}${rec&&Math.abs(rec-f.receita12)>1?` <span class="muted">(no comparativo: ${brl(rec)})</span>`:""}`);
+  else if(ms.length)add("fal","Receita bruta 12 meses",`R$ 0 nos documentos lidos (${esc(f.periodo||"")}). ${esc(f.receitaBase||"")}`);
+  else if(rec)add("par","Receita bruta 12 meses",`${brl(rec)} digitada; nenhum documento das pastas lido para este cliente.`);
+  else add("fal","Receita bruta 12 meses","nenhum documento lido. Fonte: recibos do PGDAS-D (Simples) ou relatório de NFS-e e apurações (Presumido/Real).");
+  // 2. imposto pago × simulador (segunda fonte)
+  if(f.imposto12>0&&f.receita12>0){
+    const ef=f.imposto12/f.receita12;let d=`${esc(f.impostoNome||"imposto")} de ${brl(f.imposto12)} no período, ${pct(ef)} da receita`;
+    let st="ok";
+    if(rec&&c.regime==="SN"){const al=aliqSN(anexoDoSim(p,rec,fol),rec);if(al!=null){const df=Math.abs(al-ef);d+=`; o simulador usa ${pct(al)}${df<=.005?" (confere)":" (diferença: confira anexo, faixa e receita)"}`;if(df>.005)st="par"}}
+    add(st,"Imposto pago",d);
+  }else if(ms.some(m=>+m.imposto>0)){
+    const rr=ms.reduce((a,m)=>a+(+m.receita||0),0),ii=ms.reduce((a,m)=>a+(+m.imposto||0),0);
+    add("par","Imposto pago",`${esc(f.impostoNome||"imposto")} de ${brl(ii)} nos ${ms.length} documentos lidos, ${pct(ii/rr)} da receita deles (faltam meses para fechar 12).`);
+  }else if(c.regime==="SN"&&ms.length)add("par","Imposto pago","sem DAS no período lido.");
+  // 3. folha
+  if(fol>0)add("ok","Folha e pró-labore 12 meses",brl(fol));
+  else if(f.semFolha)add("ok","Folha e pró-labore 12 meses",esc(f.folhaNota||"sem folha"));
+  else add("fal","Folha e pró-labore 12 meses",esc(f.folhaNota||"Não informado.")+" Define o Fator R e a contribuição patronal no Presumido e no Real. Fonte: resumo da folha, eSocial ou recibos de pró-labore.");
+  // 4. atividade e anexo
+  if(c.regime==="SN"||f.anexo){
+    const an=rec?anexoDoSim(p,rec,fol):null;
+    if(f.anexo&&an&&an!==f.anexo)add("par","Atividade e anexo",`os recibos indicam Anexo ${f.anexo}, o simulador está no Anexo ${an}: ajuste a atividade abaixo. ${esc(f.anexoNota||"")}`);
+    else if(f.anexo)add("ok","Atividade e anexo",`Anexo ${f.anexo}: ${esc(f.anexoNota||"")}`);
+    else add(c.ativ?"par":"fal","Atividade e anexo",c.ativ?"atividade cadastrada, sem confirmação pelos recibos.":"não confirmados. Confira o CNAE e o anexo no extrato do PGDAS-D.");
+  }
+  // 5. ISS
+  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100));
+  else add("fal","ISS do município (%)","precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
+  // 6. encargos e Lucro Real
+  if(fol>0)add("par","RAT × FAP e terceiros",`usando ${esc(p.rat)}% e ${esc(p.terceiros)}% (padrão): confira no eSocial ou na DCTFWeb.`);
+  add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): use a DRE e o balancete para o número real.`);
+  const nFal=it.filter(x=>x.startsWith('<li class="fal"')).length+(f.faltam||[]).length;
+  const dif=f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1;
+  const docs=ms.length?`<details style="margin-top:6px"><summary class="small"><b>Documentos lidos (${ms.length})</b> · ${esc(f.fonte||"")} · atualizado em ${fData(f.atualizadoEm)}</summary>
+    <div class="tw"><table><tr><th>Competência</th><th class="num">Receita</th><th class="num">${esc(f.impostoNome||"Imposto")}</th><th class="num">%</th><th></th></tr>${ms.map(m=>`<tr><td>${ymTxt(m.comp)}</td><td class="num">${brl(m.receita)}</td><td class="num">${m.imposto!=null?brl(m.imposto):"—"}</td><td class="num">${m.imposto!=null&&m.receita?pct(m.imposto/m.receita):"—"}</td><td>${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener">abrir</a>`:""}</td></tr>`).join("")}</table></div></details>`:"";
+  return `<div class="card" style="background:var(--bg)"><div class="bar" style="margin:0"><b>Dados para o comparativo</b>${nFal?`<span class="chip c-atrasada">${nFal} faltando</span>`:`<span class="chip c-entregue">completo</span>`}<span class="grow"></span>${dif?`<button class="btn sm" data-act="simUsarPastas">Usar os dados das pastas</button>`:""}</div>
+   <ul class="chk">${it.join("")}</ul>
+   ${(f.faltam||[]).length?`<div class="small"><b style="color:var(--bad)">Faltam nas pastas:</b> ${f.faltam.map(esc).join("; ")}.</div>`:""}
+   ${(f.notas||[]).map(n=>`<div class="small muted">• ${esc(n)}</div>`).join("")}${docs}</div>`;
 }
 function tabelaSim(r,atual){
   const validos=r.res.filter(x=>x.total!=null);const min=validos.length?Math.min(...validos.map(x=>x.total)):null;
@@ -1013,6 +1079,7 @@ const ACT={
   },
 
   simCliente(d){fecharDlg();escolherCliTrib(d.id);S.view="tributacao";render();scrollTo(0,0)},
+  simUsarPastas(){const c=S.d.clientes[S.sim?.clienteId];if(!c)return;usarPastas(c);render()},
   simReset(){S.sim=S.simModo==="livre"?simDefault():{...simDefault(),receita:"",folha:""};render()},
   simModo(d){S.simModo=d.m;if(d.m==="livre")S.sim=+S.sim?.receita?{...S.sim,clienteId:""}:simDefault();else if(d.m==="cliente")S.sim={...simDefault(),receita:"",folha:""};render();scrollTo(0,0)},
   async simSalvar(){
@@ -1028,7 +1095,7 @@ const ACT={
   simCarregar(d){const s=S.d.simulacoes[d.id];fecharDlg();S.sim={...simDefault(),...s.entradas};S.simModo=s.entradas?.clienteId?"cliente":"livre";S.view="tributacao";render()},
   simPdf(){
     const p=S.sim,c=S.d.clientes[p.clienteId];
-    imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}</span></p>${simResultados()}
+    imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}${c?.fiscal?.receita12>0&&Math.abs(+p.receita-Math.round(c.fiscal.receita12))<=1?` · receita: ${esc(c.fiscal.receitaBase)}`:""}</span></p>${simResultados()}
      <p class="muted"><b>Base legal:</b><br>${BASE_LEGAL.map(([t,f,cf])=>`• ${esc(t)} — ${esc(f)}${cf?" (em conferência)":""}`).join("<br>")}</p>
      <p class="muted">Estimativa para apoiar a decisão; não substitui o planejamento tributário formal. Valores anuais aproximados.</p>`);
     if(c)DB.log(`gerou o PDF do comparativo tributário de ${nomeCli(c)}`,{clienteId:c.id});
@@ -1111,7 +1178,7 @@ const ACT={
     let j;try{j=JSON.parse(await arq.text())}catch(e){toast("O arquivo não é um JSON válido.");return}
     if(j.formato!=="aquarela-import-v1"||!Array.isArray(j.clientes)){toast("Este arquivo não é uma importação do Painel Aquarela.");return}
     const plano=planoImportacao(j);S.imp=plano;
-    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}${x.novo&&x.dados.ativo===false?` <span class="chip c-dispensada">inativo</span>`:""}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}${x.dados.responsavelIni?" · resp. "+esc(plano.iniciais[x.dados.responsavelIni]||nomeDeIni(x.dados.responsavelIni)):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":x.campos.length?"completa: "+esc(x.campos.join(", ")):"nada a completar"}</td></tr>`).join("");
+    const linhas=plano.clientes.map(x=>`<tr><td>${esc(x.dados.fantasia||x.dados.razao)}<div class="small muted">${esc(x.dados.cnpj)}</div></td><td>${x.novo?`<span class="chip c-entregue">novo</span>`:`<span class="chip c-pendente">já existe</span>`}${x.novo&&x.dados.ativo===false?` <span class="chip c-dispensada">inativo</span>`:""}</td><td class="small">${esc(REGIMES[x.dados.regime]||"")}${x.dados.inicio?" · desde "+ymTxt(x.dados.inicio):""}${x.dados.responsavelIni?" · resp. "+esc(plano.iniciais[x.dados.responsavelIni]||nomeDeIni(x.dados.responsavelIni)):""}</td><td class="num">${x.ent}</td><td class="small">${x.novo?"":[x.campos.length?"completa: "+esc(x.campos.join(", ")):"",x.fiscal?"atualiza dados fiscais":""].filter(Boolean).join(" · ")||"nada a completar"}</td></tr>`).join("");
     abrirDlg("Importar dados — confira antes de gravar",`
       <p class="small">${esc(j.origem||"")}${j.geradoEm?` · gerado em ${fDH(j.geradoEm)}`:""}</p>
       <div class="kpis"><div class="kpi"><b>${plano.clientes.filter(x=>x.novo).length}</b><span>clientes novos</span></div><div class="kpi"><b>${plano.clientes.filter(x=>!x.novo).length}</b><span>clientes já cadastrados</span></div><div class="kpi ok"><b>${plano.entregas.length}</b><span>registros de obrigações</span></div><div class="kpi"><b>${plano.pulas}</b><span>já registrados no painel (mantidos)</span></div></div>
@@ -1151,10 +1218,12 @@ function planoImportacao(j){
   for(const c of j.clientes){
     const id=idPorCNPJ(c.cnpj);if(!id)continue;
     const ex=S.d.clientes[id];
+    if(!ex&&!c.razao&&!c.fantasia)continue; // arquivo de atualização: só mexe em quem já existe
     const dados={...c};
     let campos=[];
+    const fiscal=!!(ex&&dados.fiscal&&JSON.stringify(dados.fiscal)!==JSON.stringify(ex.fiscal||null));
     if(ex){campos=IMP_CAMPOS.filter(k=>dados[k]!==undefined&&dados[k]!==""&&(ex[k]===undefined||ex[k]===""||ex[k]===null))}
-    clientes.push({id,novo:!ex,dados,campos,ent:0});
+    clientes.push({id,novo:!ex,dados,campos,fiscal,ent:0});
   }
   const porCnpj=Object.fromEntries(clientes.map(x=>[String(x.dados.cnpj).replace(/\D/g,""),x]));
   for(const e of (j.entregas||[])){
@@ -1191,8 +1260,9 @@ async function gravarImportacao(p,resp){
       if(x.novo){
         const {cnpj:_c,...resto}=d;
         await DB.save("clientes",x.id,{...resto,cnpj:d.cnpj,obrig:d.obrig||{},temFolha:!!d.temFolha,responsavel:sociaPorIni(d.responsavelIni)?.id||resp,ativo:d.ativo!==false,importado:true,criadoPor:me,criadoEm:em},`cadastrou o cliente ${nome} (${REGIMES[d.regime]||d.regime}) por importação`,{clienteId:x.id});
-      }else if(x.campos.length){
-        await DB.save("clientes",x.id,Object.fromEntries(x.campos.map(k=>[k,d[k]])),`completou o cadastro de ${nome} por importação (${x.campos.join(", ")})`,{clienteId:x.id});
+      }else if(x.campos.length||x.fiscal){
+        const nm=nome||nomeCli(S.d.clientes[x.id]);
+        await DB.save("clientes",x.id,{...Object.fromEntries(x.campos.map(k=>[k,d[k]])),...(x.fiscal?{fiscal:d.fiscal}:{})},`${x.campos.length?`completou o cadastro de ${nm} por importação (${x.campos.join(", ")})`:""}${x.campos.length&&x.fiscal?"; ":""}${x.fiscal?`atualizou os dados fiscais de ${nm} (${d.fiscal.fonte||"importação"})`:""}`,{clienteId:x.id});
       }
     }
     const fila=[...p.entregas];
@@ -1313,6 +1383,8 @@ function simInput(t){
   if(k==="clienteId"){const c=S.d.clientes[t.value];if(c){S.sim.ativ=c.ativ||S.sim.ativ;}render();return}
   if(k==="ativ"){render();return}
   const a=$("#simRes");if(a)a.innerHTML=S.simModo==="livre"?simResultados():simResumo();
+  // só troca o cartão se mudou: o "change" ao sair do campo não pode recriar o botão que está sendo clicado
+  const dd=$("#simDados");if(dd&&S.d.clientes[S.sim.clienteId]){const h=dadosComparativo(S.d.clientes[S.sim.clienteId]);if(h!==dd.dataset.h){dd.innerHTML=h;dd.dataset.h=h}}
   const b=$("#simDet");if(b)b.innerHTML=simResultados();
 }
 
