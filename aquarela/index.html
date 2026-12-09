@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel Aquarela</title>
+<link rel="icon" href="img/simbolo.png">
+<style>
+:root{--cor:#5a3c6b;--cor2:#f1ecf4;--azul:#3c427b;--roxo:#643962;--verm:#b93f4f;--grad:linear-gradient(90deg,#3c427b,#643962 55%,#b93f4f);--txt:#1d2a2c;--muted:#5d6f72;--line:#d8e3e4;--bg:#f7f6f9;--ok:#1f7a3d;--okbg:#e5f4ea;--warn:#8a5a00;--warnbg:#fff3d6;--bad:#a32121;--badbg:#fde8e8;--info:#1d4f91;--infobg:#e6eefb}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:var(--bg)}
+a{color:var(--cor)}
+header{background:var(--grad);color:#fff;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:300;font-size:1.25rem;letter-spacing:4px;text-transform:uppercase}
+.brand img{width:36px;height:36px;background:#fff;border-radius:50%;padding:2px}
+.brand small{display:block;font-size:.72rem;letter-spacing:2.5px;text-transform:lowercase;opacity:.85;margin-top:-3px}
+.who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:.9rem}
+.who select{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:6px;padding:3px 6px}
+.who select option{color:#000}
+nav{display:flex;gap:2px;padding:0 10px;overflow-x:auto}
+nav button{background:none;border:0;color:#ffffffcc;padding:10px 12px;font:inherit;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:#fff;font-weight:600}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#fff;color:var(--cor);font-size:.75rem;font-weight:700;text-align:center;margin-left:4px}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.demo{background:var(--warnbg);color:var(--warn);padding:6px 16px;font-size:.85rem;text-align:center}
+h1{font-size:1.3rem;margin:4px 0 12px}
+h2{font-size:1.05rem;margin:22px 0 8px}
+h3{font-size:.95rem;margin:14px 0 6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .grow{flex:1}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--txt);max-width:100%}
+textarea{width:100%;min-height:160px;resize:vertical}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--txt);padding:7px 12px;border-radius:7px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--cor)}
+.btn.pri{background:var(--cor);border-color:var(--cor);color:#fff}
+.btn.sm{padding:3px 8px;font-size:.85rem}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.kpi b{display:block;font-size:1.7rem;line-height:1.1}
+.kpi span{color:var(--muted);font-size:.85rem}
+.kpi.bad b{color:var(--bad)}.kpi.warn b{color:var(--warn)}.kpi.ok b{color:var(--ok)}
+.kpi{border-top:3px solid var(--cor2)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+th{background:var(--cor2);font-weight:600;font-size:.82rem;color:#244}
+tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num{white-space:nowrap}
+.simt td:first-child{min-width:230px}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.c-entregue{background:var(--okbg);color:var(--ok)}
+.c-atrasada{background:var(--badbg);color:var(--bad)}
+.c-proxima{background:var(--warnbg);color:var(--warn)}
+.c-pendente{background:var(--infobg);color:var(--info)}
+.c-dispensada,.c-semdata{background:#eee;color:#555}
+.muted{color:var(--muted)}
+.small{font-size:.83rem}
+.lido{display:inline-block;margin:0 6px 2px 0;font-size:.8rem}
+.lido.s{color:var(--ok)}.lido.n{color:#999}
+.alert{padding:9px 12px;border-radius:8px;margin:8px 0;font-size:.9rem}
+.alert.warn{background:var(--warnbg);color:var(--warn)}
+.alert.bad{background:var(--badbg);color:var(--bad)}
+.alert.ok{background:var(--okbg);color:var(--ok)}
+.alert.info{background:var(--infobg);color:var(--info)}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(760px,96vw);width:100%;box-shadow:0 10px 40px #0004}
+dialog.wide{max-width:min(1050px,96vw)}
+dialog::backdrop{background:#0006}
+.dh{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.dh b{flex:1;font-size:1.05rem}
+.db{padding:14px 16px;max-height:75vh;overflow:auto}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.form .full{grid-column:1/-1}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:.83rem;color:var(--muted)}
+.form label.ck{flex-direction:row;align-items:center;gap:6px;color:var(--txt)}
+@media(max-width:620px){.form{grid-template-columns:1fr}}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px}
+.checks label{flex-direction:row;align-items:center;gap:6px;color:var(--txt);font-size:.85rem}
+.sim{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.sim{grid-template-columns:1fr}}
+.sim .form{grid-template-columns:1fr}
+tr.best td{background:#eef8f0}
+tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
+#login{max-width:420px;margin:10vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px}
+#login h1{color:var(--cor)}
+#login{border-top:6px solid transparent;border-image:var(--grad) 1}
+#login .logo{display:block;width:150px;margin:0 auto 12px}
+#login .form{grid-template-columns:1fr}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:10px 16px;border-radius:8px;z-index:99;max-width:90vw;font-size:.9rem}
+.empty{padding:20px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:10px}
+.pre{white-space:pre-wrap}
+img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
+.legal li{margin-bottom:5px}
+</style>
+</head>
+<body>
+<div id="login" hidden></div>
+<div id="app" hidden>
+  <header>
+    <div class="top">
+      <span class="brand" id="brand"></span>
+      <span class="who" id="who"></span>
+    </div>
+    <nav id="nav"></nav>
+  </header>
+  <div class="demo" id="demoBar" hidden>MODO DEMONSTRAÇÃO — os dados ficam só neste navegador. Clientes e pessoas são fictícios. Troque a sócia no canto para testar a conferência em dupla.</div>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+
+<script type="module">
+import {firebaseConfig} from "./firebase-config.js";
+
+/* =====================================================================
+   Painel Aquarela — acompanhamento de clientes, obrigações acessórias,
+   tributação, informativos e demandas de e-mail.
+   ===================================================================== */
+
+const DEMO = !firebaseConfig || !firebaseConfig.apiKey;
+const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+const COLS = ["socias","clientes","obrigacoes","entregas","informativos","demandas","simulacoes","parametros"];
+const REGIMES = {SN:"Simples Nacional",MEI:"MEI",LP:"Lucro Presumido",LR:"Lucro Real"};
+const AREAS = ["Tributário","Contábil","Financeiro","Trabalhista","Pessoa física","Societário"];
+
+const S = {
+  me:null, d:Object.fromEntries(COLS.map(c=>[c,{}])), log:[],
+  view:"painel", mes:ymHoje(), carteira:"", busca:"", fStatus:"", fObrig:"", fLog:"",
+  sim:null, pend:false
+};
+let F = null; // funções e instâncias do Firebase
+
+/* ---------------- utilidades ---------------- */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = v=>(v==null||isNaN(v))?"—":v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const pct = (v,d=2)=>(v==null||isNaN(v))?"—":(v*100).toLocaleString("pt-BR",{maximumFractionDigits:d})+"%";
+const agora = ()=>new Date().toISOString();
+const novoId = ()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
+function ymHoje(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function ymAdd(ym,n){let [y,m]=ym.split("-").map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+"-"+String(m).padStart(2,"0")}
+const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function ymTxt(ym){if(/^\d{4}$/.test(ym))return "ano "+ym;const [y,m]=ym.split("-");return MESES[+m-1]+"/"+y}
+function isoData(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fData(x){if(!x)return "";const d=x instanceof Date?x:new Date(x.length===10?x+"T12:00":x);return isNaN(d)?"":d.toLocaleDateString("pt-BR")}
+function fDH(x){if(!x)return "";const d=new Date(x);return isNaN(d)?"":d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+function hoje(){const d=new Date();d.setHours(0,0,0,0);return d}
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),3800)}
+function nomeDe(email){const s=S.d.socias[email];return s?(s.nome||email):(email||"—")}
+function primeiro(email){return nomeDe(email).split(" ")[0]}
+function cfg(){return S.d.parametros.geral||{}}
+function linkOk(u){return /^https?:\/\//i.test(u||"")}
+function lnk(u,t){return linkOk(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:""}
+function sociasAtivas(){return Object.values(S.d.socias).filter(s=>s.ativo!==false).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""))}
+function clientesAtivos(){return Object.values(S.d.clientes).filter(c=>c.ativo!==false).sort((a,b)=>(a.razao||"").localeCompare(b.razao||""))}
+function nomeCli(c){return c?(c.fantasia||c.razao||"(sem nome)"):"—"}
+function fone(t){let d=String(t||"").replace(/\D/g,"");if(!d)return "";if(d.length<=11)d="55"+d;return d}
+function deepMerge(a,b){const o={...a};for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&a&&typeof a[k]==="object"&&a[k]&&!Array.isArray(a[k]))o[k]=deepMerge(a[k],v);else o[k]=v}return o}
+
+/* ---------------- dias úteis e vencimentos ---------------- */
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;return new Date(y,mes-1,dia)}
+const FER={};
+// Feriados nacionais + Carnaval, Sexta-feira Santa e Corpus Christi (sem expediente bancário).
+// Feriados estaduais e municipais NÃO entram: confira quando a obrigação for local.
+function feriados(y){
+  if(FER[y])return FER[y];
+  const s=new Set(["01-01","04-21","05-01","09-07","10-12","11-02","11-15","11-20","12-25"].map(x=>y+"-"+x));
+  const p=pascoa(y);for(const off of [-48,-47,-2,60]){const d=new Date(p);d.setDate(d.getDate()+off);s.add(isoData(d))}
+  return FER[y]=s;
+}
+function util(d){const w=d.getDay();return w!==0&&w!==6&&!feriados(d.getFullYear()).has(isoData(d))}
+function vencimento(o,comp){
+  const r=o.regra||{};if(!r.tipo)return null;
+  let y,m;
+  if(o.periodicidade==="anual"){y=+comp+1;m=+r.mes;if(!m)return null}
+  else{const [cy,cm]=comp.split("-").map(Number);const t=cm+(r.mesesApos===""||r.mesesApos==null?1:+r.mesesApos);y=cy+Math.floor((t-1)/12);m=((t-1)%12)+1}
+  let d;
+  if(r.tipo==="dia"){
+    d=new Date(y,m-1,Math.min(+r.dia||1,new Date(y,m,0).getDate()));
+    if(!util(d)){if(r.ajuste==="antecipa")while(!util(d))d.setDate(d.getDate()-1);else if(r.ajuste==="posterga")while(!util(d))d.setDate(d.getDate()+1)}
+  }else if(r.tipo==="diaUtil"){
+    d=new Date(y,m-1,1);let n=0;for(let i=0;i<40;i++){if(util(d)){n++;if(n>=(+r.dia||1))break}d.setDate(d.getDate()+1)}
+  }else if(r.tipo==="ultimoUtil"){
+    d=new Date(y,m,0);while(!util(d))d.setDate(d.getDate()-1);
+  }else return null;
+  return d;
+}
+function regraTxt(o){
+  const r=o.regra||{};if(!r.tipo)return "⚠ vencimento não cadastrado";
+  const aj={antecipa:" (antecipa se não for dia útil)",posterga:" (prorroga para o dia útil seguinte)"}[r.ajuste]||"";
+  let quando;
+  if(o.periodicidade==="anual")quando=`de ${["","janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][+r.mes]||"?"} do ano seguinte`;
+  else{const n=r.mesesApos===""||r.mesesApos==null?1:+r.mesesApos;quando=n===0?"do próprio mês":n===1?"do mês seguinte":`do ${n}º mês seguinte`}
+  if(r.tipo==="dia")return `dia ${r.dia} ${quando}${aj}`;
+  if(r.tipo==="diaUtil")return `${r.dia}º dia útil ${quando}`;
+  return `último dia útil ${quando}`;
+}
+
+/* ---------------- obrigações por cliente e instâncias do mês ---------------- */
+function autoAplica(o,regime,temFolha){return (o.regimes||[]).includes(regime)&&(!o.temFolha||!!temFolha)}
+function obrigsDo(c){
+  return Object.values(S.d.obrigacoes).filter(o=>{
+    const ov=c.obrig?.[o.id];if(ov===true)return true;if(ov===false)return false;
+    return autoAplica(o,c.regime,c.temFolha);
+  }).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+}
+function compsCandidatas(o,ym){
+  const [Y]=ym.split("-").map(Number);
+  if(o.periodicidade==="anual")return [String(Y-1),String(Y-2)];
+  const out=[];for(let k=0;k<=14;k++){const c=ymAdd(ym,-k);if(o.periodicidade==="trimestral"&&+c.slice(5)%3!==0)continue;out.push(c)}
+  return out;
+}
+function chave(cid,oid,comp){return `${cid}__${oid}__${comp}`}
+function statusDe(e,v){
+  if(e?.status==="entregue")return "entregue";
+  if(e?.status==="dispensada")return "dispensada";
+  if(!v)return "semdata";
+  const h=hoje();if(v<h)return "atrasada";
+  if((v-h)/864e5<=7)return "proxima";
+  return "pendente";
+}
+const ST_TXT={entregue:"Entregue",atrasada:"Atrasada",proxima:"Vence em até 7 dias",pendente:"Pendente",dispensada:"Dispensada",semdata:"Sem vencimento"};
+function chip(st){return `<span class="chip c-${st}">${ST_TXT[st]}</span>`}
+// Tudo que vence no mês de trabalho + o que venceu antes (desde o início do acompanhamento) e não foi entregue.
+function instancias(ym,cli){
+  const [Y,M]=ym.split("-").map(Number);
+  const ini=new Date(Y,M-1,1),fim=new Date(Y,M,0,23,59);
+  const out=[];
+  for(const c of (cli?[cli]:clientesAtivos())){
+    const desdeYm=c.inicio||cfg().desde||ymHoje();
+    const desde=new Date(+desdeYm.slice(0,4),+desdeYm.slice(5,7)-1,1);
+    for(const o of obrigsDo(c)){
+      for(const comp of compsCandidatas(o,ym)){
+        const v=vencimento(o,comp);
+        const id=chave(c.id,o.id,comp);
+        const e=S.d.entregas[id];
+        let inc=false;
+        if(!v)inc=(o.periodicidade==="mensal"&&comp===ymAdd(ym,-1));
+        else if(v>=ini&&v<=fim)inc=true;
+        else if(v<ini&&v>=desde)inc=!e||!["entregue","dispensada"].includes(e.status);
+        if(inc)out.push({id,cli:c,ob:o,comp,venc:v,e,st:statusDe(e,v)});
+      }
+    }
+  }
+  const ord={atrasada:0,proxima:1,semdata:2,pendente:3,entregue:4,dispensada:5};
+  return out.sort((a,b)=>ord[a.st]-ord[b.st]||(a.venc||0)-(b.venc||0)||nomeCli(a.cli).localeCompare(nomeCli(b.cli)));
+}
+
+/* ---------------- camada de dados (Firebase ou demonstração) ---------------- */
+const DEMO_KEY="aquarela-demo-v2";
+let demoDB=null;
+function demoPersist(){localStorage.setItem(DEMO_KEY,JSON.stringify(demoDB))}
+function demoEmit(){for(const c of COLS)S.d[c]=Object.fromEntries(Object.entries(demoDB[c]||{}).map(([k,v])=>[k,{id:k,...v}]));S.log=[...demoDB.log].reverse();agendar()}
+const DB={
+  listen(){
+    if(DEMO){demoEmit();return}
+    for(const c of COLS)F.onSnapshot(F.collection(F.db,c),snap=>{const m={};snap.forEach(x=>m[x.id]={id:x.id,...x.data()});S.d[c]=m;agendar()},erroDB);
+    F.onSnapshot(F.query(F.collection(F.db,"log"),F.orderBy("em","desc"),F.limit(500)),snap=>{
+      S.log=snap.docs.map(x=>{const d=x.data();return {id:x.id,...d,em:d.em?.toDate?d.em.toDate().toISOString():""}});agendar();
+    },erroDB);
+  },
+  async save(col,id,data,acao,ctx={}){
+    data={...data,atualizadoPor:S.me.email,atualizadoEm:agora()};
+    if(DEMO){demoDB[col]=demoDB[col]||{};demoDB[col][id]=deepMerge(demoDB[col][id]||{},data);demoPersist()}
+    else await F.setDoc(F.doc(F.db,col,id),data,{merge:true});
+    if(acao)await DB.log(acao,{ref:col+"/"+id,...ctx});
+    if(DEMO)demoEmit();
+  },
+  async add(col,data,acao,ctx={}){
+    const id=novoId();
+    await DB.save(col,id,{...data,criadoPor:S.me.email,criadoEm:agora()},acao,ctx);
+    return id;
+  },
+  async del(col,id,acao,ctx={}){
+    if(DEMO){delete demoDB[col][id];demoPersist()}else await F.deleteDoc(F.doc(F.db,col,id));
+    if(acao)await DB.log(acao,{ref:col+"/"+id,...ctx});
+    if(DEMO)demoEmit();
+  },
+  async log(acao,ctx={}){
+    const e={quem:S.me.email,acao,ref:ctx.ref||"",clienteId:ctx.clienteId||""};
+    if(DEMO){demoDB.log.push({...e,id:novoId(),em:agora()});if(demoDB.log.length>800)demoDB.log.shift();demoPersist();demoEmit()}
+    else await F.addDoc(F.collection(F.db,"log"),{...e,em:F.serverTimestamp()});
+  }
+};
+function erroDB(e){console.error(e);toast(e?.code==="permission-denied"?"Sem permissão para esta ação. Confira se seu e-mail está ativo em Equipe.":"Falha de conexão com o banco. Recarregue a página.")}
+async function salvar(fn){try{await fn()}catch(e){erroDB(e);throw e}}
+
+/* re-render sem atrapalhar quem está digitando */
+let rq=0;
+function agendar(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;const a=document.activeElement;if(a&&$("#main").contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=="checkbox"){S.pend=true;return}render()})}
+document.addEventListener("focusout",()=>{if(S.pend){S.pend=false;setTimeout(render,0)}});
+
+/* =====================================================================
+   PARÂMETROS TRIBUTÁRIOS — cada número tem base legal citada.
+   Itens marcados "conferir" dependem de leitura do texto oficial
+   ou têm discussão judicial em andamento.
+   ===================================================================== */
+// LC 123/2006, Anexos I a V (redação da LC 155/2016): [limite RBT12, alíquota nominal, parcela a deduzir]
+const SN={
+  I:[[180000,.04,0],[360000,.073,5940],[720000,.095,13860],[1800000,.107,22500],[3600000,.143,87300],[4800000,.19,378000]],
+  II:[[180000,.045,0],[360000,.078,5940],[720000,.10,13860],[1800000,.112,22500],[3600000,.147,85500],[4800000,.30,720000]],
+  III:[[180000,.06,0],[360000,.112,9360],[720000,.135,17640],[1800000,.16,35640],[3600000,.21,125640],[4800000,.33,648000]],
+  IV:[[180000,.045,0],[360000,.09,8100],[720000,.102,12420],[1800000,.14,39780],[3600000,.22,183780],[4800000,.33,828000]],
+  V:[[180000,.155,0],[360000,.18,4500],[720000,.195,9900],[1800000,.205,17100],[3600000,.23,62100],[4800000,.305,540000]]
+};
+const ATIV={
+  comercio:{nome:"Comércio (revenda de mercadorias)",anexo:"I",presIR:.08,presCS:.12},
+  industria:{nome:"Indústria",anexo:"II",presIR:.08,presCS:.12},
+  servIII:{nome:"Serviços — Anexo III",anexo:"III",presIR:.32,presCS:.32},
+  servIV:{nome:"Serviços — Anexo IV (obras, vigilância, limpeza, advocacia)",anexo:"IV",presIR:.32,presCS:.32},
+  servV:{nome:"Serviços sujeitos ao Fator R (Anexo III ou V)",anexo:"V",fatorR:true,presIR:.32,presCS:.32},
+  cargas:{nome:"Transporte de cargas",anexo:"III",presIR:.08,presCS:.12}
+};
+const BASE_LEGAL=[
+  ["Simples Nacional — tabelas, faixas e Fator R (28%)","LC 123/2006, arts. 18 e anexos I a V, redação da LC 155/2016; Resolução CGSN 140/2018.",""],
+  ["Lucro Presumido — presunção 8%/32% (IRPJ) e 12%/32% (CSLL); IRPJ 15% + adicional 10% sobre o que passar de R$ 20 mil/mês; CSLL 9%; PIS 0,65% e Cofins 3%","Lei 9.249/1995, arts. 15 e 20; Lei 9.430/1996; Lei 9.718/1998.",""],
+  ["Acréscimo de 10% na presunção sobre a receita acima de R$ 5 milhões/ano","LC 224/2025 (publicada em 26/12/2025). Há decisões do TRF3 suspendendo a majoração para alguns contribuintes e discussão sobre vigência (IRPJ x CSLL) e limite da CSLL.","conferir"],
+  ["Lucro Real — IRPJ 15% + 10%, CSLL 9%, PIS 1,65% e Cofins 7,6% não cumulativos","Lei 9.430/1996; Lei 10.637/2002; Lei 10.833/2003.",""],
+  ["Contribuição patronal (fora do Simples e no Anexo IV): 20% + RAT/FAP; terceiros conforme FPAS","Lei 8.212/1991, art. 22; LC 123/2006, art. 18, §5º-C.",""],
+  ["Reforma tributária: CBS substitui PIS/Cofins a partir de 2027; IBS em teste (0,1%) em 2027; ISS e ICMS seguem até a transição 2029–2032","EC 132/2023; LC 214/2025. A alíquota de referência da CBS de 2027 deve ser informada pela equipe a partir da publicação oficial.","conferir"],
+  ["Dividendos: retenção de 10% quando a mesma empresa paga mais de R$ 50 mil no mês à mesma pessoa física; IRPF mínimo para renda anual acima de R$ 600 mil (até 10% a partir de R$ 1,2 milhão)","Lei 15.270/2025 (art. 6º-A da Lei 9.249/1995), vigente desde janeiro/2026.",""]
+];
+function aliqSN(anexo,rbt){if(rbt<=0)return 0;const f=SN[anexo].find(f=>rbt<=f[0]);if(!f)return null;return Math.max(0,(rbt*f[1]-f[2])/rbt)}
+function simDefault(){return {clienteId:"",ativ:"servV",receita:1200000,folha:300000,rat:2,terceiros:5.8,local:"",margem:15,credito:30,cresc:10,cbs:"",lc224:true,limite224:5000000,dist:0}}
+function calcular(p,receita,folha,ano2027){
+  const a=ATIV[p.ativ]||ATIV.servIII,obsG=[];
+  const local=(+p.local||0)/100,rat=(+p.rat||0)/100,terc=(+p.terceiros||0)/100;
+  const cppCheia=folha*(.20+rat+terc);
+  const res=[];
+  // Simples
+  {
+    let anexo=a.anexo,obs=[];
+    if(a.fatorR){const fr=receita>0?folha/receita:0;anexo=fr>=.28?"III":"V";obs.push(`Fator R ${pct(fr,1)} → Anexo ${anexo}`)}
+    const al=aliqSN(anexo,receita);
+    if(al==null)res.push({k:"SN",nome:"Simples Nacional",total:null,obs:["Receita acima de R$ 4,8 milhões: não pode optar."]});
+    else{
+      const das=receita*al;let cpp=0;
+      if(anexo==="IV"){cpp=folha*(.20+rat);obs.push("Anexo IV: contribuição patronal paga fora do DAS")}
+      if(receita>3600000)obs.push("Acima do sublimite de R$ 3,6 mi: ICMS/ISS saem do DAS — ajustar cálculo");
+      if(ano2027)obs.push("Em 2027 o DAS continua; a parte de PIS/Cofins passa a ser CBS dentro do DAS. Avaliar opção de IBS/CBS por fora para clientes que vendem a empresas.");
+      res.push({k:"SN",nome:`Simples Nacional (Anexo ${anexo})`,das,cpp,local:0,total:das+cpp,obs});
+    }
+  }
+  // Lucro Presumido
+  {
+    const lim=+p.limite224||5000000,obs=[];
+    const base=pres=>p.lc224?Math.min(receita,lim)*pres+Math.max(0,receita-lim)*pres*1.1:receita*pres;
+    const bIR=base(a.presIR),bCS=base(a.presCS);
+    const irpj=bIR*.15+Math.max(0,bIR-240000)*.10,csll=bCS*.09;
+    let pis;
+    if(ano2027){
+      if(p.cbs===""||p.cbs==null){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}
+      else pis=Math.max(0,receita*(1-(+p.credito||0)/100))*(+p.cbs/100);
+    }else pis=receita*(.0065+.03);
+    if(p.lc224&&receita>lim)obs.push("Inclui acréscimo de 10% da LC 224/2025 (conferir liminares e vigência)");
+    if(receita>78000000)obs.push("Receita acima de R$ 78 mi: obrigado ao Lucro Real");
+    const loc=receita*local;
+    res.push({k:"LP",nome:"Lucro Presumido",irpj,csll,pis,cpp:cppCheia,local:loc,total:pis==null?null:irpj+csll+pis+cppCheia+loc,obs});
+  }
+  // Lucro Real
+  {
+    const obs=[],lucro=receita*((+p.margem||0)/100);
+    const irpj=Math.max(0,lucro)*.15+Math.max(0,lucro-240000)*.10,csll=Math.max(0,lucro)*.09;
+    const baseCred=Math.max(0,receita*(1-(+p.credito||0)/100));
+    let pis;
+    if(ano2027){if(p.cbs===""||p.cbs==null){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}else pis=baseCred*(+p.cbs/100)}
+    else pis=baseCred*.0925;
+    obs.push(`Lucro tributável estimado: ${brl(lucro)}`);
+    const loc=receita*local;
+    res.push({k:"LR",nome:"Lucro Real",irpj,csll,pis,cpp:cppCheia,local:loc,total:pis==null?null:irpj+csll+pis+cppCheia+loc,obs});
+  }
+  if(!(+p.local))obsG.push("ISS/ICMS fora do Simples não informado: a comparação com Presumido e Real fica incompleta.");
+  return {res,obsG,receita,folha};
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["email","E-mail"],["equipe","Equipe e histórico"]];
+function render(){
+  if(!S.me)return;
+  const c=cfg();
+  document.documentElement.style.setProperty("--cor",c.cor||"#5a3c6b");
+  $("#brand").innerHTML=`<img src="img/simbolo.png" alt=""><span>${esc(c.nome||"Aquarela")}<small>painel de clientes</small></span>`;
+  const naoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length;
+  $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
+  $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
+  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,email:vEmail,equipe:vEquipe}[S.view];
+  $("#main").innerHTML=fn();
+}
+function selCarteira(){return `<select data-f="carteira"><option value="">Todas as carteiras</option>${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${S.carteira===s.id?"selected":""}>Carteira: ${esc(s.nome)}</option>`).join("")}</select>`}
+function selMes(){return `<label class="small muted">Mês de trabalho <input type="month" data-f="mes" value="${S.mes}"></label>`}
+
+/* ---------- Painel ---------- */
+function vPainel(){
+  const inst=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+  const n=k=>inst.filter(i=>i.st===k).length;
+  const total=inst.length;
+  const sem=sociasAtivas().map(s=>{
+    const ii=inst.filter(i=>i.cli.responsavel===s.id);
+    return `<tr><td>${esc(s.nome)}</td><td class="num">${clientesAtivos().filter(c=>c.responsavel===s.id).length}</td><td class="num">${ii.filter(i=>i.st==="entregue").length}/${ii.length}</td><td class="num">${ii.filter(i=>["pendente","proxima","semdata"].includes(i.st)).length}</td><td class="num" style="color:var(--bad)">${ii.filter(i=>i.st==="atrasada").length||""}</td><td class="num">${inst.filter(i=>i.e?.entreguePor===s.id&&i.st==="entregue").length}</td></tr>`;
+  }).join("");
+  const atencao=inst.filter(i=>["atrasada","proxima","semdata"].includes(i.st)).slice(0,25);
+  const meusNaoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]);
+  const aConferir=Object.values(S.d.informativos).filter(i=>!i.conferidoPor&&i.autorConteudo!==S.me.email);
+  const obConferir=Object.values(S.d.obrigacoes).filter(o=>!o.conferidoPor);
+  const dem=Object.values(S.d.demandas).filter(d=>d.status!=="resolvida"&&(!S.carteira||d.responsavel===S.carteira));
+  const semBackup=clientesAtivos().filter(c=>(!S.carteira||c.responsavel===S.carteira)&&!c.backups?.[ymAdd(S.mes,-1)]);
+  return `<h1>Painel — ${ymTxt(S.mes)}</h1>
+  <div class="bar">${selMes()}${selCarteira()}<span class="grow"></span><span class="small muted">Atualiza ao vivo · hoje ${fData(new Date())}</span></div>
+  ${Object.keys(S.d.obrigacoes).length?"":`<div class="alert warn">O catálogo de obrigações está vazio. Vá em <b>Obrigações → Catálogo</b> e carregue o catálogo inicial.</div>`}
+  <div class="kpis">
+    <div class="kpi bad" data-act="irObr" data-st="atrasada"><b>${n("atrasada")}</b><span>Atrasadas</span></div>
+    <div class="kpi warn" data-act="irObr" data-st="proxima"><b>${n("proxima")}</b><span>Vencem em até 7 dias</span></div>
+    <div class="kpi" data-act="irObr" data-st="pendente"><b>${n("pendente")+n("semdata")}</b><span>Pendentes no mês</span></div>
+    <div class="kpi ok" data-act="irObr" data-st="entregue"><b>${n("entregue")}</b><span>Entregues (de ${total})</span></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h2>Por sócia</h2>
+      <div class="tw"><table><tr><th>Sócia</th><th class="num">Clientes</th><th class="num">Entregues</th><th class="num">Pendentes</th><th class="num">Atrasadas</th><th class="num">Ela entregou</th></tr>${sem||`<tr><td colspan="6" class="muted">Cadastre as sócias em Equipe.</td></tr>`}</table></div>
+      <h2>Precisa de atenção</h2>
+      ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">${esc(primeiro(i.cli.responsavel))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
+    </div>
+    <div>
+      <h2>Informativos</h2>
+      <div class="card">
+        ${meusNaoLidos.length?`<div class="alert info">Você tem ${meusNaoLidos.length} informativo(s) não lido(s): ${meusNaoLidos.slice(0,4).map(i=>`<a href="#" data-act="infAbrir" data-id="${i.id}">${esc(i.titulo)}</a>`).join(" · ")}</div>`:`<div class="small muted">Você leu todos os informativos.</div>`}
+        ${aConferir.length?`<div class="alert warn">${aConferir.length} informativo(s) de outra sócia aguardando a sua conferência.</div>`:""}
+        ${obConferir.length?`<div class="alert warn">${obConferir.length} obrigação(ões) do catálogo ainda sem conferência de prazo em duas fontes.</div>`:""}
+      </div>
+      <h2>Demandas de e-mail em aberto (${dem.length})</h2>
+      ${dem.length?`<div class="tw"><table>${dem.slice(0,8).map(d=>`<tr><td>${esc(d.assunto)}<div class="small muted">${esc(nomeCli(S.d.clientes[d.clienteId]))}</div></td><td>${esc(primeiro(d.responsavel))}</td><td>${d.prazo?fData(d.prazo):""}${d.prazo&&new Date(d.prazo+"T23:59")<new Date()?` <span class="chip c-atrasada">vencida</span>`:""}</td></tr>`).join("")}</table></div>`:`<div class="empty">Nenhuma demanda aberta.</div>`}
+      <h2>Backup de ${ymTxt(ymAdd(S.mes,-1))} no OneDrive</h2>
+      ${semBackup.length?`<div class="card small">${semBackup.length} cliente(s) sem link de backup: ${semBackup.slice(0,12).map(c=>`<a href="#" data-act="backup" data-id="${c.id}" data-ym="${ymAdd(S.mes,-1)}">${esc(nomeCli(c))}</a>`).join(" · ")}</div>`:`<div class="alert ok">Todos os clientes com backup registrado.</div>`}
+    </div>
+  </div>`;
+}
+
+/* ---------- Clientes ---------- */
+function vClientes(){
+  const q=S.busca.toLowerCase();
+  const lista=clientesAtivos().filter(c=>(!S.carteira||c.responsavel===S.carteira)&&(!q||[c.razao,c.fantasia,c.cnpj,c.atividades].join(" ").toLowerCase().includes(q)));
+  const inat=Object.values(S.d.clientes).filter(c=>c.ativo===false).length;
+  const comp=ymAdd(S.mes,-1);
+  return `<h1>Clientes (${lista.length})</h1>
+  <div class="bar"><input type="search" placeholder="Buscar por nome, CNPJ ou atividade" data-f="busca" value="${esc(S.busca)}" class="grow">${selCarteira()}${selMes()}<button class="btn pri" data-act="cliNovo">+ Novo cliente</button></div>
+  ${lista.length?`<div class="tw"><table><tr><th>Cliente</th><th>Regime</th><th>Responsável</th><th>Obrigações no mês</th><th>Pasta</th><th>Backup ${ymTxt(comp)}</th><th></th></tr>
+  ${lista.map(c=>{const ii=instancias(S.mes,c);const at=ii.filter(i=>i.st==="atrasada").length;return `<tr>
+    <td><a href="#" data-act="cliAbrir" data-id="${c.id}"><b>${esc(nomeCli(c))}</b></a><div class="small muted">${esc(c.cnpj||"")} ${c.fantasia&&c.razao?"· "+esc(c.razao):""}</div></td>
+    <td>${esc(REGIMES[c.regime]||"")}</td><td>${esc(primeiro(c.responsavel))}</td>
+    <td>${ii.filter(i=>i.st==="entregue").length}/${ii.length} entregues ${at?`<span class="chip c-atrasada">${at} atrasada(s)</span>`:""}</td>
+    <td>${lnk(c.pasta,"Abrir")||`<span class="muted small">sem link</span>`}</td>
+    <td>${c.backups?.[comp]?lnk(c.backups[comp],"Ver backup"):`<button class="btn sm" data-act="backup" data-id="${c.id}" data-ym="${comp}">Anexar link</button>`}</td>
+    <td><button class="btn sm" data-act="cliEditar" data-id="${c.id}">Editar</button></td></tr>`}).join("")}</table></div>`
+  :`<div class="empty">Nenhum cliente${S.busca||S.carteira?" com esse filtro":""}. Use “+ Novo cliente”.</div>`}
+  ${inat?`<p class="small muted">${inat} cliente(s) inativo(s) não aparecem na lista (ficam guardados com o histórico).</p>`:""}`;
+}
+function formCliente(c){
+  c=c||{regime:"SN",responsavel:S.me.email,ativ:"servIII",inicio:cfg().desde||ymHoje()};
+  DLG.ov={...(c.obrig||{})};
+  return `<div class="form">
+    <label class="full">Razão social<input name="razao" value="${esc(c.razao)}" required></label>
+    <label>Nome fantasia<input name="fantasia" value="${esc(c.fantasia)}"></label>
+    <label>CNPJ / CPF<input name="cnpj" value="${esc(c.cnpj)}"></label>
+    <label>Regime atual<select name="regime" data-f="cliReg">${Object.entries(REGIMES).map(([k,v])=>`<option value="${k}" ${c.regime===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Tipo de atividade (para o simulador)<select name="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${c.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>
+    <label class="full">Atividades exercidas / CNAEs<input name="atividades" value="${esc(c.atividades)}" placeholder="Ex.: 4930-2/02 transporte rodoviário de carga"></label>
+    <label>UF<input name="uf" value="${esc(c.uf)}" maxlength="2"></label>
+    <label>Município<input name="municipio" value="${esc(c.municipio)}"></label>
+    <label>Sócia responsável<select name="responsavel">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${c.responsavel===s.id?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label>
+    <label>Acompanhar a partir de (competência)<input type="month" name="inicio" value="${esc(c.inicio||"")}"></label>
+    <label>WhatsApp do cliente<input name="whatsapp" value="${esc(c.whatsapp)}" placeholder="(11) 99999-0000"></label>
+    <label>E-mail do cliente<input name="emailCli" value="${esc(c.emailCli)}"></label>
+    <label class="full">Pasta do cliente no OneDrive (link)<input name="pasta" value="${esc(c.pasta)}" placeholder="https://...sharepoint.com/... ou https://1drv.ms/..."></label>
+    <label class="ck full"><input type="checkbox" name="temFolha" data-f="cliReg" ${c.temFolha?"checked":""}> Tem folha (empregados ou pró-labore)</label>
+    <div class="full"><div class="small muted" style="margin-bottom:4px">Obrigações acompanhadas (marcadas automaticamente pelo regime; desmarque ou marque exceções)</div><div class="checks" id="obChecks"></div></div>
+    <label class="full">Observações<textarea name="obs" style="min-height:70px">${esc(c.obs)}</textarea></label>
+  </div>`;
+}
+function renderObChecks(){
+  const box=$("#obChecks");if(!box)return;
+  const reg=$("#dlg [name=regime]").value,tf=$("#dlg [name=temFolha]").checked;
+  const obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  box.innerHTML=obs.length?obs.map(o=>{const auto=autoAplica(o,reg,tf),ov=DLG.ov[o.id];const on=ov===undefined?auto:ov;return `<label><input type="checkbox" data-ob="${o.id}" ${on?"checked":""}> ${esc(o.nome)}${ov!==undefined&&ov!==auto?` <span class="small muted">(exceção)</span>`:""}</label>`}).join(""):`<span class="small muted">Catálogo vazio.</span>`;
+}
+async function abrirCliente(id){
+  const c=S.d.clientes[id];if(!c)return;
+  const ii=instancias(S.mes,c);
+  const sims=Object.values(S.d.simulacoes).filter(s=>s.clienteId===id).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
+  const envios=Object.values(S.d.informativos).filter(i=>i.envios?.[id]);
+  const hist=S.log.filter(l=>l.clienteId===id).slice(0,40);
+  const bks=Object.entries(c.backups||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  abrirDlg(nomeCli(c),`
+    <div class="small muted">${esc(c.razao)} · ${esc(c.cnpj||"sem CNPJ")} · ${esc(REGIMES[c.regime])} · ${esc(ATIV[c.ativ]?.nome||"")} · responsável ${esc(nomeDe(c.responsavel))}</div>
+    ${c.atividades?`<div class="small">Atividades: ${esc(c.atividades)}</div>`:""}
+    <div class="bar" style="margin-top:10px">${lnk(c.pasta,"📁 Pasta no OneDrive")}${c.whatsapp?`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${fone(c.whatsapp)}">WhatsApp</a>`:""}${c.emailCli?`<a class="btn sm" href="mailto:${esc(c.emailCli)}">E-mail</a>`:""}
+      <button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="img">Aviso do mês (imagem)</button><button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="pdf">Relatório do mês (PDF)</button><button class="btn sm" data-act="simCliente" data-id="${id}">Simular tributação</button></div>
+    <h3>Obrigações — ${ymTxt(S.mes)}</h3>
+    ${tabelaInst(ii,true)}
+    <h3>Backups no OneDrive</h3>
+    <div class="small">${bks.length?bks.map(([k,u])=>`${ymTxt(k)}: ${lnk(u,"abrir")}`).join(" · "):"Nenhum link registrado."} <button class="btn sm" data-act="backup" data-id="${id}" data-ym="${ymAdd(S.mes,-1)}">Anexar backup de ${ymTxt(ymAdd(S.mes,-1))}</button></div>
+    <h3>Simulações salvas</h3>
+    <div class="small">${sims.length?sims.map(s=>`<div>${fDH(s.criadoEm)} por ${esc(primeiro(s.criadoPor))}: atual ${esc(s.resumo||"")} <button class="btn sm" data-act="simCarregar" data-id="${s.id}">abrir</button></div>`).join(""):"Nenhuma."}</div>
+    <h3>Informativos enviados</h3>
+    <div class="small">${envios.length?envios.map(i=>`<div>${esc(i.titulo)} — ${fDH(i.envios[id].em)} por ${esc(primeiro(i.envios[id].por))}</div>`).join(""):"Nenhum."}</div>
+    <h3>Histórico</h3>
+    <div class="small">${hist.length?hist.map(l=>`<div>${fDH(l.em)} · <b>${esc(primeiro(l.quem))}</b> ${esc(l.acao)}</div>`).join(""):"Sem registros."}</div>
+  `,{wide:true,botoes:`<button class="btn" data-act="cliEditar" data-id="${id}">Editar cadastro</button>`});
+}
+
+/* ---------- Obrigações ---------- */
+function tabelaInst(ii,curta){
+  if(!ii.length)return `<div class="empty">Nenhuma obrigação para este filtro.</div>`;
+  return `<div class="tw"><table><tr>${curta?"":"<th>Cliente</th>"}<th>Obrigação</th><th>Competência</th><th>Vencimento</th><th>Situação</th><th>Quem / quando</th><th>Comprovante</th><th></th></tr>
+  ${ii.map(i=>`<tr>${curta?"":`<td><a href="#" data-act="cliAbrir" data-id="${i.cli.id}">${esc(nomeCli(i.cli))}</a><div class="small muted">${esc(primeiro(i.cli.responsavel))}</div></td>`}
+   <td>${esc(i.ob.nome)}${i.ob.conferidoPor?"":` <span title="Prazo ainda não conferido em duas fontes" class="small" style="color:var(--warn)">⚠</span>`}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${chip(i.st)}</td>
+   <td class="small">${i.e?.status==="entregue"?`${esc(primeiro(i.e.entreguePor))} em ${fData(i.e.entregueEm)}`:i.e?.status==="dispensada"?`dispensada por ${esc(primeiro(i.e.atualizadoPor))}`:""}${i.e?.obs?`<div class="muted">${esc(i.e.obs)}</div>`:""}</td>
+   <td>${lnk(i.e?.recibo,"recibo")}</td>
+   <td>${["entregue","dispensada"].includes(i.st)?`<button class="btn sm" data-act="reabrir" data-id="${i.id}">Reabrir</button>`:`<button class="btn sm pri" data-act="entregar" data-id="${i.id}">Entregar</button> <button class="btn sm" data-act="dispensar" data-id="${i.id}">Dispensar</button>`}</td></tr>`).join("")}</table></div>`;
+}
+function vObrigacoes(){
+  let ii=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+  if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
+  if(S.fObrig)ii=ii.filter(i=>i.ob.id===S.fObrig);
+  const obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  return `<h1>Obrigações acessórias</h1>
+  <div class="bar">${selMes()}${selCarteira()}
+    <select data-f="fStatus"><option value="">Todas as situações</option>${["atrasada","proxima","pendente","entregue","dispensada"].map(s=>`<option value="${s}" ${S.fStatus===s?"selected":""}>${ST_TXT[s]}</option>`).join("")}</select>
+    <select data-f="fObrig"><option value="">Todas as obrigações</option>${obs.map(o=>`<option value="${o.id}" ${S.fObrig===o.id?"selected":""}>${esc(o.nome)}</option>`).join("")}</select>
+    <button class="btn" data-act="pdfObr">PDF da lista</button></div>
+  <p class="small muted">Mostra o que vence em ${ymTxt(S.mes)} e o que venceu antes (desde o início do acompanhamento de cada cliente) e ainda não foi entregue. Vencimentos consideram fins de semana e feriados nacionais; feriados estaduais e municipais não.</p>
+  ${tabelaInst(ii)}
+  <h2 id="catalogo">Catálogo de obrigações</h2>
+  <p class="small muted">Cada prazo só fica <b>conferido</b> quando tem duas fontes (ex.: norma oficial + agenda tributária da Receita) e foi conferido por uma sócia diferente de quem cadastrou a regra. Mudou a regra, a conferência cai.</p>
+  <div class="bar"><button class="btn pri" data-act="obNovo">+ Nova obrigação</button>${obs.length?"":`<button class="btn" data-act="obSeed">Carregar catálogo inicial</button>`}</div>
+  ${obs.length?`<div class="tw"><table><tr><th>Obrigação</th><th>Regimes</th><th>Periodicidade</th><th>Vencimento</th><th>Fontes</th><th>Conferência</th><th></th></tr>
+  ${obs.map(o=>`<tr><td><b>${esc(o.nome)}</b><div class="small muted">${esc(o.area||"")}${o.temFolha?" · só com folha":""}</div>${o.obs?`<div class="small muted">${esc(o.obs)}</div>`:""}</td><td class="small">${(o.regimes||[]).join(", ")}</td><td>${esc(o.periodicidade)}</td><td class="small">${esc(regraTxt(o))}</td>
+  <td class="small">${o.fonte1?`1) ${fonteHtml(o.fonte1)}`:`<span style="color:var(--bad)">falta fonte 1</span>`}<br>${o.fonte2?`2) ${fonteHtml(o.fonte2)}`:`<span style="color:var(--bad)">falta fonte 2</span>`}</td>
+  <td class="small">${o.conferidoPor?`<span class="chip c-entregue">Conferida</span><div>${esc(primeiro(o.conferidoPor))} em ${fData(o.conferidoEm)}</div>`:`<span class="chip c-proxima">A conferir</span><div class="muted">regra por ${esc(primeiro(o.autorConteudo))}</div>`}</td>
+  <td><button class="btn sm" data-act="obEditar" data-id="${o.id}">Editar</button> ${o.conferidoPor?"":`<button class="btn sm" data-act="obConferir" data-id="${o.id}">Conferir</button>`}</td></tr>`).join("")}</table></div>`:`<div class="empty">Catálogo vazio.</div>`}`;
+}
+function fonteHtml(f){const m=String(f).match(/https?:\/\/\S+/);return m?`${esc(f.replace(m[0],"").replace(/[—–-]\s*$/,"").trim()||"link")} <a href="${esc(m[0])}" target="_blank" rel="noopener">↗</a>`:esc(f)}
+function formObrig(o){
+  o=o||{periodicidade:"mensal",regimes:["SN"],regra:{tipo:"dia",dia:20,mesesApos:1,ajuste:"antecipa"}};const r=o.regra||{};
+  return `<div class="form">
+   <label class="full">Nome<input name="nome" value="${esc(o.nome)}" required></label>
+   <label>Esfera<select name="area">${["Federal","Trabalhista/Previdenciária","Estadual","Municipal","Pessoa física"].map(a=>`<option ${o.area===a?"selected":""}>${a}</option>`).join("")}</select></label>
+   <label>Periodicidade<select name="periodicidade">${["mensal","trimestral","anual"].map(a=>`<option ${o.periodicidade===a?"selected":""}>${a}</option>`).join("")}</select></label>
+   <div class="full"><div class="small muted">Regimes</div><div class="checks">${Object.entries(REGIMES).map(([k,v])=>`<label><input type="checkbox" name="regimes[]" value="${k}" ${(o.regimes||[]).includes(k)?"checked":""}> ${v}</label>`).join("")}<label><input type="checkbox" name="temFolha" ${o.temFolha?"checked":""}> Só para quem tem folha</label></div></div>
+   <label>Tipo de vencimento<select name="tipo"><option value="">(não cadastrado)</option><option value="dia" ${r.tipo==="dia"?"selected":""}>Dia fixo do mês</option><option value="diaUtil" ${r.tipo==="diaUtil"?"selected":""}>Nº dia útil</option><option value="ultimoUtil" ${r.tipo==="ultimoUtil"?"selected":""}>Último dia útil</option></select></label>
+   <label>Dia (ou nº do dia útil)<input type="number" name="dia" min="1" max="31" value="${esc(r.dia??"")}"></label>
+   <label>Meses após a competência (mensal/trimestral)<input type="number" name="mesesApos" min="0" max="12" value="${esc(r.mesesApos??1)}"></label>
+   <label>Mês de entrega (anual, no ano seguinte)<input type="number" name="mes" min="1" max="12" value="${esc(r.mes??"")}"></label>
+   <label>Se cair em dia não útil<select name="ajuste"><option value="">não ajusta</option><option value="antecipa" ${r.ajuste==="antecipa"?"selected":""}>antecipa</option><option value="posterga" ${r.ajuste==="posterga"?"selected":""}>prorroga</option></select></label>
+   <label class="full">Fonte 1 (norma oficial — título e link)<input name="fonte1" value="${esc(o.fonte1)}" placeholder="IN RFB nº ... — https://normas.receita.fazenda.gov.br/..."></label>
+   <label class="full">Fonte 2 (agenda tributária da Receita, portal SPED, Sefaz, prefeitura...)<input name="fonte2" value="${esc(o.fonte2)}"></label>
+   <label class="full">Observações<input name="obs" value="${esc(o.obs)}"></label>
+  </div>`;
+}
+
+/* ---------- Tributação ---------- */
+function vTributacao(){
+  const p=S.sim||(S.sim=simDefault());
+  const cli=S.d.clientes[p.clienteId];
+  const inp=(k,l,extra="")=>`<label>${l}<input type="number" step="any" data-sim="${k}" value="${esc(p[k])}" ${extra}></label>`;
+  return `<h1>Tributação atual × outros regimes</h1>
+  <div class="sim">
+   <div class="card"><div class="form">
+    <label>Cliente<select data-sim="clienteId"><option value="">(simulação livre)</option>${clientesAtivos().map(c=>`<option value="${c.id}" ${p.clienteId===c.id?"selected":""}>${esc(nomeCli(c))} — ${c.regime}</option>`).join("")}</select></label>
+    <label>Atividade<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>
+    ${inp("receita","Receita bruta dos últimos 12 meses (R$)")}
+    ${inp("folha","Folha dos últimos 12 meses, com pró-labore (R$)")}
+    ${inp("local","ISS/ICMS efetivo fora do Simples (% da receita)",'placeholder="ex.: 5"')}
+    ${inp("rat","RAT × FAP (%) — conforme CNAE")}
+    ${inp("terceiros","Terceiros (%) — conforme FPAS")}
+    ${inp("margem","Lucro Real: lucro tributável estimado (% da receita)")}
+    ${inp("credito","Compras/despesas que geram crédito (% da receita)")}
+    <label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Aplicar acréscimo da LC 224/2025 no Presumido</label>
+    ${inp("limite224","Limite anual da LC 224 (R$)")}
+    <h3 style="margin-bottom:0">Próximo exercício (2027)</h3>
+    ${inp("cresc","Crescimento esperado da receita (%)")}
+    ${inp("cbs","Alíquota da CBS 2027 (%) — preencher com a oficial",'placeholder="em branco = não calcula"')}
+    <h3 style="margin-bottom:0">Pessoa física dos sócios</h3>
+    ${inp("dist","Lucro distribuído por mês a um mesmo sócio (R$)")}
+   </div></div>
+   <div>
+    <div id="simRes">${simResultados()}</div>
+    <div class="bar"><button class="btn pri" data-act="simSalvar" ${cli?"":"disabled title='Escolha um cliente'"}>Salvar no cliente</button><button class="btn" data-act="simPdf">Gerar PDF para o cliente</button><button class="btn" data-act="simReset">Limpar</button></div>
+    <div class="card small"><b>Base legal e premissas</b><ul class="legal">${BASE_LEGAL.map(([t,f,c])=>`<li>${esc(t)}. <span class="muted">${esc(f)}</span>${c?` <span class="chip c-proxima">conferir</span>`:""}</li>`).join("")}</ul>
+    <div class="muted">Estimativa anual simplificada para comparar regimes: usa a receita dos 12 meses como RBT12, não considera ST/monofásicos, exportação, retenções, incentivos nem créditos específicos. Não substitui o planejamento tributário formal.</div></div>
+   </div>
+  </div>`;
+}
+function tabelaSim(r,atual){
+  const validos=r.res.filter(x=>x.total!=null);const min=validos.length?Math.min(...validos.map(x=>x.total)):null;
+  const at=r.res.find(x=>x.k===atual);
+  return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">DAS</th><th class="num">IRPJ</th><th class="num">CSLL</th><th class="num">PIS/Cofins ou CBS</th><th class="num">Patronal</th><th class="num">ISS/ICMS</th><th class="num">Total</th><th class="num">% receita</th><th class="num">vs. atual</th></tr>
+  ${r.res.map(x=>`<tr class="${x.total!=null&&x.total===min?"best":""} ${x.k===atual?"atual":""}"><td><b>${esc(x.nome)}</b>${x.k===atual?` <span class="chip c-pendente">atual</span>`:""}${x.total!=null&&x.total===min?` <span class="chip c-entregue">menor</span>`:""}${x.obs?.length?`<div class="small muted">${x.obs.map(esc).join("<br>")}</div>`:""}</td>
+   <td class="num">${x.das!=null?brl(x.das):""}</td><td class="num">${x.irpj!=null?brl(x.irpj):""}</td><td class="num">${x.csll!=null?brl(x.csll):""}</td><td class="num">${x.k==="SN"?"":brl(x.pis)}</td><td class="num">${brl(x.cpp)}</td><td class="num">${x.k==="SN"?"":brl(x.local)}</td>
+   <td class="num"><b>${brl(x.total)}</b></td><td class="num">${x.total!=null&&r.receita?pct(x.total/r.receita):"—"}</td><td class="num">${at?.total!=null&&x.total!=null&&x.k!==atual?(x.total>at.total?"+":"")+brl(x.total-at.total):""}</td></tr>`).join("")}</table></div>
+   ${r.obsG.map(o=>`<div class="alert warn">${esc(o)}</div>`).join("")}`;
+}
+function simResultados(){
+  const p=S.sim,cli=S.d.clientes[p.clienteId],atual=cli?.regime;
+  const rec=+p.receita||0,fol=+p.folha||0;
+  const r1=calcular(p,rec,fol,false);
+  const g=1+(+p.cresc||0)/100,r2=calcular(p,rec*g,fol*g,true);
+  const dist=+p.dist||0;
+  let pf="";
+  if(dist>50000)pf=`<div class="alert warn">Distribuição de ${brl(dist)}/mês ao mesmo sócio passa de R$ 50 mil: retenção de 10% sobre o total do mês (${brl(dist*.1)}/mês), antecipação do IRPF mínimo (Lei 15.270/2025). Avaliar calendário de distribuição e o IRPFM anual.</div>`;
+  else if(dist>0)pf=`<div class="alert ok">Distribuição até R$ 50 mil/mês por sócio e por empresa: sem retenção na fonte. Somar as demais rendas do sócio para ver se passa de R$ 600 mil no ano (IRPF mínimo).</div>`;
+  if(atual==="MEI")pf+=`<div class="alert info">Cliente MEI: o simulador compara os regimes para quando ele desenquadrar.</div>`;
+  return `<h2 style="margin-top:0">Ano atual — receita ${brl(rec)}${cli?` · ${esc(nomeCli(cli))}`:""}</h2>${tabelaSim(r1,atual)}
+  <h2>Reflexo no próximo exercício (2027) — receita ${brl(rec*g)}</h2>${tabelaSim(r2,atual)}
+  <div class="small muted">Em 2027 a CBS substitui PIS/Cofins para Presumido e Real (não cumulativa: calculada sobre receita menos compras com crédito). IBS de teste (0,1%) e regras finais de crédito: conferir na regulamentação.</div>
+  ${pf}`;
+}
+
+/* ---------- Informativos ---------- */
+function stInf(i){return i.conferidoPor?`<span class="chip c-entregue">Conferido</span>`:`<span class="chip c-proxima">Aguardando conferência</span>`}
+function lidos(i){return sociasAtivas().map(s=>`<span class="lido ${i.lidoPor?.[s.id]?"s":"n"}" title="${i.lidoPor?.[s.id]?"leu em "+fDH(i.lidoPor[s.id]):"não leu"}">${i.lidoPor?.[s.id]?"✓":"○"} ${esc(primeiro(s.id))}</span>`).join("")}
+function destinatarios(i){
+  const pub=i.publico||{tipo:"todos"};
+  return clientesAtivos().filter(c=>pub.tipo==="regime"?(pub.regimes||[]).includes(c.regime):pub.tipo==="clientes"?(pub.clientes||[]).includes(c.id):true);
+}
+function vInformativos(){
+  const l=Object.values(S.d.informativos).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
+  return `<h1>Informativos</h1>
+  <div class="bar"><button class="btn pri" data-act="infNovo">+ Novo informativo</button><span class="grow"></span></div>
+  <div class="alert info small">Regra da casa: nenhum informativo vai para cliente sem <b>duas fontes confiáveis</b> (ex.: norma no Planalto/Receita + orientação oficial ou entidade de classe) e sem a <b>conferência de outra sócia</b>. Antes disso, a imagem e o PDF saem com a marca “RASCUNHO”.</div>
+  ${l.length?`<div class="tw"><table><tr><th>Informativo</th><th>Área</th><th>Situação</th><th>Quem leu</th><th>Envios</th></tr>
+  ${l.map(i=>`<tr><td><a href="#" data-act="infAbrir" data-id="${i.id}"><b>${esc(i.titulo)}</b></a><div class="small muted">por ${esc(primeiro(i.criadoPor))} em ${fData(i.criadoEm)}${i.conferidoPor?` · conferido por ${esc(primeiro(i.conferidoPor))}`:""}</div></td><td>${esc(i.area)}</td><td>${stInf(i)}</td><td>${lidos(i)}</td><td class="num">${Object.keys(i.envios||{}).length}/${destinatarios(i).length}</td></tr>`).join("")}</table></div>`:`<div class="empty">Nenhum informativo ainda.</div>`}`;
+}
+function formInf(i){
+  i=i||{area:"Tributário",publico:{tipo:"todos"}};const pub=i.publico||{tipo:"todos"};
+  return `<div class="form">
+   <label class="full">Título<input name="titulo" value="${esc(i.titulo)}" maxlength="90" required></label>
+   <label>Área<select name="area">${AREAS.map(a=>`<option ${i.area===a?"selected":""}>${a}</option>`).join("")}</select></label>
+   <label>Para quem<select name="pubTipo"><option value="todos">Todos os clientes</option><option value="regime" ${pub.tipo==="regime"?"selected":""}>Clientes de um regime</option><option value="clientes" ${pub.tipo==="clientes"?"selected":""}>Clientes escolhidos</option></select></label>
+   <div class="full"><div class="small muted">Regimes (se “Clientes de um regime”)</div><div class="checks">${Object.entries(REGIMES).map(([k,v])=>`<label><input type="checkbox" name="pubRegimes[]" value="${k}" ${(pub.regimes||[]).includes(k)?"checked":""}> ${v}</label>`).join("")}</div></div>
+   <label class="full">Clientes (se “Clientes escolhidos” — Ctrl/Cmd para vários)<select multiple name="pubClientes" size="5">${clientesAtivos().map(c=>`<option value="${c.id}" ${(pub.clientes||[]).includes(c.id)?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select></label>
+   <label class="full">Texto para o cliente (curto e direto; vai na imagem e no PDF)<textarea name="texto">${esc(i.texto)}</textarea></label>
+   <label class="full">Fonte 1 — norma oficial (título e link)<input name="fonte1" value="${esc(i.fonte1)}" placeholder="Lei nº ... — https://www.planalto.gov.br/..."></label>
+   <label class="full">Fonte 2 — outra base confiável (título e link)<input name="fonte2" value="${esc(i.fonte2)}" placeholder="Receita Federal / CFC / CRC / Sefaz — https://..."></label>
+  </div>`;
+}
+function abrirInf(id){
+  const i=S.d.informativos[id];if(!i)return;
+  if(!i.lidoPor?.[S.me.email])salvar(()=>DB.save("informativos",id,{lidoPor:{[S.me.email]:agora()}},`leu o informativo “${i.titulo}”`));
+  const podeConf=!i.conferidoPor&&i.autorConteudo!==S.me.email&&i.fonte1&&i.fonte2;
+  const dest=destinatarios(i);
+  abrirDlg(i.titulo,`
+   <div class="bar">${stInf(i)}<span class="small muted">${esc(i.area)} · criado por ${esc(nomeDe(i.criadoPor))} em ${fDH(i.criadoEm)} · texto de ${esc(nomeDe(i.autorConteudo))}${i.conferidoPor?` · conferido por ${esc(nomeDe(i.conferidoPor))} em ${fDH(i.conferidoEm)}`:""}</span></div>
+   <div class="card pre">${esc(i.texto)}</div>
+   <div class="small"><b>Fontes</b><br>1) ${i.fonte1?fonteHtml(i.fonte1):`<span style="color:var(--bad)">faltando</span>`}<br>2) ${i.fonte2?fonteHtml(i.fonte2):`<span style="color:var(--bad)">faltando</span>`}</div>
+   <div class="small" style="margin-top:8px"><b>Leitura pela equipe:</b> ${lidos({...i,lidoPor:{...i.lidoPor,[S.me.email]:i.lidoPor?.[S.me.email]||agora()}})}</div>
+   ${!i.conferidoPor&&i.autorConteudo===S.me.email?`<div class="alert warn">Você escreveu este texto: a conferência precisa ser feita por outra sócia.</div>`:""}
+   ${!i.conferidoPor&&(!i.fonte1||!i.fonte2)?`<div class="alert bad">Faltam fontes: com menos de duas, não é possível conferir.</div>`:""}
+   <h3>Enviar aos clientes (${Object.keys(i.envios||{}).length}/${dest.length} enviados)</h3>
+   ${i.conferidoPor?`<div class="tw"><table>${dest.map(c=>`<tr><td>${esc(nomeCli(c))}</td><td class="small">${i.envios?.[c.id]?`enviado por ${esc(primeiro(i.envios[c.id].por))} em ${fDH(i.envios[c.id].em)}`:""}</td><td>${c.whatsapp?`<button class="btn sm" data-act="infWa" data-id="${id}" data-cli="${c.id}">WhatsApp</button>`:`<span class="small muted">sem WhatsApp</span>`} <button class="btn sm" data-act="infImg" data-id="${id}" data-cli="${c.id}">Imagem</button> ${i.envios?.[c.id]?"":`<button class="btn sm" data-act="infMarca" data-id="${id}" data-cli="${c.id}">Marcar enviado</button>`}</td></tr>`).join("")||`<tr><td class="muted">Nenhum cliente no público escolhido.</td></tr>`}</table></div>
+   <p class="small muted">No WhatsApp: o botão abre a conversa com o texto pronto. Anexe a imagem (no celular, “Imagem” abre o compartilhamento direto).</p>`:`<div class="muted small">Disponível depois da conferência.</div>`}
+  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}">Excluir</button>`}`});
+}
+
+/* ---------- E-mail ---------- */
+function vEmail(){
+  const c=cfg();
+  const l=Object.values(S.d.demandas).filter(d=>!S.carteira||d.responsavel===S.carteira).sort((a,b)=>(a.status==="resolvida")-(b.status==="resolvida")||(a.prazo||"9").localeCompare(b.prazo||"9"));
+  return `<h1>E-mail da empresa</h1>
+  <div class="bar">${linkOk(c.webmail)?`<a class="btn pri" href="${esc(c.webmail)}" target="_blank" rel="noopener">Abrir caixa de e-mail</a>`:`<span class="small muted">Cadastre o endereço do webmail em Equipe → Configurações.</span>`}<button class="btn" data-act="demNova">+ Registrar demanda recebida</button>${selCarteira()}</div>
+  <div class="alert info small">Cada e-mail que vira trabalho entra aqui com cliente, responsável e prazo — assim fica registrado quem pegou e quem resolveu. A leitura automática da caixa (Outlook/Microsoft 365 via Microsoft Graph) é a próxima etapa do projeto.</div>
+  ${l.length?`<div class="tw"><table><tr><th>Assunto</th><th>Cliente</th><th>De</th><th>Recebido</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th></th></tr>
+  ${l.map(d=>`<tr><td>${esc(d.assunto)}${d.obs?`<div class="small muted">${esc(d.obs)}</div>`:""}</td><td>${esc(nomeCli(S.d.clientes[d.clienteId]))}</td><td class="small">${esc(d.de)}</td><td>${fData(d.recebido)}</td><td>${esc(primeiro(d.responsavel))}</td><td>${fData(d.prazo)}</td>
+  <td>${{aberta:`<span class="chip c-pendente">Aberta</span>`,andamento:`<span class="chip c-proxima">Em andamento</span>`,resolvida:`<span class="chip c-entregue">Resolvida</span>`}[d.status]||""}${d.status==="resolvida"&&d.resolvidaPor?`<div class="small muted">por ${esc(primeiro(d.resolvidaPor))} ${fData(d.resolvidaEm)}</div>`:""}</td>
+  <td>${lnk(d.link,"e-mail")} <button class="btn sm" data-act="demEditar" data-id="${d.id}">Editar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nenhuma demanda registrada.</div>`}`;
+}
+function formDem(d){
+  d=d||{status:"aberta",responsavel:S.me.email,recebido:isoData(new Date())};
+  return `<div class="form">
+   <label class="full">Assunto<input name="assunto" value="${esc(d.assunto)}" required></label>
+   <label>Cliente<select name="clienteId"><option value="">(sem cliente)</option>${clientesAtivos().map(c=>`<option value="${c.id}" ${d.clienteId===c.id?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select></label>
+   <label>De (remetente)<input name="de" value="${esc(d.de)}"></label>
+   <label>Recebido em<input type="date" name="recebido" value="${esc(d.recebido)}"></label>
+   <label>Prazo<input type="date" name="prazo" value="${esc(d.prazo)}"></label>
+   <label>Responsável<select name="responsavel">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${d.responsavel===s.id?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label>
+   <label>Situação<select name="status"><option value="aberta">Aberta</option><option value="andamento" ${d.status==="andamento"?"selected":""}>Em andamento</option><option value="resolvida" ${d.status==="resolvida"?"selected":""}>Resolvida</option></select></label>
+   <label class="full">Link do e-mail (Outlook: abrir a mensagem → copiar link)<input name="link" value="${esc(d.link)}"></label>
+   <label class="full">Observações<input name="obs" value="${esc(d.obs)}"></label>
+  </div>`;
+}
+
+/* ---------- Equipe, configurações e histórico ---------- */
+function vEquipe(){
+  const c=cfg();
+  const logs=S.log.filter(l=>!S.fLog||l.quem===S.fLog).slice(0,300);
+  return `<h1>Equipe, configurações e histórico</h1>
+  <div class="grid2"><div>
+   <h2>Sócias com acesso</h2>
+   <div class="tw"><table><tr><th>Nome</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
+   <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
+   <h2>Backup dos dados do painel</h2>
+   <div class="card small">Baixe uma cópia completa (JSON) e guarde na pasta de backups do OneDrive.
+   <div class="bar" style="margin-top:8px"><button class="btn pri" data-act="exportar">Baixar backup completo</button>${lnk(c.onedrive,"Abrir pasta de backups no OneDrive")}</div>
+   ${c.ultimoBackup?`<div class="muted">Último backup baixado por ${esc(primeiro(c.ultimoBackupPor))} em ${fDH(c.ultimoBackup)}.</div>`:""}</div>
+  </div><div>
+   <h2>Configurações</h2>
+   <div class="card"><div class="form">
+    <label>Nome do escritório<input id="cfNome" value="${esc(c.nome||"Aquarela")}"></label>
+    <label>Subtítulo nas artes<input id="cfSub" value="${esc(c.subtitulo||"assessoria contábil")}"></label>
+    <label>Cor de destaque<input id="cfCor" type="color" value="${esc(c.cor||"#5a3c6b")}"></label>
+    <label>WhatsApp do escritório (rodapé das artes)<input id="cfZap" value="${esc(c.zap)}"></label>
+    <label class="full">Endereço do webmail da empresa<input id="cfWeb" value="${esc(c.webmail)}" placeholder="https://outlook.office.com/mail/"></label>
+    <label class="full">Pasta raiz de backups no OneDrive<input id="cfOne" value="${esc(c.onedrive)}"></label>
+    <label>Acompanhar obrigações desde (competência)<input id="cfDesde" type="month" value="${esc(c.desde||ymHoje())}"></label>
+    <div class="full"><button class="btn pri" data-act="cfgSalvar">Salvar configurações</button></div>
+   </div></div>
+  </div></div>
+  <h2>Histórico — quem fez o quê</h2>
+  <div class="bar"><select data-f="fLog"><option value="">Todas as sócias</option>${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${S.fLog===s.id?"selected":""}>${esc(s.nome)}</option>`).join("")}</select><span class="small muted">O histórico não pode ser editado nem apagado.</span></div>
+  ${logs.length?`<div class="tw"><table><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Cliente</th></tr>${logs.map(l=>`<tr><td class="small">${fDH(l.em)}</td><td>${esc(primeiro(l.quem))}</td><td>${esc(l.acao)}</td><td class="small">${l.clienteId?esc(nomeCli(S.d.clientes[l.clienteId])):""}</td></tr>`).join("")}</table></div>`:`<div class="empty">Sem registros.</div>`}`;
+}
+
+/* =====================================================================
+   DIÁLOGO, IMAGEM E PDF
+   ===================================================================== */
+const DLG={onSave:null,ov:{}};
+function abrirDlg(titulo,corpo,{wide=false,botoes="",salvar=null,txtSalvar="Salvar"}={}){
+  const d=$("#dlg");d.className=wide?"wide":"";
+  DLG.onSave=salvar;
+  d.innerHTML=`<div class="dh"><b>${esc(titulo)}</b><button class="btn sm" data-act="fechar">Fechar</button></div><div class="db">${corpo}</div><div class="df">${botoes}${salvar?`<button class="btn pri" data-act="dlgSalvar">${txtSalvar}</button>`:""}</div>`;
+  if(!d.open)d.showModal();
+}
+function fecharDlg(){$("#dlg").close()}
+function lerForm(root){
+  const o={};
+  root.querySelectorAll("[name]").forEach(el=>{
+    const n=el.name;
+    if(n.endsWith("[]")){const k=n.slice(0,-2);o[k]=o[k]||[];if(el.checked)o[k].push(el.value)}
+    else if(el.type==="checkbox")o[n]=el.checked;
+    else if(el.multiple)o[n]=[...el.selectedOptions].map(x=>x.value);
+    else o[n]=el.value.trim();
+  });
+  return o;
+}
+function quebrar(x,t,maxW){
+  const out=[];
+  for(const par of String(t||"").split("\n")){
+    if(!par.trim()){out.push("");continue}
+    let linha="";
+    for(const w of par.split(/\s+/)){const tst=linha?linha+" "+w:w;if(x.measureText(tst).width>maxW&&linha){out.push(linha);linha=w}else linha=tst}
+    out.push(linha);
+  }
+  return out;
+}
+const IMG={};
+for(const k of ["logo-colorido","onda"]){const i=new Image();i.src="img/"+k+".png";IMG[k]=i}
+const pronta=i=>i&&i.complete&&i.naturalWidth>0;
+function arte({titulo,area,texto,para,rodape,rascunho}){
+  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d"),cor=cfg().cor||"#5a3c6b",F="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  // faixa fina com o degradê da marca
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#3c427b");g.addColorStop(.55,"#643962");g.addColorStop(1,"#b93f4f");
+  x.fillStyle=g;x.fillRect(0,0,W,14);
+  // logotipo colorido + nome
+  if(pronta(IMG["logo-colorido"]))x.drawImage(IMG["logo-colorido"],52,40,190,190);
+  else{x.fillStyle="#808080";x.font=`300 56px ${F}`;x.fillText((cfg().nome||"Aquarela").toUpperCase(),64,130)}
+  x.textAlign="right";x.font=`600 26px ${F}`;x.fillStyle=cor;x.fillText("INFORMATIVO",W-64,120);
+  x.fillStyle="#808080";x.font=`400 24px ${F}`;x.fillText(fData(new Date()),W-64,156);x.textAlign="left";
+  let y=300;
+  if(area){x.font=`700 26px ${F}`;const w=x.measureText(area.toUpperCase()).width+36;x.fillStyle=cor+"1f";x.beginPath();x.roundRect(64,y-34,w,48,24);x.fill();x.fillStyle=cor;x.fillText(area.toUpperCase(),82,y);y+=50}
+  if(para){x.fillStyle="#6b6b6b";x.font=`400 30px ${F}`;x.fillText("Para: "+para,64,y+12);y+=50}
+  x.fillStyle="#2b2340";x.font=`800 54px ${F}`;
+  for(const l of quebrar(x,titulo,952).slice(0,4)){y+=64;x.fillText(l,64,y)}
+  y+=30;
+  const fimTexto=H-330;
+  let tam=36,linhas;
+  for(;tam>=22;tam-=2){x.font=`400 ${tam}px ${F}`;linhas=quebrar(x,texto,952);if(y+linhas.length*tam*1.42<=fimTexto)break}
+  x.fillStyle="#333";
+  for(const l of linhas){y+=tam*1.42;if(y>fimTexto){x.fillText("…",64,y);break}x.fillText(l,64,y)}
+  // rodapé: onda da identidade visual + faixa sólida
+  if(pronta(IMG.onda))x.drawImage(IMG.onda,0,H-120-200,W,200);
+  const g2=x.createLinearGradient(0,0,W,0);g2.addColorStop(0,"#9f425c");g2.addColorStop(1,"#613a62");
+  x.fillStyle=g2;x.fillRect(0,H-122,W,122);
+  x.fillStyle="#fff";x.font=`400 22px ${F}`;
+  let fy=H-86;for(const l of quebrar(x,rodape||"",952).slice(0,2)){x.fillText(l,64,fy);fy+=28}
+  x.font=`600 24px ${F}`;x.fillText(`${fData(new Date())}${cfg().zap?" · WhatsApp "+cfg().zap:""}`,64,H-22);
+  if(rascunho){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(185,63,79,.22)";x.font=`900 110px ${F}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${F}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}
+  return c;
+}
+async function mostrarArte(c,nome){
+  const url=c.toDataURL("image/png");
+  abrirDlg("Imagem para WhatsApp",`<img class="prev" src="${url}" alt="Prévia da arte">`,{botoes:`<button class="btn pri" data-act="baixarArte">Baixar / compartilhar</button>`});
+  DLG.arte={c,nome};
+}
+async function baixarArte(){
+  const {c,nome}=DLG.arte;const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  const file=new File([blob],nome.replace(/[^\w\-]+/g,"-").slice(0,60)+".png",{type:"image/png"});
+  if(navigator.canShare?.({files:[file]})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==="AbortError")return}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function imprimir(titulo,corpo,rascunho){
+  const w=window.open("","_blank");if(!w){toast("Permita pop-ups deste site para gerar o PDF.");return}
+  const cor=cfg().cor||"#5a3c6b";
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+  body{font:12pt/1.5 system-ui,sans-serif;color:#1d2a2c;margin:0}
+  .hd{display:flex;align-items:center;gap:16px;padding:16px 28px 12px;border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#3c427b,#643962 55%,#b93f4f) 1;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd img{height:78px}.hd .t{margin-left:auto;text-align:right;color:#808080;font-size:10pt}.hd .t b{display:block;color:${cor};font-size:11pt;letter-spacing:1px}
+  .ct{padding:18px 28px}h1{font-size:16pt;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0}th,td{border:1px solid #ccd;padding:4px 6px;text-align:left}th{background:#eef5f5}
+  .num{text-align:right}.muted{color:#5d6f72;font-size:9.5pt}.pre{white-space:pre-wrap}.wm{position:fixed;top:40%;left:10%;font-size:60pt;color:rgba(190,0,0,.15);transform:rotate(-25deg);font-weight:900}
+  footer{margin-top:24px;border-top:1px solid #ccd;padding-top:6px;font-size:9pt;color:#5d6f72}@page{margin:12mm}</style></head><body>
+  <div class="hd"><img src="${new URL("img/logo-colorido.png",location.href).href}" alt="${esc(cfg().nome||"Aquarela")}"><div class="t"><b>${esc((cfg().nome||"Aquarela").toUpperCase())}</b>${esc(cfg().subtitulo||"assessoria contábil")}</div></div>
+  ${rascunho?`<div class="wm">RASCUNHO — NÃO CONFERIDO</div>`:""}
+  <div class="ct">${corpo}<footer>Gerado em ${fDH(agora())} por ${esc(nomeDe(S.me.email))}${cfg().zap?" · WhatsApp "+esc(cfg().zap):""}</footer></div>
+  <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+
+/* =====================================================================
+   AÇÕES
+   ===================================================================== */
+const ACT={
+  nav(d){S.view=d.v;render();scrollTo(0,0)},
+  fechar(){fecharDlg()},
+  async dlgSalvar(){if(DLG.onSave){try{await DLG.onSave(lerForm($("#dlg")))}catch(e){console.error(e)}}},
+  irObr(d){S.view="obrigacoes";S.fStatus=d.st;render()},
+  async sair(){if(DEMO){if(confirm("Sair da demonstração e apagar os dados de teste deste navegador?")){localStorage.removeItem(DEMO_KEY);location.reload()}return}await F.signOut(F.auth);location.reload()},
+
+  cliNovo(){abrirDlg("Novo cliente",formCliente(),{wide:true,salvar:salvarCliente(null)});renderObChecks()},
+  cliEditar(d){const c=S.d.clientes[d.id];abrirDlg("Editar cliente",formCliente(c),{wide:true,salvar:salvarCliente(d.id),botoes:c.ativo===false?`<button class="btn" data-act="cliAtivo" data-id="${d.id}">Reativar cliente</button>`:`<button class="btn danger" data-act="cliAtivo" data-id="${d.id}">Inativar cliente</button>`});renderObChecks()},
+  cliAbrir(d){abrirCliente(d.id)},
+  async cliAtivo(d){const c=S.d.clientes[d.id];const at=c.ativo===false;if(!at&&!confirm("Inativar este cliente? O histórico fica guardado."))return;await salvar(()=>DB.save("clientes",d.id,{ativo:at},`${at?"reativou":"inativou"} o cliente ${nomeCli(c)}`,{clienteId:d.id}));fecharDlg()},
+  async backup(d){
+    const c=S.d.clientes[d.id];
+    const u=prompt(`Cole o link do backup de ${ymTxt(d.ym)} de ${nomeCli(c)} no OneDrive.\n(Na pasta do OneDrive: botão direito no arquivo → Copiar link.)`,c.backups?.[d.ym]||"");
+    if(u==null)return;if(u&&!linkOk(u)){toast("O link precisa começar com https://");return}
+    await salvar(()=>DB.save("clientes",d.id,{backups:{[d.ym]:u}},`${u?"anexou":"removeu"} o link de backup de ${ymTxt(d.ym)} de ${nomeCli(c)}`,{clienteId:d.id}));
+    toast("Backup registrado.");
+  },
+
+  entregar(d){
+    const [cid,oid,comp]=d.id.split("__");const c=S.d.clientes[cid],o=S.d.obrigacoes[oid],e=S.d.entregas[d.id]||{};
+    abrirDlg(`Entregar: ${o?.nome}`,`<p><b>${esc(nomeCli(c))}</b> · competência ${ymTxt(comp)} · entregue por <b>${esc(nomeDe(S.me.email))}</b></p>
+     <div class="form"><label>Data da entrega<input type="date" name="entregueEm" value="${isoData(new Date())}"></label>
+     <label class="full">Link do recibo/comprovante no OneDrive<input name="recibo" value="${esc(e.recibo)}" placeholder="https://..."></label>
+     <label class="full">Observação<input name="obs" value="${esc(e.obs)}"></label></div>
+     ${c?.pasta?`<p class="small">${lnk(c.pasta,"Abrir a pasta do cliente no OneDrive")} para salvar o recibo e copiar o link.</p>`:""}`,
+     {txtSalvar:"Confirmar entrega",salvar:async f=>{
+       if(f.recibo&&!linkOk(f.recibo)){toast("O link do recibo precisa começar com https://");return}
+       await salvar(()=>DB.save("entregas",d.id,{clienteId:cid,obrigId:oid,comp,status:"entregue",entreguePor:S.me.email,entregueEm:f.entregueEm,recibo:f.recibo,obs:f.obs},`entregou ${o?.nome} (${ymTxt(comp)}) de ${nomeCli(c)}`,{clienteId:cid}));
+       fecharDlg();toast("Entrega registrada.");
+     }});
+  },
+  async dispensar(d){
+    const [cid,oid,comp]=d.id.split("__");const c=S.d.clientes[cid],o=S.d.obrigacoes[oid];
+    const m=prompt(`Por que ${o?.nome} (${ymTxt(comp)}) de ${nomeCli(c)} está dispensada?`);if(!m)return;
+    await salvar(()=>DB.save("entregas",d.id,{clienteId:cid,obrigId:oid,comp,status:"dispensada",obs:m,entreguePor:""},`marcou ${o?.nome} (${ymTxt(comp)}) de ${nomeCli(c)} como dispensada: ${m}`,{clienteId:cid}));
+  },
+  async reabrir(d){
+    const [cid,oid,comp]=d.id.split("__");const c=S.d.clientes[cid],o=S.d.obrigacoes[oid];
+    if(!confirm("Reabrir esta obrigação?"))return;
+    await salvar(()=>DB.save("entregas",d.id,{status:"pendente",entreguePor:"",entregueEm:""},`reabriu ${o?.nome} (${ymTxt(comp)}) de ${nomeCli(c)}`,{clienteId:cid}));
+  },
+
+  obNovo(){abrirDlg("Nova obrigação",formObrig(),{wide:true,salvar:salvarObrig(null)})},
+  obEditar(d){const o=S.d.obrigacoes[d.id];abrirDlg("Editar obrigação",formObrig(o),{wide:true,salvar:salvarObrig(d.id),botoes:`<button class="btn danger" data-act="obExcluir" data-id="${d.id}">Excluir</button>`})},
+  async obExcluir(d){const o=S.d.obrigacoes[d.id];if(!confirm(`Excluir “${o.nome}” do catálogo? As entregas já registradas ficam guardadas.`))return;await salvar(()=>DB.del("obrigacoes",d.id,`excluiu a obrigação ${o.nome} do catálogo`));fecharDlg()},
+  async obConferir(d){
+    const o=S.d.obrigacoes[d.id];
+    if(!o.fonte1||!o.fonte2){toast("Cadastre as duas fontes antes de conferir.");return}
+    if(o.autorConteudo===S.me.email){toast("Quem cadastrou a regra não pode conferir. Peça a outra sócia.");return}
+    if(!o.regra?.tipo){toast("Cadastre o vencimento antes de conferir.");return}
+    if(!confirm(`Confirma que conferiu nas duas fontes que “${o.nome}” vence: ${regraTxt(o)}?`))return;
+    await salvar(()=>DB.save("obrigacoes",d.id,{conferidoPor:S.me.email,conferidoEm:agora()},`conferiu o prazo de ${o.nome} (${regraTxt(o)})`));
+  },
+  async obSeed(){
+    if(!confirm("Carregar o catálogo inicial? Todos os prazos entram como “a conferir” e precisam ser conferidos por outra sócia nas duas fontes."))return;
+    for(const o of CATALOGO)await DB.save("obrigacoes",o.id,{...o,regra:normRegra(o.regra),temFolha:!!o.temFolha,autorConteudo:S.me.email,conferidoPor:null,criadoPor:S.me.email,criadoEm:agora()});
+    await DB.log(`carregou o catálogo inicial de obrigações (${CATALOGO.length} itens)`);
+    toast("Catálogo carregado.");
+  },
+
+  infNovo(){abrirDlg("Novo informativo",formInf(),{wide:true,salvar:salvarInf(null)})},
+  infAbrir(d){abrirInf(d.id)},
+  infEditar(d){const i=S.d.informativos[d.id];abrirDlg("Editar informativo",formInf(i)+(i.conferidoPor?`<div class="alert warn">Se mudar título, área, texto ou fontes, a conferência cai e outra sócia precisa conferir de novo.</div>`:""),{wide:true,salvar:salvarInf(d.id)})},
+  async infExcluir(d){const i=S.d.informativos[d.id];if(!confirm("Excluir este informativo?"))return;await salvar(()=>DB.del("informativos",d.id,`excluiu o informativo “${i.titulo}”`));fecharDlg()},
+  async infConferir(d){
+    const i=S.d.informativos[d.id];
+    if(!confirm("Você confirma que leu as DUAS fontes e que o texto está de acordo com elas?"))return;
+    await salvar(()=>DB.save("informativos",d.id,{conferidoPor:S.me.email,conferidoEm:agora()},`conferiu o informativo “${i.titulo}”`));
+    abrirInf(d.id);
+  },
+  async infDesconf(d){const i=S.d.informativos[d.id];if(!confirm("Desfazer a conferência? Os envios ficam bloqueados até nova conferência."))return;await salvar(()=>DB.save("informativos",d.id,{conferidoPor:null,conferidoEm:null},`desfez a conferência do informativo “${i.titulo}”`));abrirInf(d.id)},
+  infImg(d){
+    const i=S.d.informativos[d.id],c=S.d.clientes[d.cli];
+    const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim()).join(" · ");
+    mostrarArte(arte({titulo:i.titulo,area:i.area,texto:i.texto,para:c?nomeCli(c):"",rodape:"Fontes: "+fontes,rascunho:!i.conferidoPor}),i.titulo);
+  },
+  infPdf(d){const i=S.d.informativos[d.id];imprimir(i.titulo,`<div class="muted">${esc(i.area)} · ${fData(new Date())}</div><h1>${esc(i.titulo)}</h1><div class="pre">${esc(i.texto)}</div><p class="muted"><b>Fontes:</b><br>${[i.fonte1,i.fonte2].filter(Boolean).map(esc).join("<br>")}</p>`,!i.conferidoPor)},
+  async infWa(d){
+    const i=S.d.informativos[d.id],c=S.d.clientes[d.cli];
+    const txt=`*${i.titulo}*\n\n${i.texto}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aquarela"}`;
+    window.open(`https://wa.me/${fone(c.whatsapp)}?text=${encodeURIComponent(txt)}`,"_blank","noopener");
+    if(confirm(`Marcar como enviado para ${nomeCli(c)}?`))await ACT.infMarca(d,true);
+  },
+  async infMarca(d,semConf){
+    const i=S.d.informativos[d.id],c=S.d.clientes[d.cli];
+    if(!semConf&&!confirm(`Marcar “${i.titulo}” como enviado para ${nomeCli(c)}?`))return;
+    await salvar(()=>DB.save("informativos",d.id,{envios:{[d.cli]:{por:S.me.email,em:agora()}}},`enviou o informativo “${i.titulo}” para ${nomeCli(c)}`,{clienteId:d.cli}));
+    abrirInf(d.id);
+  },
+  avisoCli(d){
+    const c=S.d.clientes[d.id],ii=instancias(S.mes,c);
+    const pend=ii.filter(i=>!["entregue","dispensada"].includes(i.st)),ok=ii.filter(i=>i.st==="entregue");
+    if(d.modo==="img"){
+      const txt=`Situação das obrigações em ${ymTxt(S.mes)}:\n\n✔ Entregues: ${ok.length}\n${ok.slice(0,8).map(i=>"• "+i.ob.nome+" ("+ymTxt(i.comp)+")").join("\n")}\n\n${pend.length?`⏳ Em andamento: ${pend.length}\n${pend.slice(0,8).map(i=>"• "+i.ob.nome+" — vence "+(i.venc?fData(i.venc):"a definir")).join("\n")}\n\nSe ainda faltar algum documento seu (notas, extratos, folha), envie para nós até 5 dias antes do vencimento.`:"Tudo em dia neste mês."}`;
+      mostrarArte(arte({titulo:`Resumo do mês — ${ymTxt(S.mes)}`,area:"Rotina contábil",texto:txt,para:nomeCli(c),rodape:"Informações do acompanhamento do escritório. Dúvidas? Fale com a sua contadora responsável: "+nomeDe(c.responsavel)}),"resumo-"+nomeCli(c)+"-"+S.mes);
+    }else{
+      imprimir(`Relatório ${nomeCli(c)} ${S.mes}`,`<h1>Relatório do mês — ${ymTxt(S.mes)}</h1><p><b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · ${esc(REGIMES[c.regime])}<br><span class="muted">Responsável: ${esc(nomeDe(c.responsavel))}</span></p>
+      <table><tr><th>Obrigação</th><th>Competência</th><th>Vencimento</th><th>Situação</th><th>Entregue em</th></tr>${ii.map(i=>`<tr><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
+    }
+    DB.log(`gerou ${d.modo==="img"?"a imagem de resumo":"o relatório em PDF"} de ${ymTxt(S.mes)} de ${nomeCli(c)}`,{clienteId:d.id});
+  },
+
+  simCliente(d){const c=S.d.clientes[d.id];fecharDlg();S.sim={...(S.sim||simDefault()),clienteId:d.id,ativ:c.ativ||"servIII"};S.view="tributacao";render();scrollTo(0,0)},
+  simReset(){S.sim=simDefault();render()},
+  async simSalvar(){
+    const p=S.sim,c=S.d.clientes[p.clienteId];if(!c)return;
+    const r=calcular(p,+p.receita||0,+p.folha||0,false);const at=r.res.find(x=>x.k===c.regime);
+    const min=r.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total)[0];
+    const resumo=`${REGIMES[c.regime]} ${at?.total!=null?brl(at.total):""}; menor: ${min?.nome} ${brl(min?.total)}`;
+    await salvar(()=>DB.add("simulacoes",{clienteId:c.id,entradas:{...p},resumo},`salvou simulação tributária de ${nomeCli(c)} (${resumo})`,{clienteId:c.id}));
+    toast("Simulação salva no cliente.");
+  },
+  simCarregar(d){const s=S.d.simulacoes[d.id];fecharDlg();S.sim={...simDefault(),...s.entradas};S.view="tributacao";render()},
+  simPdf(){
+    const p=S.sim,c=S.d.clientes[p.clienteId];
+    imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}</span></p>${$("#simRes").innerHTML}
+     <p class="muted"><b>Base legal:</b><br>${BASE_LEGAL.map(([t,f,cf])=>`• ${esc(t)} — ${esc(f)}${cf?" (em conferência)":""}`).join("<br>")}</p>
+     <p class="muted">Estimativa para apoiar a decisão; não substitui o planejamento tributário formal. Valores anuais aproximados.</p>`);
+    if(c)DB.log(`gerou o PDF do comparativo tributário de ${nomeCli(c)}`,{clienteId:c.id});
+  },
+
+  demNova(){abrirDlg("Registrar demanda de e-mail",formDem(),{salvar:salvarDem(null)})},
+  demEditar(d){abrirDlg("Editar demanda",formDem(S.d.demandas[d.id]),{salvar:salvarDem(d.id)})},
+
+  async sociaNova(){
+    const nome=$("#nsNome").value.trim(),email=$("#nsEmail").value.trim().toLowerCase();
+    if(!nome||!/^\S+@\S+\.\S+$/.test(email)){toast("Informe nome e e-mail válidos.");return}
+    await salvar(()=>DB.save("socias",email,{nome,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`deu acesso a ${nome} (${email})`));
+    toast(`${nome} pode entrar com ${email}.`);
+  },
+  async sociaAtivo(d){const s=S.d.socias[d.id];const at=s.ativo===false;if(!confirm(`${at?"Reativar":"Bloquear"} o acesso de ${s.nome}?`))return;await salvar(()=>DB.save("socias",d.id,{ativo:at},`${at?"reativou":"bloqueou"} o acesso de ${s.nome}`))},
+  async cfgSalvar(){
+    const v=id=>$(id).value.trim();
+    for(const u of [v("#cfWeb"),v("#cfOne")])if(u&&!linkOk(u)){toast("Os links precisam começar com https://");return}
+    await salvar(()=>DB.save("parametros","geral",{nome:v("#cfNome"),subtitulo:v("#cfSub"),cor:v("#cfCor"),zap:v("#cfZap"),webmail:v("#cfWeb"),onedrive:v("#cfOne"),desde:v("#cfDesde")},"alterou as configurações do painel"));
+    toast("Configurações salvas.");
+  },
+  async exportar(){
+    const dados={geradoEm:agora(),geradoPor:S.me.email,...S.d,log:S.log};
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(dados,null,1)],{type:"application/json"}));a.download=`backup-painel-aquarela-${isoData(new Date())}.json`;a.click();
+    await salvar(()=>DB.save("parametros","geral",{ultimoBackup:agora(),ultimoBackupPor:S.me.email},"baixou o backup completo do painel"));
+    if(linkOk(cfg().onedrive))setTimeout(()=>{if(confirm("Abrir a pasta de backups no OneDrive para subir o arquivo?"))window.open(cfg().onedrive,"_blank","noopener")},400);
+  },
+  pdfObr(){
+    let ii=instancias(S.mes).filter(i=>!S.carteira||i.cli.responsavel===S.carteira);
+    if(S.fStatus)ii=ii.filter(i=>S.fStatus==="pendente"?["pendente","proxima","semdata"].includes(i.st):i.st===S.fStatus);
+    imprimir("Obrigações "+S.mes,`<h1>Obrigações — ${ymTxt(S.mes)}${S.carteira?" — carteira "+esc(nomeDe(S.carteira)):""}</h1><table><tr><th>Cliente</th><th>Obrigação</th><th>Comp.</th><th>Vencimento</th><th>Situação</th><th>Quem entregou</th></tr>${ii.map(i=>`<tr><td>${esc(nomeCli(i.cli))}</td><td>${esc(i.ob.nome)}</td><td>${ymTxt(i.comp)}</td><td>${i.venc?fData(i.venc):"—"}</td><td>${ST_TXT[i.st]}</td><td>${i.e?.status==="entregue"?esc(primeiro(i.e.entreguePor))+" "+fData(i.e.entregueEm):""}</td></tr>`).join("")}</table>`);
+  },
+  baixarArte(){baixarArte()}
+};
+
+function salvarCliente(id){return async f=>{
+  if(!f.razao){toast("Informe a razão social.");return}
+  const obrig={};
+  for(const o of Object.values(S.d.obrigacoes)){const ov=DLG.ov[o.id];if(ov!==undefined&&ov!==autoAplica(o,f.regime,f.temFolha))obrig[o.id]=ov}
+  if(f.pasta&&!linkOk(f.pasta)){toast("O link da pasta precisa começar com https://");return}
+  const dados={...f,obrig};
+  if(id){
+    // substitui o mapa de exceções inteiro (merge profundo não apagaria chaves antigas)
+    if(DEMO&&demoDB.clientes[id])demoDB.clientes[id].obrig={};
+    else if(!DEMO)await F.updateDoc(F.doc(F.db,"clientes",id),{obrig:{},atualizadoPor:S.me.email,atualizadoEm:agora()});
+    const antes=S.d.clientes[id],mud=[];
+    if(antes.responsavel!==f.responsavel)mud.push(`responsável ${primeiro(antes.responsavel)} → ${primeiro(f.responsavel)}`);
+    if(antes.regime!==f.regime)mud.push(`regime ${antes.regime} → ${f.regime}`);
+    await salvar(()=>DB.save("clientes",id,dados,`editou o cadastro de ${f.fantasia||f.razao}${mud.length?" ("+mud.join("; ")+")":""}`,{clienteId:id}));
+  }else{
+    const nid=novoId();
+    await salvar(()=>DB.save("clientes",nid,{...dados,ativo:true,criadoPor:S.me.email,criadoEm:agora()},`cadastrou o cliente ${f.fantasia||f.razao} (${REGIMES[f.regime]}, responsável ${primeiro(f.responsavel)})`,{clienteId:nid}));
+  }
+  fecharDlg();toast("Cliente salvo.");
+}}
+// Formato único da regra de vencimento (o mesmo no catálogo inicial e no formulário),
+// para que salvar sem mudar nada não derrube a conferência.
+function normRegra(r){r=r||{};const n=v=>v===""||v==null?"":+v;return {tipo:r.tipo||"",dia:n(r.dia),mesesApos:r.mesesApos===""||r.mesesApos==null?1:+r.mesesApos,mes:n(r.mes),ajuste:r.ajuste||""}}
+function salvarObrig(id){return async f=>{
+  if(!f.nome){toast("Informe o nome.");return}
+  const regra=normRegra(f);
+  const dados={nome:f.nome,area:f.area,periodicidade:f.periodicidade,regimes:f.regimes,temFolha:f.temFolha,regra,fonte1:f.fonte1,fonte2:f.fonte2,obs:f.obs};
+  if(id){
+    const a=S.d.obrigacoes[id];
+    const mudou=["nome","periodicidade","fonte1","fonte2"].some(k=>(a[k]??"")!==(dados[k]??""))||!!a.temFolha!==!!dados.temFolha||JSON.stringify(normRegra(a.regra))!==JSON.stringify(regra)||JSON.stringify(a.regimes||[])!==JSON.stringify(dados.regimes);
+    const extra=mudou?{autorConteudo:S.me.email,conferidoPor:null,conferidoEm:null}:{};
+    await salvar(()=>DB.save("obrigacoes",id,{...dados,...extra},`editou a obrigação ${f.nome}${mudou&&a.conferidoPor?" (conferência desfeita)":""}`));
+  }else{
+    await salvar(()=>DB.add("obrigacoes",{...dados,autorConteudo:S.me.email,conferidoPor:null},`cadastrou a obrigação ${f.nome}`));
+  }
+  fecharDlg();toast("Obrigação salva.");
+}}
+function salvarInf(id){return async f=>{
+  if(!f.titulo||!f.texto){toast("Informe título e texto.");return}
+  const dados={titulo:f.titulo,area:f.area,texto:f.texto,fonte1:f.fonte1,fonte2:f.fonte2,publico:{tipo:f.pubTipo,regimes:f.pubRegimes,clientes:f.pubClientes}};
+  if(id){
+    const a=S.d.informativos[id];
+    const mudou=["titulo","area","texto","fonte1","fonte2"].some(k=>(a[k]??"")!==(dados[k]??""));
+    if(DEMO&&demoDB.informativos[id])demoDB.informativos[id].publico={};
+    await salvar(()=>DB.save("informativos",id,{...dados,...(mudou?{autorConteudo:S.me.email,conferidoPor:null,conferidoEm:null}:{})},`editou o informativo “${f.titulo}”${mudou&&a.conferidoPor?" (conferência desfeita)":""}`));
+    fecharDlg();abrirInf(id);
+  }else{
+    await salvar(()=>DB.add("informativos",{...dados,autorConteudo:S.me.email,conferidoPor:null,lidoPor:{[S.me.email]:agora()}},`criou o informativo “${f.titulo}”`));
+    fecharDlg();toast("Informativo criado. Peça a outra sócia para conferir.");
+  }
+}}
+function salvarDem(id){return async f=>{
+  if(!f.assunto){toast("Informe o assunto.");return}
+  const a=id?S.d.demandas[id]:null;
+  const extra=f.status==="resolvida"&&a?.status!=="resolvida"?{resolvidaPor:S.me.email,resolvidaEm:agora()}:{};
+  const verbo=!a?"registrou a demanda":f.status==="resolvida"&&a.status!=="resolvida"?"resolveu a demanda":"atualizou a demanda";
+  const ctx={clienteId:f.clienteId};
+  if(id)await salvar(()=>DB.save("demandas",id,{...f,...extra},`${verbo} “${f.assunto}”`,ctx));
+  else await salvar(()=>DB.add("demandas",{...f,...extra},`${verbo} “${f.assunto}” (responsável ${primeiro(f.responsavel)})`,ctx));
+  fecharDlg();
+}}
+
+/* eventos */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  if(b.tagName==="A"||b.tagName==="BUTTON")e.preventDefault();
+  const fn=ACT[b.dataset.act];if(fn)fn(b.dataset,b,e);
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
+  const f=t.dataset.f;
+  if(f==="cliReg"){renderObChecks();return}
+  if(f==="demoUser"){S.me={email:t.value,nome:nomeDe(t.value)};localStorage.setItem("aquarela-demo-user",t.value);render();toast("Agora você é "+nomeDe(t.value)+".");return}
+  if(f==="mes"){if(t.value)S.mes=t.value;render();return}
+  if(f&&f in S){S[f]=t.value;render();return}
+  if(t.dataset.sim!==undefined)simInput(t);
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.f==="busca"){S.busca=t.value;clearTimeout(S.tb);S.tb=setTimeout(()=>{const pos=t.selectionStart;render();const n=$("[data-f=busca]");n.focus();n.setSelectionRange(pos,pos)},250);return}
+  if(t.dataset.sim!==undefined&&t.type!=="checkbox"&&t.tagName!=="SELECT")simInput(t);
+});
+function simInput(t){
+  const k=t.dataset.sim;
+  S.sim[k]=t.type==="checkbox"?t.checked:t.value;
+  if(k==="clienteId"){const c=S.d.clientes[t.value];if(c){S.sim.ativ=c.ativ||S.sim.ativ;}render();return}
+  if(k==="ativ"){render();return}
+  $("#simRes").innerHTML=simResultados();
+}
+
+/* =====================================================================
+   CATÁLOGO INICIAL — todos entram "a conferir".
+   Os prazos abaixo refletem a regra geral vigente em dez/2026 segundo
+   normas e agendas tributárias; a conferência em duas fontes é da equipe.
+   Onde a regra é estadual/municipal ou não foi confirmada, o vencimento
+   fica em branco para ser preenchido.
+   ===================================================================== */
+const CATALOGO=[
+  {id:"pgdas",nome:"PGDAS-D e DAS",area:"Federal",regimes:["SN"],periodicidade:"mensal",regra:{tipo:"dia",dia:20,mesesApos:1,ajuste:"posterga"},fonte1:"LC 123/2006, art. 21, III — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",fonte2:"",obs:""},
+  {id:"dasmei",nome:"DAS-MEI",area:"Federal",regimes:["MEI"],periodicidade:"mensal",regra:{tipo:"dia",dia:20,mesesApos:1,ajuste:"posterga"},fonte1:"LC 123/2006, art. 18-A — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",fonte2:"",obs:""},
+  {id:"defis",nome:"DEFIS",area:"Federal",regimes:["SN"],periodicidade:"anual",regra:{tipo:"dia",dia:31,mes:3,ajuste:""},fonte1:"Resolução CGSN 140/2018, art. 72",fonte2:"",obs:""},
+  {id:"dasnsimei",nome:"DASN-SIMEI",area:"Federal",regimes:["MEI"],periodicidade:"anual",regra:{tipo:"dia",dia:31,mes:5,ajuste:""},fonte1:"Resolução CGSN 140/2018, art. 109",fonte2:"",obs:""},
+  {id:"esocial",nome:"eSocial — eventos periódicos",area:"Trabalhista/Previdenciária",regimes:["SN","MEI","LP","LR"],temFolha:true,periodicidade:"mensal",regra:{tipo:"dia",dia:15,mesesApos:1,ajuste:"antecipa"},fonte1:"",fonte2:"",obs:"Conferir no Manual de Orientação do eSocial"},
+  {id:"fgts",nome:"FGTS Digital (guia)",area:"Trabalhista/Previdenciária",regimes:["SN","MEI","LP","LR"],temFolha:true,periodicidade:"mensal",regra:{tipo:"dia",dia:20,mesesApos:1,ajuste:"antecipa"},fonte1:"Lei 8.036/1990, art. 15 (redação da Lei 14.438/2022) — https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm",fonte2:"",obs:""},
+  {id:"dctfwebfolha",nome:"DCTFWeb (folha)",area:"Trabalhista/Previdenciária",regimes:["SN","MEI"],temFolha:true,periodicidade:"mensal",regra:{tipo:"ultimoUtil",mesesApos:1},fonte1:"IN RFB 2.005/2021, com redação da IN RFB 2.248/2025",fonte2:"",obs:"13º salário tem prazo próprio em dezembro: conferir"},
+  {id:"dctfwebmit",nome:"DCTFWeb com MIT",area:"Federal",regimes:["LP","LR"],periodicidade:"mensal",regra:{tipo:"ultimoUtil",mesesApos:1},fonte1:"IN RFB 2.005/2021, com redação da IN RFB 2.248/2025",fonte2:"",obs:"Substituiu a DCTF a partir de jan/2025"},
+  {id:"darfprev",nome:"DARF previdenciário (DCTFWeb)",area:"Trabalhista/Previdenciária",regimes:["SN","MEI","LP","LR"],temFolha:true,periodicidade:"mensal",regra:{tipo:"dia",dia:20,mesesApos:1,ajuste:"antecipa"},fonte1:"Lei 8.212/1991, art. 30, I, b — https://www.planalto.gov.br/ccivil_03/leis/l8212cons.htm",fonte2:"",obs:""},
+  {id:"reinf",nome:"EFD-Reinf",area:"Federal",regimes:["LP","LR"],periodicidade:"mensal",regra:{tipo:"dia",dia:15,mesesApos:1,ajuste:"antecipa"},fonte1:"",fonte2:"",obs:"Simples também entrega quando há retenções/eventos — marcar no cliente"},
+  {id:"piscofins",nome:"PIS/Cofins (DARF)",area:"Federal",regimes:["LP","LR"],periodicidade:"mensal",regra:{tipo:"dia",dia:25,mesesApos:1,ajuste:"antecipa"},fonte1:"Lei 11.933/2009 (prazo dia 25)",fonte2:"",obs:""},
+  {id:"efdcontrib",nome:"EFD-Contribuições",area:"Federal",regimes:["LP","LR"],periodicidade:"mensal",regra:{tipo:"diaUtil",dia:10,mesesApos:2},fonte1:"",fonte2:"",obs:""},
+  {id:"irpjcsll",nome:"IRPJ/CSLL trimestral",area:"Federal",regimes:["LP","LR"],periodicidade:"trimestral",regra:{tipo:"ultimoUtil",mesesApos:1},fonte1:"Lei 9.430/1996, arts. 1º e 5º — https://www.planalto.gov.br/ccivil_03/leis/l9430.htm",fonte2:"",obs:"Lucro Real anual: estimativas mensais — ajustar no cliente"},
+  {id:"ecd",nome:"ECD",area:"Federal",regimes:["LP","LR"],periodicidade:"anual",regra:{tipo:"ultimoUtil",mes:6},fonte1:"",fonte2:"",obs:"Presumido pode ser dispensado em situações específicas — conferir"},
+  {id:"ecf",nome:"ECF",area:"Federal",regimes:["LP","LR"],periodicidade:"anual",regra:{tipo:"ultimoUtil",mes:7},fonte1:"",fonte2:"",obs:""},
+  {id:"efdicms",nome:"EFD ICMS/IPI (SPED Fiscal)",area:"Estadual",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Prazo definido por cada Sefaz — preencher conforme a UF"},
+  {id:"issmun",nome:"ISS / declaração municipal de serviços",area:"Municipal",regimes:["LP","LR"],periodicidade:"mensal",regra:{},fonte1:"",fonte2:"",obs:"Prazo definido pelo município — preencher"},
+  {id:"dirpf",nome:"IRPF dos sócios",area:"Pessoa física",regimes:[],periodicidade:"anual",regra:{},fonte1:"",fonte2:"",obs:"Marcar nos clientes cujos sócios a Aquarela atende; prazo sai na IN anual da Receita"}
+];
+
+/* =====================================================================
+   LOGIN E INÍCIO
+   ===================================================================== */
+function telaLogin(html){$("#app").hidden=true;const l=$("#login");l.hidden=false;l.innerHTML=html}
+function entrar(){$("#login").hidden=true;$("#app").hidden=false;$("#demoBar").hidden=!DEMO;if(!S.sim)S.sim=simDefault();DB.listen();render()}
+
+function demoSeed(){
+  const a="ana@demo.aquarela",b="bia@demo.aquarela",t=agora(),I=(o)=>({...o,criadoEm:t,atualizadoEm:t});
+  const ob={};for(const o of CATALOGO)ob[o.id]=I({...o,regra:normRegra(o.regra),temFolha:!!o.temFolha,autorConteudo:a,conferidoPor:null,criadoPor:a,atualizadoPor:a});
+  const ini=ymAdd(ymHoje(),-2);
+  return {
+    socias:{[a]:I({nome:"Ana (demo)",ativo:true}),[b]:I({nome:"Bia (demo)",ativo:true})},
+    clientes:{
+      c1:I({razao:"Exemplo Comércio de Peças Ltda",fantasia:"Exemplo Peças",regime:"SN",ativ:"comercio",temFolha:true,responsavel:a,uf:"SP",municipio:"São Paulo",inicio:ini,ativo:true,criadoPor:a,atualizadoPor:a}),
+      c2:I({razao:"Modelo Serviços de Tecnologia Ltda",fantasia:"Modelo TI",regime:"SN",ativ:"servV",temFolha:true,responsavel:b,uf:"SP",municipio:"Campinas",inicio:ini,ativo:true,criadoPor:b,atualizadoPor:b}),
+      c3:I({razao:"Demonstração Engenharia Ltda",fantasia:"Demo Engenharia",regime:"LP",ativ:"servV",temFolha:true,responsavel:a,uf:"SP",municipio:"Santos",inicio:ini,ativo:true,criadoPor:a,atualizadoPor:a})
+    },
+    obrigacoes:ob,entregas:{},simulacoes:{},
+    informativos:{i1:I({titulo:"Dividendos acima de R$ 50 mil/mês têm retenção de 10%",area:"Pessoa física",texto:"Desde janeiro de 2026, quando a mesma empresa paga mais de R$ 50 mil no mês ao mesmo sócio, há retenção de 10% de imposto de renda sobre o total pago no mês.\n\nO valor retido é antecipação do imposto mínimo anual de quem tem renda acima de R$ 600 mil por ano.\n\nAntes de distribuir lucros, fale com a gente para planejarmos os valores e as datas.",fonte1:"Lei 15.270/2025 — https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm",fonte2:"",publico:{tipo:"todos"},autorConteudo:a,conferidoPor:null,criadoPor:a,atualizadoPor:a,lidoPor:{[a]:t}})},
+    demandas:{d1:I({assunto:"Pedido de 2ª via do DAS",clienteId:"c1",de:"financeiro@exemplo",recebido:isoData(new Date()),prazo:isoData(new Date(Date.now()+2*864e5)),responsavel:a,status:"aberta",criadoPor:b,atualizadoPor:b})},
+    parametros:{geral:I({nome:"Aquarela",subtitulo:"assessoria contábil",cor:"#5a3c6b",desde:ini,webmail:"https://outlook.office.com/mail/"})},
+    log:[{id:"l0",quem:a,acao:"criou a demonstração do painel",em:t,ref:"",clienteId:""}]
+  };
+}
+async function iniciarDemo(){
+  try{demoDB=JSON.parse(localStorage.getItem(DEMO_KEY))}catch(e){}
+  if(!demoDB){demoDB=demoSeed();demoPersist()}
+  const u=localStorage.getItem("aquarela-demo-user");
+  const email=demoDB.socias[u]?u:Object.keys(demoDB.socias)[0];
+  S.me={email,nome:demoDB.socias[email].nome};
+  entrar();
+}
+
+async function iniciarFirebase(){
+  const [app,auth,fs]=await Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-auth.js"),import(SDK+"firebase-firestore.js")]);
+  const a=app.initializeApp(firebaseConfig);
+  F={...auth,...fs,auth:auth.getAuth(a),db:fs.initializeFirestore(a,{ignoreUndefinedProperties:true})};
+  F.auth.languageCode="pt-BR";
+  if(F.isSignInWithEmailLink(F.auth,location.href)){
+    let em=localStorage.getItem("aquarela-email")||prompt("Confirme o e-mail em que você recebeu o link:");
+    if(em){try{await F.signInWithEmailLink(F.auth,em.trim().toLowerCase(),location.href);localStorage.removeItem("aquarela-email")}catch(e){toast("Link inválido ou vencido. Peça um novo.")}}
+    history.replaceState(null,"",location.origin+location.pathname);
+  }
+  F.onAuthStateChanged(F.auth,async u=>{
+    if(!u){login();return}
+    const email=(u.email||"").toLowerCase();
+    let s=null;try{s=await F.getDoc(F.doc(F.db,"socias",email))}catch(e){}
+    if(!s||!s.exists()||s.data().ativo===false){
+      telaLogin(`<h1>Acesso não liberado</h1><p>O e-mail <b>${esc(email)}</b> ainda não está cadastrado como sócia do painel.</p><p class="small muted">Peça a uma sócia já cadastrada para incluir você em <b>Equipe e histórico</b>.</p><button class="btn" id="bSair">Entrar com outro e-mail</button>`);
+      $("#bSair").onclick=()=>F.signOut(F.auth);return;
+    }
+    S.me={email,nome:s.data().nome||email};
+    entrar();
+  });
+}
+function login(msg=""){
+  telaLogin(`<img class="logo" src="img/logo-colorido.png" alt="Aquarela assessoria contábil"><p class="muted" style="text-align:center">Painel de clientes — acesso das sócias.</p>${msg}
+   <div class="form"><label>Seu e-mail<input type="email" id="lgEmail" autocomplete="email" value="${esc(localStorage.getItem("aquarela-email")||"")}"></label>
+   <button class="btn pri" id="lgLink">Receber link de acesso por e-mail</button>
+   <button class="btn" id="lgGoogle">Entrar com Google</button></div>
+   <p class="small muted">Sem senha: o link chega no seu e-mail; abra no mesmo aparelho.</p>`);
+  $("#lgLink").onclick=async()=>{
+    const em=$("#lgEmail").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){toast("Digite um e-mail válido.");return}
+    try{await F.sendSignInLinkToEmail(F.auth,em,{url:location.origin+location.pathname,handleCodeInApp:true});localStorage.setItem("aquarela-email",em);login(`<div class="alert ok">Link enviado para <b>${esc(em)}</b>. Abra o e-mail neste aparelho e toque no link.</div>`)}
+    catch(e){console.error(e);toast(e.code==="auth/operation-not-allowed"?"Login por link ainda não ativado no Firebase.":e.code==="auth/unauthorized-continue-uri"?"Este endereço não está autorizado no Firebase.":"Não foi possível enviar o link ("+(e.code||"erro")+").")}
+  };
+  const popup=prov=>F.signInWithPopup(F.auth,prov).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code||""))toast(e.code==="auth/operation-not-allowed"?"Este provedor ainda não foi ativado no Firebase.":e.code==="auth/account-exists-with-different-credential"?"Este e-mail já entrou por outro método. Use o link por e-mail.":"Não foi possível entrar ("+(e.code||"erro")+").")});
+  $("#lgGoogle").onclick=()=>{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});popup(p)};
+}
+
+if(DEMO)iniciarDemo();else iniciarFirebase().catch(e=>{console.error(e);telaLogin(`<h1>Erro ao carregar</h1><p>Confira a internet e o arquivo firebase-config.js.</p>`)});
+</script>
+</body>
+</html>
