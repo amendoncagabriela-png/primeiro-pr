@@ -65,6 +65,11 @@ link de cada documento, compara o imposto pago com o calculado e marca o que fal
 pró-labore, ISS do município, margem do Lucro Real). Sem simulação salva, o comparativo já abre com a
 receita e a folha das pastas.
 
+Com **Outras despesas 12 meses** preenchido (inclusive 0), o Lucro Real calcula o lucro (receita − folha e
+encargos − ISS/ICMS − PIS/Cofins − despesas) em vez de usar a margem estimada. Para clientes do Simples
+sujeitos ao Fator R e abaixo de 28%, o quadro **“Fator R: e se houver folha ou pró-labore?”** compara o
+Anexo V atual com pró-labore (1 ou 2 sócios: INSS 11% até o teto e IRPF de 2026) e com empregado CLT.
+
 **Arquivos de importação têm dados de clientes: não coloque no repositório** (ele é público).
 
 O botão **Completar cadastros pelo CNPJ** consulta os dados públicos da Receita via BrasilAPI e
