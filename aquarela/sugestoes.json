@@ -27,7 +27,10 @@
    "texto": "Em 1º de janeiro de 2027 o PIS e a Cofins deixam de existir. No lugar entra a CBS, o novo tributo federal sobre o consumo.\n\n## O que muda em 2027\n- CBS de 10,4% (alíquota de referência de 10,5%, aprovada pelo Senado, menos 0,1 ponto do período de teste)\n- IBS em teste: 0,1% (metade estadual, metade municipal)\n- A CBS paga nas compras vira crédito\n- ISS e ICMS continuam até a transição de 2029 a 2032\n\n## Quem paga menos\n- Serviços de saúde da lista da lei, como psicologia: redução de 60%\n- Profissões regulamentadas, como contabilistas e advogados: redução de 30%, com requisitos\n\n## O que fazer agora\n- Revisar preços e contratos de 2027\n- Conferir o cadastro de serviços e produtos para a nota fiscal\n- Simular o impacto com a Aquarela\n\n! A nota fiscal de janeiro já precisa trazer CBS e IBS.",
    "fonte1": "Lei Complementar nº 214/2025, arts. 344 e 347 — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
    "fonte2": "Contábeis — CBS terá referência de 10,5% e alíquota-padrão de 10,4% em 2027 — https://www.contabeis.com.br/noticias/81673/cbs-tera-referencia-de-10-5-e-aliquota-padrao-de-10-4-em-2027/",
-   "conferir": "A resolução do Senado com os 10,5% foi aprovada em 09/12/2026: conferir a promulgação e a publicação no DOU antes de enviar. Segunda fonte sobre o valor: Mattos Filho — https://www.mattosfilho.com.br/unico/aliquota-cbs-2027-aprovada-senado/"
+   "conferir": "A resolução do Senado com os 10,5% foi aprovada em 09/12/2026: conferir a promulgação e a publicação no DOU antes de enviar. Segunda fonte sobre o valor: Mattos Filho — https://www.mattosfilho.com.br/unico/aliquota-cbs-2027-aprovada-senado/",
+   "gancho": "é a CBS que *substitui o PIS e a Cofins* a partir de janeiro de 2027",
+   "numero": "10,4%",
+   "selo": "REFORMA TRIBUTÁRIA · 2027"
   },
   {
    "id": "2026-12-10-02",
@@ -52,7 +55,10 @@
    "texto": "Em 2027 o Simples Nacional continua, mas o IBS e a CBS passam a fazer parte do regime.\n\n## O que muda\n- IBS e CBS entram no Simples a partir de 1º/01/2027\n- A nota fiscal passa a ter os campos de IBS e CBS\n- A NFS-e já é emitida pelo Emissor Nacional desde 1º/11/2026\n\n## Duas formas de pagar IBS e CBS\n- No DAS, como hoje: guia única, sem mudar a rotina\n- Fora do DAS (regime regular): gera crédito para clientes que são empresas\n\n## Para quem pode valer a pena pagar por fora\n- Quem vende principalmente para outras empresas\n- Para quem vende a consumidor final, em geral não compensa\n\n! Optou por pagar fora do DAS e mudou de ideia? Cancele até 20/12/2026 no Portal do Simples Nacional.",
    "fonte1": "Receita Federal — Simples Nacional 2027: entenda os novos prazos (29/09/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/simples-nacional-2027-entenda-os-novos-prazos-e-faca-sua-escolha-com-consciencia-e-tranquilidade",
    "fonte2": "Receita Federal — NFS-e Nacional obrigatória para ME e EPP a partir de 01/11/2026 (14/08/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/agosto/simples-nacional-nfs-e-nacional-sera-obrigatoria-para-me-e-epp-a-partir-de-1o-de-novembro-de-2026",
-   "conferir": "20/12/2026 é domingo: confirmar no Portal do Simples se o cancelamento aceita até o dia 20. MEI: confirmar como IBS/CBS entram no DAS do MEI antes de enviar a esse público."
+   "conferir": "20/12/2026 é domingo: confirmar no Portal do Simples se o cancelamento aceita até o dia 20. MEI: confirmar como IBS/CBS entram no DAS do MEI antes de enviar a esse público.",
+   "gancho": "Sua nota fiscal *muda em janeiro*. Você já sabe o quê?",
+   "numero": "",
+   "selo": "SIMPLES NACIONAL · 2027"
   },
   {
    "id": "2026-12-10-03",
@@ -71,7 +77,10 @@
    "texto": "Desde janeiro de 2026, lucro distribuído acima de R$ 50 mil no mês, pela mesma empresa ao mesmo sócio, tem retenção de 10% de imposto de renda.\n\n## Como funciona\n- Até R$ 50 mil no mês por sócio: sem retenção\n- Acima disso: 10% sobre todo o valor do mês\n- A empresa retém, informa na EFD-Reinf e paga por DARF\n\n## Na declaração de 2027 (ano de 2026)\n- Quem somou mais de R$ 600 mil de rendimentos apura o imposto mínimo\n- A alíquota sobe até 10% para rendas a partir de R$ 1,2 milhão\n- O imposto retido no ano é descontado\n\n## O que fazer\n- Planejar valores e datas das distribuições\n- Avisar a Aquarela de cada distribuição feita no mês\n\n! Lucros até 2025 com distribuição aprovada até 31/12/2025 seguem regra de transição.",
    "fonte1": "Lei nº 15.270/2025 — https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm",
    "fonte2": "Ministério da Fazenda — Receita orienta sobre o recolhimento do IR retido sobre lucros e dividendos (06/08/2026) — https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/agosto/receita-federal-orienta-sobre-recolhimento-do-imposto-retido-na-fonte-sobre-lucros-e-dividendos",
-   "conferir": "A Receita abriu consulta pública em nov/2026 sobre a regulamentação do imposto mínimo: conferir se saiu norma nova antes de enviar."
+   "conferir": "A Receita abriu consulta pública em nov/2026 sobre a regulamentação do imposto mínimo: conferir se saiu norma nova antes de enviar.",
+   "gancho": "Lucro acima de *R$ 50 mil por mês* agora tem retenção de IR",
+   "numero": "10%",
+   "selo": "JÁ VALE"
   },
   {
    "id": "2026-12-10-04",
@@ -90,7 +99,10 @@
    "texto": "Desde janeiro de 2026 o imposto de renda ficou menor para quem ganha até R$ 7.350 por mês.\n\n## Como ficou\n- Até R$ 5.000 por mês: imposto zero\n- De R$ 5.000,01 a R$ 7.350: desconto parcial, que diminui conforme o salário sobe\n- Acima de R$ 7.350: segue a tabela normal\n- Vale também para o 13º salário\n\n## Para quem\n- Empregados com carteira assinada\n- Sócios que recebem pró-labore\n\nA Aquarela já aplica a nova regra na folha. Dúvidas no holerite? Fale com a gente.",
    "fonte1": "Lei nº 15.270/2025 — https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm",
    "fonte2": "Receita Federal — Receita atualiza normas relativas ao IRPF (dez/2025) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2025/dezembro/receita-federal-atualiza-normas-relativas-ao-imposto-sobre-a-renda-das-pessoas-fisicas",
-   "conferir": ""
+   "conferir": "",
+   "gancho": "Ganha até R$ 5 mil por mês? Seu IR *pode ter zerado*",
+   "numero": "R$ 5 mil",
+   "selo": "JÁ VALE"
   },
   {
    "id": "2026-12-10-05",
@@ -113,7 +125,10 @@
    "texto": "Desde 1º de novembro de 2026, empresas do Simples Nacional que prestam serviços emitem a nota fiscal de serviço pelo Emissor Nacional.\n\n## Como emitir\n- Pelo site ou aplicativo do Emissor Nacional da NFS-e\n- Ou pelo sistema da empresa integrado ao Emissor Nacional\n\n## O que não muda\n- O ISS continua sendo do município\n\n## A partir de janeiro de 2027\n- A nota passa a ter os campos de IBS e CBS\n\n! Ainda emite pelo site antigo da prefeitura? Fale com a Aquarela.",
    "fonte1": "Receita Federal — NFS-e Nacional obrigatória para ME e EPP a partir de 01/11/2026 — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/agosto/simples-nacional-nfs-e-nacional-sera-obrigatoria-para-me-e-epp-a-partir-de-1o-de-novembro-de-2026",
    "fonte2": "Contábeis — Simples Nacional: NFS-e nacional será obrigatória em novembro — https://www.contabeis.com.br/noticias/78659/simples-nacional-nfs-e-nacional-sera-obrigatoria-em-novembro/",
-   "conferir": ""
+   "conferir": "",
+   "gancho": "Emite nota de serviço? *O sistema mudou* em novembro",
+   "numero": "",
+   "selo": "NOVIDADE"
   },
   {
    "id": "2026-12-10-06",
@@ -132,7 +147,10 @@
    "texto": "A NR-1 passou a exigir que as empresas com empregados cuidem também dos riscos à saúde mental ligados ao trabalho.\n\n## O que a empresa precisa ter\n- Os fatores de risco psicossociais avaliados na Avaliação Ergonômica Preliminar\n- Inventário de riscos e plano de ação registrados\n- Acompanhamento contínuo, não só documentos\n\n## Atenção\n- Questionário aplicado sozinho não comprova a gestão\n- A lei não exige uma profissão específica para fazer a avaliação\n\n## O que fazer\n- Peça ao seu fornecedor de segurança do trabalho a revisão do PGR\n\n! A fiscalização pode autuar desde 26/05/2026.",
    "fonte1": "Ministério do Trabalho e Emprego — Perguntas e respostas sobre o Capítulo 1.5 da NR-1 (06/05/2026) — https://www.gov.br/trabalho-e-emprego/pt-br/noticias-e-conteudo/2026/maio/mte-publica-guia-de-perguntas-e-respostas-para-orientar-empresas-sobre-mudancas-da-nr-1",
    "fonte2": "Contábeis — NR-1: fiscalização de riscos psicossociais começa em maio de 2026 — https://www.contabeis.com.br/noticias/76376/nr-1-fiscalizacao-de-riscos-psicossociais-comeca-em-maio-de-2026/",
-   "conferir": "Há decisão da Justiça Federal em SP suspendendo multas só para empresas representadas pela FIESP e sindicatos autores, e ação da CNSaúde no STF: conferir a situação antes de enviar."
+   "conferir": "Há decisão da Justiça Federal em SP suspendendo multas só para empresas representadas pela FIESP e sindicatos autores, e ação da CNSaúde no STF: conferir a situação antes de enviar.",
+   "gancho": "Saúde mental no trabalho *virou obrigação* para quem tem empregados",
+   "numero": "",
+   "selo": "NR-1"
   },
   {
    "id": "2026-12-10-07",
@@ -171,7 +189,10 @@
    "texto": "A reforma tributária dá descontos no IBS e na CBS para alguns serviços.\n\n## Redução de 60%: serviços de saúde\n- Vale para os serviços da lista da lei\n- Exemplos: psicologia, fisioterapia, fonoaudiologia, nutrição\n\n## Redução de 30%: profissões regulamentadas\n- Exemplos: contabilistas, administradores, advogados, economistas, engenheiros, arquitetos\n- Na empresa, todos os sócios precisam ser habilitados\n- Sem sócio que seja empresa, e a empresa não pode ser sócia de outra\n- Só a atividade da profissão, com o serviço feito pelos sócios\n\n## No Simples Nacional\n- Quem paga tudo no DAS segue as alíquotas do Simples\n\n! Os descontos entram na conta de qual regime fica mais barato em 2027. Peça a sua simulação à Aquarela.",
    "fonte1": "Lei Complementar nº 214/2025, arts. 127 e 130 e Anexo III — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
    "fonte2": "Radar da Reforma Tributária — Reforma tributária para psicólogos — https://radardareformatributaria.com/reforma-tributaria-para-psicologos/",
-   "conferir": "Segunda fonte é secundária. Conferir na regulamentação se a redução vale para optantes do Simples dentro do DAS antes de afirmar."
+   "conferir": "Segunda fonte é secundária. Conferir na regulamentação se a redução vale para optantes do Simples dentro do DAS antes de afirmar.",
+   "gancho": "Psicólogo, advogado, contador: *seu imposto pode ser menor* em 2027",
+   "numero": "até 60%",
+   "selo": "REFORMA TRIBUTÁRIA · 2027"
   },
   {
    "id": "2026-12-07-01",
@@ -195,7 +216,10 @@
     "regimes": [
      "SN"
     ]
-   }
+   },
+   "gancho": "Optou por IBS e CBS fora do DAS? *Dá para desistir* até 20/12",
+   "numero": "",
+   "selo": "PRAZO"
   },
   {
    "id": "2026-12-07-02",
@@ -215,7 +239,10 @@
    "quando": "2026",
    "alvo": {
     "folha": true
-   }
+   },
+   "gancho": "13º salário: *2ª parcela até 18/12*, não dia 20",
+   "numero": "18/12",
+   "selo": "PRAZO"
   },
   {
    "id": "2026-12-07-03",
@@ -235,7 +262,10 @@
    "quando": "2026",
    "alvo": {
     "folha": true
-   }
+   },
+   "gancho": "Licença-paternidade mudou e *o eSocial também*",
+   "numero": "",
+   "selo": "NOVIDADE"
   },
   {
    "id": "2026-12-07-04",
@@ -255,7 +285,10 @@
    "fonte1": "Fenacon — IN reúne regras para pedidos de benefícios fiscais e regimes especiais — https://fenacon.org.br/noticias/instrucao-normativa-reune-regras-para-pedidos-de-beneficios-fiscais-e-regimes-especiais/",
    "fonte2": "CRC-MG — Receita padroniza procedimentos para habilitação a regimes especiais — https://crcmg.org.br/noticias/receita-federal-padroniza-procedimentos-para-habilitacao-a-regimes-especiais-e-beneficios-fiscais/",
    "conferir": "As duas fontes são secundárias: localizar o texto oficial da IN RFB 2.352/2026 no DOU ou no portal de normas da Receita antes de publicar.",
-   "quando": "2026"
+   "quando": "2026",
+   "gancho": "Benefício fiscal ou regime especial? *Agora o pedido é 100% digital*",
+   "numero": "",
+   "selo": "NOVIDADE"
   },
   {
    "id": "2026-12-07-05",
@@ -272,7 +305,10 @@
    "fonte1": "Senado Notícias — LDO prevê salário mínimo para 2027 — https://www12.senado.leg.br/noticias/materias/2026/04/15/lei-de-diretrizes-orcamentarias-preve-salario-minimo-de-r-1-717-em-2027",
    "fonte2": "Exame — Salário mínimo 2027: reajuste e novo valor — https://exame.com/brasil/salario-minimo-2027-veja-o-reajuste-e-o-novo-valor/",
    "conferir": "Não há valor oficial: aguardar o decreto no Planalto/DOU antes de divulgar número.",
-   "quando": "2026"
+   "quando": "2026",
+   "gancho": "Salário mínimo de 2027: *ainda não tem valor oficial*",
+   "numero": "R$ 1.621",
+   "selo": "ATENÇÃO"
   }
  ]
 }
