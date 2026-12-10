@@ -56,13 +56,19 @@ resumo antes de gravar e:
   defina as iniciais de cada sócia em Equipe para o nome aparecer;
 - registra a importação no histórico em nome de quem importou.
 - atualiza o bloco `fiscal` de clientes já cadastrados (receita lida nos recibos do PGDAS-D ou nas
-  apurações, imposto pago, anexo conferido com as tabelas da LC 123/2006, o que falta nas pastas);
+  apurações, imposto pago, anexo conferido com as tabelas da LC 123/2006, o que falta nas pastas;
+  folha de 12 meses `folha12`, `municipio` e `issNota` quando lidos na declaração completa do PGDAS-D);
   um arquivo só com `cnpj` + `fiscal` não cria clientes novos.
 
 Em **Tributação**, ao escolher o cliente, o cartão “Dados para o comparativo” mostra esses dados com o
 link de cada documento, compara o imposto pago com o calculado e marca o que falta (receita, folha,
 pró-labore, ISS do município, margem do Lucro Real). Sem simulação salva, o comparativo já abre com a
 receita e a folha das pastas.
+
+Com **Outras despesas 12 meses** preenchido (inclusive 0), o Lucro Real calcula o lucro (receita − folha e
+encargos − ISS/ICMS − PIS/Cofins − despesas) em vez de usar a margem estimada. Para clientes do Simples
+sujeitos ao Fator R e abaixo de 28%, o quadro **“Fator R: e se houver folha ou pró-labore?”** compara o
+Anexo V atual com pró-labore (1 ou 2 sócios: INSS 11% até o teto e IRPF de 2026) e com empregado CLT.
 
 **Arquivos de importação têm dados de clientes: não coloque no repositório** (ele é público).
 

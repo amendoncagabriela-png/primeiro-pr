@@ -354,11 +354,13 @@ const BASE_LEGAL=[
   ["Dividendos: retenção de 10% quando a mesma empresa paga mais de R$ 50 mil no mês à mesma pessoa física; IRPF mínimo para renda anual acima de R$ 600 mil (até 10% a partir de R$ 1,2 milhão)","Lei 15.270/2025 (art. 6º-A da Lei 9.249/1995), vigente desde janeiro/2026.",""]
 ];
 function aliqSN(anexo,rbt){if(rbt<=0)return 0;const f=SN[anexo].find(f=>rbt<=f[0]);if(!f)return null;return Math.max(0,(rbt*f[1]-f[2])/rbt)}
-function simDefault(){return {clienteId:"",ativ:"servV",receita:1200000,folha:300000,rat:2,terceiros:5.8,local:"",margem:15,credito:30,cresc:10,cbs:"",lc224:true,limite224:5000000,dist:0}}
+function simDefault(){return {clienteId:"",ativ:"servV",receita:1200000,folha:300000,rat:2,terceiros:5.8,local:"",margem:15,credito:30,despesas:"",cresc:10,cbs:"",lc224:true,limite224:5000000,dist:0}}
 function calcular(p,receita,folha,ano2027){
   const a=ATIV[p.ativ]||ATIV.servIII,obsG=[];
   const local=(+p.local||0)/100,rat=(+p.rat||0)/100,terc=(+p.terceiros||0)/100;
   const cppCheia=folha*(.20+rat+terc);
+  // despesas informadas (sem folha e encargos): o Lucro Real passa a calcular o lucro em vez de usar a margem estimada
+  const desp=p.despesas===""||p.despesas==null||isNaN(+p.despesas)?null:Math.max(0,+p.despesas);
   const res=[];
   // Simples
   {
@@ -383,7 +385,7 @@ function calcular(p,receita,folha,ano2027){
     let pis;
     if(ano2027){
       if(p.cbs===""||p.cbs==null){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}
-      else pis=Math.max(0,receita*(1-(+p.credito||0)/100))*(+p.cbs/100);
+      else pis=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100))*(+p.cbs/100);
     }else pis=receita*(.0065+.03);
     if(p.lc224&&receita>lim)obs.push("Inclui acréscimo de 10% da LC 224/2025 (conferir liminares e vigência)");
     if(receita>78000000)obs.push("Receita acima de R$ 78 mi: obrigado ao Lucro Real");
@@ -392,14 +394,17 @@ function calcular(p,receita,folha,ano2027){
   }
   // Lucro Real
   {
-    const obs=[],lucro=receita*((+p.margem||0)/100);
-    const irpj=Math.max(0,lucro)*.15+Math.max(0,lucro-240000)*.10,csll=Math.max(0,lucro)*.09;
-    const baseCred=Math.max(0,receita*(1-(+p.credito||0)/100));
+    const obs=[],loc=receita*local;
+    const baseCred=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100));
     let pis;
     if(ano2027){if(p.cbs===""||p.cbs==null){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}else pis=baseCred*(+p.cbs/100)}
     else pis=baseCred*.0925;
-    obs.push(`Lucro tributável estimado: ${brl(lucro)}`);
-    const loc=receita*local;
+    let lucro;
+    if(desp!=null){
+      lucro=receita-folha-cppCheia-loc-(pis||0)-desp;
+      obs.push(`Lucro tributável calculado: ${brl(lucro)} (${pct(receita?lucro/receita:0,1)} da receita) = receita − folha e encargos − ISS/ICMS − PIS/Cofins − despesas de ${brl(desp)}${desp?" (crédito de PIS/Cofins sobre todas as despesas: teto)":""}`);
+    }else{lucro=receita*((+p.margem||0)/100);obs.push(`Lucro tributável estimado: ${brl(lucro)} (margem de ${esc(p.margem)}%, sem despesas informadas)`)}
+    const irpj=Math.max(0,lucro)*.15+Math.max(0,lucro-240000)*.10,csll=Math.max(0,lucro)*.09;
     res.push({k:"LR",nome:"Lucro Real",irpj,csll,pis,cpp:cppCheia,local:loc,total:pis==null?null:irpj+csll+pis+cppCheia+loc,obs});
   }
   if(!(+p.local))obsG.push("ISS/ICMS fora do Simples não informado: a comparação com Presumido e Real fica incompleta.");
@@ -605,8 +610,8 @@ function vTributacao(){
   const p=S.sim,cli=S.d.clientes[p.clienteId];
   const inp=(k,l,extra="")=>`<label>${l}<input type="number" step="any" data-sim="${k}" value="${esc(p[k])}" ${extra}></label>`;
   const selAtiv=`<label>Atividade (anexo do Simples)<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>`;
-  const essenciais=`${inp("receita","Receita bruta 12 meses (R$)",'placeholder="obrigatório"')}${inp("folha","Folha 12 meses, com pró-labore (R$)")}${selAtiv}${inp("local","ISS/ICMS fora do Simples (% receita)",'placeholder="ex.: 5"')}`;
-  const avancados=`<div class="form c4">${inp("rat","RAT × FAP (%)")}${inp("terceiros","Terceiros (%) — FPAS")}${inp("margem","Lucro Real: lucro estimado (% receita)")}${inp("credito","Compras com crédito (% receita)")}${inp("cresc","2027: crescimento da receita (%)")}${inp("cbs","2027: alíquota da CBS (%)",'placeholder="em branco = não calcula"')}${inp("dist","Lucro distribuído/mês a um sócio (R$)")}${inp("limite224","Limite anual LC 224 (R$)")}<label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Acréscimo LC 224/2025 no Presumido</label></div>`;
+  const essenciais=`${inp("receita","Receita bruta 12 meses (R$)",'placeholder="obrigatório"')}${inp("folha","Folha 12 meses, com pró-labore (R$)")}${selAtiv}${inp("local","ISS/ICMS fora do Simples (% receita)",'placeholder="ex.: 5"')}${inp("despesas","Outras despesas 12 meses, sem folha (R$)",'placeholder="em branco = margem estimada"')}`;
+  const avancados=`<div class="form c4">${inp("rat","RAT × FAP (%)")}${inp("terceiros","Terceiros (%) — FPAS")}${inp("margem","Lucro Real: lucro estimado (% receita), sem despesas informadas")}${inp("credito","Compras com crédito (% receita), sem despesas informadas")}${inp("cresc","2027: crescimento da receita (%)")}${inp("cbs","2027: alíquota da CBS (%)",'placeholder="em branco = não calcula"')}${inp("dist","Lucro distribuído/mês a um sócio (R$)")}${inp("limite224","Limite anual LC 224 (R$)")}<label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Acréscimo LC 224/2025 no Presumido</label></div>`;
   const legal=`<details class="card small"><summary><b>Base legal e premissas</b></summary><ul class="legal">${BASE_LEGAL.map(([t,f,c])=>`<li>${esc(t)}. <span class="muted">${esc(f)}</span>${c?` <span class="chip c-proxima">conferir</span>`:""}</li>`).join("")}</ul>
     <div class="muted">Estimativa anual simplificada: usa a receita dos 12 meses como RBT12; não considera ST/monofásicos, exportação, retenções, incentivos nem créditos específicos. Não substitui o planejamento tributário formal.</div></details>`;
 
@@ -652,7 +657,7 @@ function simResumo(){
   const at2=r2.res.find(x=>x.k===c.regime),v2=r2.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total),falta=r2.res.some(x=>x.total==null);
   const l27=`<div class="small">${"<b>2027</b> (receita "+brl(rec*g)+"): "}${at2?.total!=null?"regime atual "+brl(at2.total)+"; ":""}menor ${esc(v2[0]?.nome||"—")} ${brl(v2[0]?.total)}.${falta?` <span class="muted">Presumido e Real em 2027 dependem da alíquota da CBS (em Detalhes).</span>`:""}</div>`;
   const dist=+p.dist||0;
-  const fr=dicaFatorR(p,rec,fol,c);
+  const fr=dicaFatorR(p,rec,fol,c,min);
   const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
   return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
    ${concl}${fr}${l27}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
@@ -669,15 +674,39 @@ const ANEXO_ATIV={I:"comercio",II:"industria",III:"servIII",IV:"servIV",V:"servV
 function usarPastas(c){
   const f=c.fiscal;if(!f)return;
   if(f.receita12>0)S.sim.receita=Math.round(f.receita12);
-  if(f.semFolha)S.sim.folha=0;
+  if(f.folha12>0)S.sim.folha=Math.round(f.folha12);else if(f.semFolha)S.sim.folha=0;
+  if(f.despesas12!=null)S.sim.despesas=Math.round(f.despesas12);
   if(f.anexo&&!c.ativ)S.sim.ativ=ANEXO_ATIV[f.anexo]||S.sim.ativ;
 }
 function anexoDoSim(p,rec,fol){const a=ATIV[p.ativ]||ATIV.servIII;return a.fatorR?(rec>0&&fol/rec>=.28?"III":"V"):a.anexo}
-function dicaFatorR(p,rec,fol,c){
+// Pró-labore e IRPF de 2026: teto do INSS (Portaria Interministerial MPS/MF 13/2026) e tabela mensal com a redução da Lei 15.270/2025
+const TETO_INSS=8475.55,IRPF_TAB=[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]];
+function irpfMes(r,inss){
+  const base=Math.max(0,r-Math.max(inss,607.20)),f=IRPF_TAB.find(x=>base<=x[0]),ir=Math.max(0,base*f[1]-f[2]);
+  const red=r<=5000?312.89:r<=7350?Math.max(0,978.62-.133145*r):0;
+  return Math.max(0,ir-red);
+}
+function proLabore(anual,n){const m=anual/12/n,inss=.11*Math.min(m,TETO_INSS),ir=irpfMes(m,inss);return {m,inss:inss*12*n,ir:ir*12*n}}
+function dicaFatorR(p,rec,fol,c,menor){
   if(c?.regime!=="SN"||!ATIV[p.ativ]?.fatorR||!rec)return "";
   const fr=fol/rec;if(fr>=.28)return "";
   const v=aliqSN("V",rec),t=aliqSN("III",rec);if(v==null||t==null)return "";
-  return `<div class="alert info small"><b>Fator R:</b> folha com pró-labore em ${pct(fr,1)} da receita, então Anexo V. Com mais ${brl(.28*rec-fol)}/ano de folha ou pró-labore (28% da receita), iria para o Anexo III: DAS de ${brl(rec*v)} para ${brl(rec*t)} (${brl(rec*(v-t))} a menos), antes do custo do pró-labore (INSS de 11% do sócio, até o teto, e IRPF). LC 123/2006, art. 18, §§ 5º-J e 5º-M.</div>`;
+  const mais=.28*rec-fol,dV=rec*v,dIII=rec*t,eco=dV-dIII;
+  const l=(nome,folTxt,das,enc,obs)=>{const tot=das+enc,d=tot-dV;return `<tr><td><b>${nome}</b>${obs?`<div class="small muted">${obs}</div>`:""}</td><td class="num">${folTxt}</td><td class="num">${brl(das)}</td><td class="num">${enc?brl(enc):"—"}</td><td class="num"><b>${brl(tot)}</b></td><td class="num" style="color:var(${d<0?"--ok":"--bad"})">${d?(d>0?"+":"−")+brl(Math.abs(d)):""}</td></tr>`};
+  const p1=proLabore(mais,1),p2=proLabore(mais,2),sal=mais/14.4;
+  const linhas=[
+    l("Hoje: Anexo V",brl(fol),dV,0,`Fator R ${pct(fr,1)}`),
+    l("Pró-labore, 1 sócio",brl(mais),dIII,p1.inss+p1.ir,`${brl(p1.m)}/mês. INSS 11% até o teto: ${brl(p1.inss)}; IRPF: ${brl(p1.ir)}`),
+    l("Pró-labore, 2 sócios",brl(mais),dIII,p2.inss+p2.ir,`${brl(p2.m)}/mês cada. INSS: ${brl(p2.inss)}; IRPF: ${brl(p2.ir)}`),
+    l("Empregado(s) CLT",brl(mais),dIII,mais,`salários de cerca de ${brl(sal)}/mês no total, com 13º, férias + 1/3 e FGTS 8% (a contribuição patronal já está no DAS)`)
+  ].join("");
+  const melhor=Math.min(p1.inss+p1.ir,p2.inss+p2.ir);
+  const conc=melhor<eco?`Com pró-labore, o Anexo III economiza cerca de ${brl(eco-melhor)} por ano depois do INSS e do IRPF dos sócios.`:`Nenhum cenário compensa: a economia no DAS (${brl(eco)}) é menor que o INSS e o IRPF do pró-labore (a partir de ${brl(melhor)}).`;
+  const cmp=menor&&menor.k!=="SN"?` Para comparar: ${esc(menor.nome)} sem folha fica em ${brl(menor.total)} por ano.`:"";
+  return `<details class="card small" style="margin-top:8px" open><summary><b>Fator R: e se houver folha ou pró-labore?</b> <span class="muted">folha mínima para o Anexo III: ${brl(mais)}/ano (28% da receita)</span></summary>
+   <div class="tw"><table><tr><th>Cenário</th><th class="num">Folha/ano</th><th class="num">DAS</th><th class="num">INSS + IRPF dos sócios ou custo da folha</th><th class="num">Total</th><th class="num">vs. hoje</th></tr>${linhas}</table></div>
+   <div><b>${conc}</b>${cmp} O empregado só compensa se a contratação já fosse necessária: o DAS menor cobre ${pct(eco/mais,1)} da folha.</div>
+   <div class="muted">O pró-labore troca lucro distribuído (isento até R$ 50 mil/mês por sócio, Lei 15.270/2025) por renda tributável; com distribuição acima disso ou renda anual do sócio acima de R$ 600 mil, a retenção de 10% e o IRPF mínimo mudam a conta. O Fator R usa a folha dos 12 meses anteriores: no 1º ano o custo vem antes da economia. INSS: teto de R$ 8.475,55 (Portaria Interministerial MPS/MF 13/2026); IRPF: tabela mensal de 2026 com a redução da Lei 15.270/2025; LC 123/2006, art. 18, §§ 5º-J e 5º-M.</div></details>`;
 }
 function dadosComparativo(c){
   const p=S.sim,f=c.fiscal||{},ms=f.meses||[],it=[];
@@ -699,7 +728,7 @@ function dadosComparativo(c){
     add("par","Imposto pago",`${esc(f.impostoNome||"imposto")} de ${brl(ii)} nos ${ms.length} documentos lidos, ${pct(ii/rr)} da receita deles (faltam meses para fechar 12).`);
   }else if(c.regime==="SN"&&ms.length)add("par","Imposto pago","sem DAS no período lido.");
   // 3. folha
-  if(fol>0)add("ok","Folha e pró-labore 12 meses",brl(fol));
+  if(fol>0)add(f.folha12>0&&/confirmar/i.test(f.folhaNota||"")?"par":"ok","Folha e pró-labore 12 meses",brl(fol)+(f.folha12>0?`${Math.abs(fol-f.folha12)>1?` <span class="muted">(nas pastas: ${brl(f.folha12)})</span>`:""}. ${esc(f.folhaNota||"")}`:""));
   else if(f.semFolha)add("ok","Folha e pró-labore 12 meses",esc(f.folhaNota||"sem folha"));
   else add("fal","Folha e pró-labore 12 meses",esc(f.folhaNota||"Não informado.")+" Define o Fator R e a contribuição patronal no Presumido e no Real. Fonte: resumo da folha, eSocial ou recibos de pró-labore.");
   // 4. atividade e anexo
@@ -710,13 +739,15 @@ function dadosComparativo(c){
     else add(c.ativ?"par":"fal","Atividade e anexo",c.ativ?"atividade cadastrada, sem confirmação pelos recibos.":"não confirmados. Confira o CNAE e o anexo no extrato do PGDAS-D.");
   }
   // 5. ISS
-  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100));
-  else add("fal","ISS do município (%)","precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
+  const mun=f.municipio?` (${esc(f.municipio)})`:"";
+  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100)+mun);
+  else add("fal","ISS do município (%)"+mun,f.issNota?esc(f.issNota):"precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
   // 6. encargos e Lucro Real
   if(fol>0)add("par","RAT × FAP e terceiros",`usando ${esc(p.rat)}% e ${esc(p.terceiros)}% (padrão): confira no eSocial ou na DCTFWeb.`);
-  add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): use a DRE e o balancete para o número real.`);
+  if(p.despesas!==""&&p.despesas!=null&&!isNaN(+p.despesas))add("ok","Despesas 12 meses (Lucro Real)",`${brl(+p.despesas)}: o Lucro Real calcula o lucro com a receita, a folha, os tributos e as despesas.${f.despesasNota?" "+esc(f.despesasNota):""}`);
+  else add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): informe as despesas dos 12 meses (DRE ou balancete) para calcular o lucro.`);
   const nFal=it.filter(x=>x.startsWith('<li class="fal"')).length+(f.faltam||[]).length;
-  const dif=f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1;
+  const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1)||(f.despesas12!=null&&String(p.despesas)!==String(Math.round(f.despesas12)));
   const docs=ms.length?`<details style="margin-top:6px"><summary class="small"><b>Documentos lidos (${ms.length})</b> · ${esc(f.fonte||"")} · atualizado em ${fData(f.atualizadoEm)}</summary>
     <div class="tw"><table><tr><th>Competência</th><th class="num">Receita</th><th class="num">${esc(f.impostoNome||"Imposto")}</th><th class="num">%</th><th></th></tr>${ms.map(m=>`<tr><td>${ymTxt(m.comp)}</td><td class="num">${brl(m.receita)}</td><td class="num">${m.imposto!=null?brl(m.imposto):"—"}</td><td class="num">${m.imposto!=null&&m.receita?pct(m.imposto/m.receita):"—"}</td><td>${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener">abrir</a>`:""}</td></tr>`).join("")}</table></div></details>`:"";
   return `<div class="card" style="background:var(--bg)"><div class="bar" style="margin:0"><b>Dados para o comparativo</b>${nFal?`<span class="chip c-atrasada">${nFal} faltando</span>`:`<span class="chip c-entregue">completo</span>`}<span class="grow"></span>${dif?`<button class="btn sm" data-act="simUsarPastas">Usar os dados das pastas</button>`:""}</div>
