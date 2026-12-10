@@ -55,6 +55,14 @@ resumo antes de gravar e:
 - grava cada registro como `importado`, com as iniciais de quem fez (`feitoPor`) conforme a planilha —
   defina as iniciais de cada sócia em Equipe para o nome aparecer;
 - registra a importação no histórico em nome de quem importou.
+- atualiza o bloco `fiscal` de clientes já cadastrados (receita lida nos recibos do PGDAS-D ou nas
+  apurações, imposto pago, anexo conferido com as tabelas da LC 123/2006, o que falta nas pastas);
+  um arquivo só com `cnpj` + `fiscal` não cria clientes novos.
+
+Em **Tributação**, ao escolher o cliente, o cartão “Dados para o comparativo” mostra esses dados com o
+link de cada documento, compara o imposto pago com o calculado e marca o que falta (receita, folha,
+pró-labore, ISS do município, margem do Lucro Real). Sem simulação salva, o comparativo já abre com a
+receita e a folha das pastas.
 
 **Arquivos de importação têm dados de clientes: não coloque no repositório** (ele é público).
 
@@ -66,3 +74,13 @@ preenche só razão social, UF, município e CNAEs que estiverem vazios.
 1. **Leitura automática do e-mail da empresa.** Se o e-mail for Microsoft 365/Outlook: registrar um app no Azure (Microsoft Entra) e ler a caixa pelo Microsoft Graph, criando as demandas automaticamente. Se for Gmail/Google Workspace: o mesmo pela API do Gmail. Hoje o painel tem o botão para o webmail e o registro manual das demandas.
 2. **Upload direto para o OneDrive** pelo Microsoft Graph, para não precisar copiar e colar o link.
 3. **Resumo diário por e-mail** para as sócias, igual ao da Rotina BIN (GitHub Actions), com o que vence na semana e o que está atrasado.
+
+## Sugestões semanais de informativos
+
+Toda segunda, uma tarefa agendada pesquisa normas e notícias da semana (Diário Oficial, Planalto,
+Receita, CGSN/CGIBS, eSocial, MTE, entidades contábeis e jurídicas) e grava as sugestões em
+`aquarela/sugestoes.json` no ramo **`informativos-sugestoes`** (só normas públicas, nunca dados de
+cliente). O painel lê esse arquivo em **Informativos → Sugestões da semana**: “Criar rascunho” abre o
+formulário já preenchido (quem cria vira autora e outra sócia confere) e “Descartar” registra quem
+avaliou. Formato: `aquarela-sugestoes-v1` com `sugestoes[]` (`id`, `semana`, `prioridade`, `area`,
+`titulo`, `vigencia`, `regimes`, `resumo`, `porque`, `afeta`, `texto`, `fonte1`, `fonte2`, `conferir`).
