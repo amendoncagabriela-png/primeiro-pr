@@ -676,6 +676,7 @@ function usarPastas(c){
   if(f.receita12>0)S.sim.receita=Math.round(f.receita12);
   if(f.folha12>0)S.sim.folha=Math.round(f.folha12);else if(f.semFolha)S.sim.folha=0;
   if(f.despesas12!=null)S.sim.despesas=Math.round(f.despesas12);
+  if(f.issAliq>0)S.sim.local=f.issAliq;
   if(f.anexo&&!c.ativ)S.sim.ativ=ANEXO_ATIV[f.anexo]||S.sim.ativ;
 }
 function anexoDoSim(p,rec,fol){const a=ATIV[p.ativ]||ATIV.servIII;return a.fatorR?(rec>0&&fol/rec>=.28?"III":"V"):a.anexo}
@@ -740,14 +741,14 @@ function dadosComparativo(c){
   }
   // 5. ISS
   const mun=f.municipio?` (${esc(f.municipio)})`:"";
-  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100)+mun);
+  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100)+mun+(f.issAliq>0&&+p.local===+f.issAliq&&f.issNota?`: ${esc(f.issNota)}`:""));
   else add("fal","ISS do município (%)"+mun,f.issNota?esc(f.issNota):"precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
   // 6. encargos e Lucro Real
   if(fol>0)add("par","RAT × FAP e terceiros",`usando ${esc(p.rat)}% e ${esc(p.terceiros)}% (padrão): confira no eSocial ou na DCTFWeb.`);
   if(p.despesas!==""&&p.despesas!=null&&!isNaN(+p.despesas))add("ok","Despesas 12 meses (Lucro Real)",`${brl(+p.despesas)}: o Lucro Real calcula o lucro com a receita, a folha, os tributos e as despesas.${f.despesasNota?" "+esc(f.despesasNota):""}`);
   else add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): informe as despesas dos 12 meses (DRE ou balancete) para calcular o lucro.`);
   const nFal=it.filter(x=>x.startsWith('<li class="fal"')).length+(f.faltam||[]).length;
-  const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1)||(f.despesas12!=null&&String(p.despesas)!==String(Math.round(f.despesas12)));
+  const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1)||(f.despesas12!=null&&String(p.despesas)!==String(Math.round(f.despesas12)))||(f.issAliq>0&&+p.local!==+f.issAliq);
   const docs=ms.length?`<details style="margin-top:6px"><summary class="small"><b>Documentos lidos (${ms.length})</b> · ${esc(f.fonte||"")} · atualizado em ${fData(f.atualizadoEm)}</summary>
     <div class="tw"><table><tr><th>Competência</th><th class="num">Receita</th><th class="num">${esc(f.impostoNome||"Imposto")}</th><th class="num">%</th><th></th></tr>${ms.map(m=>`<tr><td>${ymTxt(m.comp)}</td><td class="num">${brl(m.receita)}</td><td class="num">${m.imposto!=null?brl(m.imposto):"—"}</td><td class="num">${m.imposto!=null&&m.receita?pct(m.imposto/m.receita):"—"}</td><td>${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener">abrir</a>`:""}</td></tr>`).join("")}</table></div></details>`:"";
   return `<div class="card" style="background:var(--bg)"><div class="bar" style="margin:0"><b>Dados para o comparativo</b>${nFal?`<span class="chip c-atrasada">${nFal} faltando</span>`:`<span class="chip c-entregue">completo</span>`}<span class="grow"></span>${dif?`<button class="btn sm" data-act="simUsarPastas">Usar os dados das pastas</button>`:""}</div>
