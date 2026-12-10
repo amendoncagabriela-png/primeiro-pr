@@ -101,6 +101,10 @@ tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:10px 16px;border-radius:8px;z-index:99;max-width:90vw;font-size:.9rem}
 .empty{padding:20px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:10px}
 .pre{white-space:pre-wrap}
+.blocos .lead{font-size:1.05em;font-weight:600;margin:0 0 8px}.blocos p{margin:0 0 8px}
+.blocos .q{background:var(--cor2);border-left:5px solid var(--cor);border-radius:8px;padding:8px 12px;margin:8px 0}.blocos .q h4{margin:0 0 4px;color:var(--cor);font-size:.95em;text-transform:uppercase;letter-spacing:.4px}.blocos .q ul{margin:0;padding-left:20px}
+.blocos .dest{background:#fdecef;border:2px solid #b93f4f;border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:600;color:#7a1f2f}
+.slides{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px}.slides img{height:360px;border:1px solid var(--line);border-radius:8px;flex:none}
 img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
 .legal li{margin-bottom:5px}
 .sug{border-top:1px solid var(--line);padding:8px 0}.sug .small{margin-top:2px}
@@ -798,17 +802,32 @@ async function carregarSugestoes(forcar){
   S.sugCarregando=false;agendar();
 }
 const PRIO={alta:"c-atrasada",media:"c-proxima",baixa:"c-pendente"};
+// clientes do painel ligados à sugestão (o arquivo público não tem dados de clientes: a ligação é feita aqui)
+function temFolhaCli(c){return !!(c.temFolha||c.fiscal?.folha12>0||c.fiscal?.semFolha===false&&!/sem folha/i.test(c.fiscal?.folhaNota||""))}
+function clientesAlvo(x){
+  const a=x.alvo||{},reg=(a.regimes||x.regimes||[]).filter(r=>REGIMES[r]);
+  if(!reg.length&&!a.folha&&!a.receitaMin&&!(a.palavras||[]).length)return null;
+  return clientesAtivos().filter(c=>{
+    if(reg.length&&!reg.includes(c.regime))return false;
+    if(a.folha&&!temFolhaCli(c))return false;
+    if(a.receitaMin&&!(+c.fiscal?.receita12>=a.receitaMin))return false;
+    if((a.palavras||[]).length){const t=[c.atividades,c.ativ,c.obs,c.fiscal?.anexoNota,...(c.fiscal?.notas||[])].join(" ").toLowerCase();if(!a.palavras.some(w=>t.includes(String(w).toLowerCase())))return false}
+    return true;
+  });
+}
+const QUANDO={"2026":["Já vale em 2026","c-entregue"],"2027":["Muda em 2027","c-proxima"]};
 function sugStatus(id){return S.d.parametros.sugestoes?.itens?.[id]}
 function vSugestoes(){
   if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
   const l=[...(S.sug.sugestoes||[])].sort((a,b)=>(b.semana||"").localeCompare(a.semana||"")||({alta:0,media:1,baixa:2}[a.prioridade]??3)-({alta:0,media:1,baixa:2}[b.prioridade]??3));
   const novas=l.filter(x=>!sugStatus(x.id)),vistas=l.filter(x=>sugStatus(x.id));
-  const item=x=>{const st=sugStatus(x.id);return `<div class="sug">
-    <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span><b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
-     ${st?`<span class="small muted">${st.st==="rascunho"?"virou rascunho":"descartada"} por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:`<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
+  const item=x=>{const st=sugStatus(x.id),cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
+    <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span>${qd?`<span class="chip ${qd[1]}">${qd[0]}</span>`:""}<b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
+     ${st?`<span class="small muted">${st.st==="rascunho"?"virou rascunho":"descartada"} por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho de novo</button>`:`<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
     <div class="small">${esc(x.resumo||"")}</div>
     ${x.porque?`<div class="small"><b>Por que importa:</b> ${esc(x.porque)}</div>`:""}
     ${x.afeta?`<div class="small"><b>Afeta:</b> ${esc(x.afeta)}</div>`:""}
+    ${cl?`<details class="small"><summary><b>Clientes do painel ligados a este tema: ${cl.length}</b></summary>${cl.length?cl.map(c=>esc(nomeCli(c))).join(" · "):`<span class="muted">nenhum com os dados atuais</span>`}</details>`:""}
     <div class="small"><b>Fontes:</b> 1) ${x.fonte1?fonteHtml(x.fonte1):"—"} · 2) ${x.fonte2?fonteHtml(x.fonte2):`<span style="color:var(--bad)">só uma fonte</span>`}</div>
     ${x.conferir?`<div class="small" style="color:var(--warn)">⚠ Antes de publicar: ${esc(x.conferir)}</div>`:""}</div>`};
   return `<div class="card"><div class="bar" style="margin:0"><b>Sugestões da semana</b>${novas.length?`<span class="badge">${novas.length}</span>`:""}<span class="small muted">${S.sug.periodo?"pesquisa de "+esc(S.sug.periodo):""}${S.sug.geradoEm?" · gerada em "+fDH(S.sug.geradoEm):""}</span><span class="grow"></span><button class="btn sm" data-act="sugRecarregar">Atualizar</button></div>
@@ -834,7 +853,8 @@ function formInf(i){
    <label>Para quem<select name="pubTipo"><option value="todos">Todos os clientes</option><option value="regime" ${pub.tipo==="regime"?"selected":""}>Clientes de um regime</option><option value="clientes" ${pub.tipo==="clientes"?"selected":""}>Clientes escolhidos</option></select></label>
    <div class="full"><div class="small muted">Regimes (se “Clientes de um regime”)</div><div class="checks">${Object.entries(REGIMES).map(([k,v])=>`<label><input type="checkbox" name="pubRegimes[]" value="${k}" ${(pub.regimes||[]).includes(k)?"checked":""}> ${v}</label>`).join("")}</div></div>
    <label class="full">Clientes (se “Clientes escolhidos” — Ctrl/Cmd para vários)<select multiple name="pubClientes" size="5">${clientesAtivos().map(c=>`<option value="${c.id}" ${(pub.clientes||[]).includes(c.id)?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select></label>
-   <label class="full">Texto para o cliente (curto e direto; vai na imagem e no PDF)<textarea name="texto">${esc(i.texto)}</textarea></label>
+   <label class="full">Texto para o cliente (curto e direto; vai na imagem, no PDF e no Instagram)<textarea name="texto" rows="14">${esc(i.texto)}</textarea></label>
+   <div class="full small muted">Para separar em quadros: <b>## Título do quadro</b> · <b>- tópico</b> (um por linha) · <b>! destaque</b> (prazo ou atenção) · a primeira frase sem marcação vira a chamada. Linha em branco separa os blocos.</div>
    <label class="full">Fonte 1 — norma oficial (título e link)<input name="fonte1" value="${esc(i.fonte1)}" placeholder="Lei nº ... — https://www.planalto.gov.br/..."></label>
    <label class="full">Fonte 2 — outra base confiável (título e link)<input name="fonte2" value="${esc(i.fonte2)}" placeholder="Receita Federal / CFC / CRC / Sefaz — https://..."></label>
   </div>`;
@@ -846,7 +866,7 @@ function abrirInf(id){
   const dest=destinatarios(i);
   abrirDlg(i.titulo,`
    <div class="bar">${stInf(i)}<span class="small muted">${esc(i.area)} · criado por ${esc(nomeDe(i.criadoPor))} em ${fDH(i.criadoEm)} · texto de ${esc(nomeDe(i.autorConteudo))}${i.conferidoPor?` · conferido por ${esc(nomeDe(i.conferidoPor))} em ${fDH(i.conferidoEm)}`:""}</span></div>
-   <div class="card pre">${esc(i.texto)}</div>
+   <div class="card">${blocosHtml(i.texto)}</div>
    <div class="small"><b>Fontes</b><br>1) ${i.fonte1?fonteHtml(i.fonte1):`<span style="color:var(--bad)">faltando</span>`}<br>2) ${i.fonte2?fonteHtml(i.fonte2):`<span style="color:var(--bad)">faltando</span>`}</div>
    <div class="small" style="margin-top:8px"><b>Leitura pela equipe:</b> ${lidos({...i,lidoPor:{...i.lidoPor,[S.me.email]:i.lidoPor?.[S.me.email]||agora()}})}</div>
    ${!i.conferidoPor&&i.autorConteudo===S.me.email?`<div class="alert warn">Você escreveu este texto: a conferência precisa ser feita por outra sócia.</div>`:""}
@@ -854,7 +874,7 @@ function abrirInf(id){
    <h3>Enviar aos clientes (${Object.keys(i.envios||{}).length}/${dest.length} enviados)</h3>
    ${i.conferidoPor?`<div class="tw"><table>${dest.map(c=>`<tr><td>${esc(nomeCli(c))}</td><td class="small">${i.envios?.[c.id]?`enviado por ${esc(primeiro(i.envios[c.id].por))} em ${fDH(i.envios[c.id].em)}`:""}</td><td>${c.whatsapp?`<button class="btn sm" data-act="infWa" data-id="${id}" data-cli="${c.id}">WhatsApp</button>`:`<span class="small muted">sem WhatsApp</span>`} <button class="btn sm" data-act="infImg" data-id="${id}" data-cli="${c.id}">Imagem</button> ${i.envios?.[c.id]?"":`<button class="btn sm" data-act="infMarca" data-id="${id}" data-cli="${c.id}">Marcar enviado</button>`}</td></tr>`).join("")||`<tr><td class="muted">Nenhum cliente no público escolhido.</td></tr>`}</table></div>
    <p class="small muted">No WhatsApp: o botão abre a conversa com o texto pronto. Anexe a imagem (no celular, “Imagem” abre o compartilhamento direto).</p>`:`<div class="muted small">Disponível depois da conferência.</div>`}
-  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}">Excluir</button>`}`});
+  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="feed">Instagram: feed</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="stories">Instagram: stories</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}">Excluir</button>`}`});
 }
 
 /* ---------- E-mail ---------- */
@@ -972,12 +992,76 @@ function quebrar(x,t,maxW){
   }
   return out;
 }
+/* ---------- Texto em quadros: "## título", "- tópico", "! destaque"; linha em branco separa blocos ---------- */
+function blocos(texto){
+  const out=[];let q=null,branco=false;
+  for(const bruta of String(texto||"").split("\n")){
+    const l=bruta.trim();
+    if(!l){branco=true;continue}
+    let m;
+    if((m=l.match(/^#{1,3}\s*(.+)$/))){q={k:"q",titulo:m[1].trim(),itens:[]};out.push(q)}
+    else if((m=l.match(/^[-•*]\s+(.+)$/))){if(!q||q.fechado){q={k:"q",titulo:"",itens:[]};out.push(q)}q.itens.push(m[1].trim())}
+    else if((m=l.match(/^!\s*(.+)$/))){out.push({k:"d",t:m[1].trim()});q=null}
+    else if(q&&!branco&&q.itens.length){q.itens[q.itens.length-1]+=" "+l}
+    else if(q&&!branco&&!q.itens.length&&q.titulo){q.itens.push(l)}
+    else{const ult=out[out.length-1];if(ult&&ult.k==="p"&&!branco)ult.t+=" "+l;else out.push({k:"p",t:l});q=null}
+    branco=false;
+  }
+  const i=out.findIndex(b=>b.k==="p");if(i===0)out[0].lead=true;
+  return out;
+}
+function blocosHtml(texto){
+  return `<div class="blocos">${blocos(texto).map(b=>b.k==="p"?`<p class="${b.lead?"lead":""}">${esc(b.t)}</p>`:b.k==="d"?`<div class="dest">⚠ ${esc(b.t)}</div>`:`<div class="q">${b.titulo?`<h4>${esc(b.titulo)}</h4>`:""}<ul>${b.itens.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+}
+function textoWhats(texto){
+  return blocos(texto).map(b=>b.k==="p"?b.t:b.k==="d"?`⚠️ *${b.t}*`:`${b.titulo?`*${b.titulo}*\n`:""}${b.itens.map(x=>"• "+x).join("\n")}`).join("\n\n");
+}
+const FONTE_ARTE="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+// desenha (ou só mede, com x=null no modo medir) os blocos a partir de y; devolve o y final
+function pintarBlocos(x,bl,X,y,w,base,medir){
+  const F=FONTE_ARTE,cor=cfg().cor||"#5a3c6b",gap=base*.7;
+  const linhas=(t,fonte,larg)=>{x.font=fonte;return quebrar(x,t,larg)};
+  for(const b of bl){
+    if(b.k==="p"){
+      const tam=b.lead?base*1.12:base,f=`${b.lead?600:400} ${tam}px ${F}`,ls=linhas(b.t,f,w);
+      if(!medir){x.fillStyle=b.lead?"#2b2340":"#333";x.font=f;ls.forEach((l,i)=>x.fillText(l,X,y+tam*(1.05+i*1.38)))}
+      y+=tam*(.35+ls.length*1.38)+gap;
+    }else if(b.k==="d"){
+      const tam=base*.98,f=`700 ${tam}px ${F}`,pad=base*.75,ic=base*1.5,ls=linhas(b.t,f,w-pad*2-ic-12),h=ls.length*tam*1.36+pad*2;
+      if(!medir){x.fillStyle="#fdecef";x.strokeStyle="#b93f4f";x.lineWidth=4;x.beginPath();x.roundRect(X,y,w,h,18);x.fill();x.stroke();
+        x.fillStyle="#b93f4f";x.beginPath();x.arc(X+pad+ic/2,y+pad+ic/2,ic/2,0,7);x.fill();x.fillStyle="#fff";x.font=`900 ${ic*.75}px ${F}`;x.textAlign="center";x.fillText("!",X+pad+ic/2,y+pad+ic*.76);x.textAlign="left";
+        x.fillStyle="#7a1f2f";x.font=f;ls.forEach((l,i)=>x.fillText(l,X+pad+ic+12,y+pad+tam*(1.02+i*1.36)))}
+      y+=h+gap;
+    }else{
+      const tt=base*.8,ti=base*.94,pad=base*.7,ind=base*1.1;
+      const fT=`800 ${tt}px ${F}`,fI=`400 ${ti}px ${F}`;
+      const tl=b.titulo?linhas(b.titulo.toUpperCase(),fT,w-pad*2-10):[];
+      const its=b.itens.map(t=>linhas(t,fI,w-pad*2-10-ind));
+      const h=pad*2+tl.length*tt*1.3+(tl.length?base*.35:0)+its.reduce((a,l)=>a+l.length*ti*1.34+base*.22,0)-base*.22;
+      if(!medir){
+        x.fillStyle=cor+"14";x.beginPath();x.roundRect(X,y,w,h,18);x.fill();x.fillStyle=cor;x.beginPath();x.roundRect(X,y,10,h,[18,0,0,18]);x.fill();
+        let yy=y+pad;x.font=fT;x.fillStyle=cor;tl.forEach(l=>{yy+=tt*1.3;x.fillText(l,X+pad+10,yy-tt*.28)});if(tl.length)yy+=base*.35;
+        x.font=fI;its.forEach(ls=>{x.fillStyle=cor;x.beginPath();x.arc(X+pad+10+ind*.35,yy+ti*.62,ti*.17,0,7);x.fill();x.fillStyle="#2b2b2b";ls.forEach((l,i)=>x.fillText(l,X+pad+10+ind,yy+ti*(.98+i*1.34)));yy+=ls.length*ti*1.34+base*.22});
+      }
+      y+=h+gap;
+    }
+  }
+  return y;
+}
+// maior fonte (entre max e min) em que os blocos cabem na altura disponível
+function caber(x,bl,w,alt,max,min){for(let b=max;b>=min;b-=1){if(pintarBlocos(x,bl,0,0,w,b,true)<=alt)return b}return min}
 const IMG={};
 for(const k of ["logo-colorido","onda"]){const i=new Image();i.src="img/"+k+".png";IMG[k]=i}
 const pronta=i=>i&&i.complete&&i.naturalWidth>0;
 function arte({titulo,area,texto,para,rodape,rascunho}){
-  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
-  const x=c.getContext("2d"),cor=cfg().cor||"#5a3c6b",F="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const W=1080,F=FONTE_ARTE,bl=blocos(texto);
+  // a altura cresce (até 1920, o formato vertical) quando o texto não cabe com fonte legível
+  let H=1350;
+  {const m=document.createElement("canvas").getContext("2d");m.font=`800 54px ${F}`;
+   const y0=300+(area?50:0)+(para?50:0)+Math.min(4,quebrar(m,titulo,952).length)*64+34;
+   const prec=pintarBlocos(m,bl,0,0,952,28,true);if(y0+prec+330>H)H=Math.min(1920,Math.ceil(y0+prec+330))}
+  const c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d"),cor=cfg().cor||"#5a3c6b";
   x.fillStyle="#fff";x.fillRect(0,0,W,H);
   // faixa fina com o degradê da marca
   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#3c427b");g.addColorStop(.55,"#643962");g.addColorStop(1,"#b93f4f");
@@ -992,12 +1076,9 @@ function arte({titulo,area,texto,para,rodape,rascunho}){
   if(para){x.fillStyle="#6b6b6b";x.font=`400 30px ${F}`;x.fillText("Para: "+para,64,y+12);y+=50}
   x.fillStyle="#2b2340";x.font=`800 54px ${F}`;
   for(const l of quebrar(x,titulo,952).slice(0,4)){y+=64;x.fillText(l,64,y)}
-  y+=30;
-  const fimTexto=H-330;
-  let tam=36,linhas;
-  for(;tam>=22;tam-=2){x.font=`400 ${tam}px ${F}`;linhas=quebrar(x,texto,952);if(y+linhas.length*tam*1.42<=fimTexto)break}
-  x.fillStyle="#333";
-  for(const l of linhas){y+=tam*1.42;if(y>fimTexto){x.fillText("…",64,y);break}x.fillText(l,64,y)}
+  y+=34;
+  const fimTexto=H-330,base=caber(x,bl,952,fimTexto-y,36,20);
+  x.save();x.beginPath();x.rect(0,y,W,fimTexto-y+20);x.clip();pintarBlocos(x,bl,64,y,952,base,false);x.restore();
   // rodapé: onda da identidade visual + faixa sólida
   if(pronta(IMG.onda))x.drawImage(IMG.onda,0,H-120-200,W,200);
   const g2=x.createLinearGradient(0,0,W,0);g2.addColorStop(0,"#9f425c");g2.addColorStop(1,"#613a62");
@@ -1007,6 +1088,71 @@ function arte({titulo,area,texto,para,rodape,rascunho}){
   x.font=`600 24px ${F}`;x.fillText(`${fData(new Date())}${cfg().zap?" · WhatsApp "+cfg().zap:""}`,64,H-22);
   if(rascunho){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(185,63,79,.22)";x.font=`900 110px ${F}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${F}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}
   return c;
+}
+/* ---------- Instagram: carrossel do feed (1080×1350) e stories (1080×1920) ---------- */
+const FORMATOS={feed:{W:1080,H:1350,topo:70,base:150,nome:"Carrossel do feed"},stories:{W:1080,H:1920,topo:250,base:330,nome:"Stories"}};
+function fundoSlide(x,fm,n,tot,rascunho){
+  const {W,H}=fm,F=FONTE_ARTE,cor=cfg().cor||"#5a3c6b";
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#3c427b");g.addColorStop(.55,"#643962");g.addColorStop(1,"#b93f4f");
+  x.fillStyle=g;x.fillRect(0,0,W,14);x.fillRect(0,H-14,W,14);
+  if(pronta(IMG["logo-colorido"]))x.drawImage(IMG["logo-colorido"],56,fm.topo-40,120,120);
+  x.font=`600 24px ${F}`;x.fillStyle=cor;x.textAlign="right";x.fillText(tot>1?`${n}/${tot}`:"",W-60,fm.topo+28);x.textAlign="left";
+  return ()=>{if(rascunho){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(185,63,79,.22)";x.font=`900 110px ${F}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${F}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}};
+}
+function slidesInstagram(i,fmt){
+  const fm=FORMATOS[fmt],{W,H}=fm,F=FONTE_ARTE,cor=cfg().cor||"#5a3c6b",rasc=!i.conferidoPor,M=72,larg=W-M*2;
+  const bl=blocos(i.texto),lead=bl[0]?.lead?bl[0]:null,corpo=lead?bl.slice(1):bl;
+  const novo=()=>{const c=document.createElement("canvas");c.width=W;c.height=H;return c};
+  const medir=novo().getContext("2d");
+  // reparte os blocos em páginas com fonte de leitura confortável
+  const base=fmt==="stories"?40:36,topoC=fm.topo+150,alt=H-fm.base-topoC;
+  const pags=[];let at=[];
+  for(const b of corpo){const tent=[...at,b];if(at.length&&pintarBlocos(medir,tent,0,0,larg,base,true)>alt){pags.push(at);at=[b]}else at=tent}
+  if(at.length)pags.push(at);
+  const tot=1+pags.length+1,out=[];
+  // capa
+  {const c=novo(),x=c.getContext("2d"),fim=fundoSlide(x,fm,1,tot,rasc);let y=fm.topo+(fmt==="stories"?330:250);
+   if(i.area){x.font=`700 30px ${F}`;const w=x.measureText(i.area.toUpperCase()).width+40;x.fillStyle=cor+"1f";x.beginPath();x.roundRect(M,y-38,w,54,27);x.fill();x.fillStyle=cor;x.fillText(i.area.toUpperCase(),M+20,y);y+=40}
+   x.font=`800 ${fmt==="stories"?76:70}px ${F}`;const tl=quebrar(x,i.titulo,larg).slice(0,5);x.fillStyle="#2b2340";tl.forEach(l=>{y+=(fmt==="stories"?90:82);x.fillText(l,M,y)});y+=40;
+   x.fillStyle=cor;x.fillRect(M,y,120,8);y+=40;
+   if(lead){const b=caber(x,[lead],larg,H-fm.base-y-90,40,26);pintarBlocos(x,[{...lead,lead:false}],M,y,larg,b,false)}
+   x.font=`700 30px ${F}`;x.fillStyle=cor;x.textAlign="right";x.fillText(fmt==="stories"?"toque para continuar ›":"arraste para o lado ›",W-M,H-fm.base+40);x.textAlign="left";
+   fim();out.push(c)}
+  // páginas de conteúdo
+  pags.forEach((pg,k)=>{const c=novo(),x=c.getContext("2d"),fim=fundoSlide(x,fm,k+2,tot,rasc);
+   x.font=`700 26px ${F}`;x.fillStyle="#808080";x.fillText(quebrar(x,i.titulo,larg-90)[0]+(quebrar(x,i.titulo,larg-90).length>1?"…":""),M+150,fm.topo+28);
+   const b=Math.min(base+4,caber(x,pg,larg,alt,base+6,22)),hh=pintarBlocos(x,pg,0,0,larg,b,true)-b*.7;
+   pintarBlocos(x,pg,M,topoC+Math.max(0,(alt-hh)*.35),larg,b,false);fim();out.push(c)});
+  // fechamento
+  {const c=novo(),x=c.getContext("2d"),fim=fundoSlide(x,fm,tot,tot,rasc);let y=H*(fmt==="stories"?.36:.3);
+   x.fillStyle="#2b2340";x.font=`800 64px ${F}`;quebrar(x,"Ficou com dúvida?",larg).forEach(l=>{x.fillText(l,M,y);y+=78});
+   x.font=`400 40px ${F}`;x.fillStyle="#333";quebrar(x,`Fale com a ${cfg().nome||"Aquarela"}: a gente explica o que muda para a sua empresa.`,larg).forEach(l=>{y+=54;x.fillText(l,M,y)});y+=60;
+   if(cfg().zap){x.fillStyle=cor;x.beginPath();x.roundRect(M,y,larg,96,48);x.fill();x.fillStyle="#fff";x.font=`700 40px ${F}`;x.textAlign="center";x.fillText("WhatsApp "+cfg().zap,W/2,y+62);x.textAlign="left";y+=150}
+   const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim());
+   if(fontes.length){x.font=`600 24px ${F}`;x.fillStyle="#808080";x.fillText("FONTES",M,y);x.font=`400 24px ${F}`;fontes.forEach(f=>quebrar(x,f,larg).slice(0,2).forEach(l=>{y+=32;x.fillText(l,M,y)}))}
+   if(pronta(IMG.onda))x.drawImage(IMG.onda,0,H-14-160,W,160);
+   fim();out.push(c)}
+  return out;
+}
+function legendaInstagram(i){
+  const tags={"Tributário":"#impostos #reformatributaria","Contábil":"#contabilidade","Financeiro":"#financas","Trabalhista":"#trabalhista #folhadepagamento","Pessoa física":"#impostoderenda","Societário":"#empresas"};
+  const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim());
+  return `${i.titulo}\n\n${textoWhats(i.texto).replace(/\*/g,"")}\n\n💬 Ficou com dúvida? Fale com a ${cfg().nome||"Aquarela"}${cfg().zap?" pelo WhatsApp "+cfg().zap:""}.\n\nFontes: ${fontes.join(" · ")}\n\n#contabilidade #${(cfg().nome||"aquarela").toLowerCase().replace(/\W+/g,"")} ${tags[i.area]||""}`.trim();
+}
+function mostrarInstagram(i,fmt){
+  const cs=slidesInstagram(i,fmt),fm=FORMATOS[fmt];
+  DLG.slides={cs,nome:i.titulo+"-"+fmt};
+  abrirDlg(`${fm.nome} (${cs.length} ${cs.length>1?"imagens":"imagem"}, ${fm.W}×${fm.H})`,`${i.conferidoPor?"":`<div class="alert warn small">Informativo ainda não conferido: as imagens saem com a marca RASCUNHO.</div>`}
+   <div class="slides">${cs.map((c,k)=>`<img src="${c.toDataURL("image/png")}" alt="Imagem ${k+1}">`).join("")}</div>
+   <label class="small"><b>Legenda</b><textarea id="igLegenda" rows="8" style="width:100%">${esc(legendaInstagram(i))}</textarea></label>`,
+   {wide:true,botoes:`<button class="btn" data-act="igCopiar">Copiar legenda</button><button class="btn" data-act="infIg" data-id="${esc(i.id)}" data-fmt="${fmt==="feed"?"stories":"feed"}">Ver ${fmt==="feed"?"Stories":"carrossel do feed"}</button><button class="btn pri" data-act="igBaixar">Baixar / compartilhar todas</button>`});
+}
+async function baixarSlides(){
+  const {cs,nome}=DLG.slides,base=nome.replace(/[^\w\-]+/g,"-").slice(0,50);
+  const files=await Promise.all(cs.map(async(c,k)=>new File([await new Promise(r=>c.toBlob(r,"image/png"))],`${base}-${k+1}.png`,{type:"image/png"})));
+  if(navigator.canShare?.({files})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files});return}catch(e){if(e.name==="AbortError")return}}
+  for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);await new Promise(r=>setTimeout(r,350))}
 }
 async function mostrarArte(c,nome){
   const url=c.toDataURL("image/png");
@@ -1027,7 +1173,9 @@ function imprimir(titulo,corpo,rascunho){
   .hd{display:flex;align-items:center;gap:16px;padding:16px 28px 12px;border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#3c427b,#643962 55%,#b93f4f) 1;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd img{height:78px}.hd .t{margin-left:auto;text-align:right;color:#808080;font-size:10pt}.hd .t b{display:block;color:${cor};font-size:11pt;letter-spacing:1px}
   .ct{padding:18px 28px}h1{font-size:16pt;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0}th,td{border:1px solid #ccd;padding:4px 6px;text-align:left}th{background:#eef5f5}
   .num{text-align:right}.muted{color:#5d6f72;font-size:9.5pt}.pre{white-space:pre-wrap}.wm{position:fixed;top:40%;left:10%;font-size:60pt;color:rgba(190,0,0,.15);transform:rotate(-25deg);font-weight:900}
-  footer{margin-top:24px;border-top:1px solid #ccd;padding-top:6px;font-size:9pt;color:#5d6f72}@page{margin:12mm}</style></head><body>
+  footer{margin-top:24px;border-top:1px solid #ccd;padding-top:6px;font-size:9pt;color:#5d6f72}@page{margin:12mm}
+  .blocos .lead{font-size:13pt;font-weight:600}.blocos .q{background:${cor}14;border-left:5px solid ${cor};border-radius:6px;padding:6px 12px;margin:8px 0;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.blocos .q h4{margin:0 0 4px;color:${cor};text-transform:uppercase;font-size:10.5pt;letter-spacing:.4px}.blocos .q ul{margin:0;padding-left:18px}
+  .blocos .dest{border:2px solid #b93f4f;background:#fdecef;color:#7a1f2f;border-radius:6px;padding:6px 12px;margin:8px 0;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
   <div class="hd"><img src="${new URL("img/logo-colorido.png",location.href).href}" alt="${esc(cfg().nome||"Aquarela")}"><div class="t"><b>${esc((cfg().nome||"Aquarela").toUpperCase())}</b>${esc(cfg().subtitulo||"assessoria contábil")}</div></div>
   ${rascunho?`<div class="wm">RASCUNHO — NÃO CONFERIDO</div>`:""}
   <div class="ct">${corpo}<footer>Gerado em ${fDH(agora())} por ${esc(nomeDe(S.me.email))}${cfg().zap?" · WhatsApp "+esc(cfg().zap):""}</footer></div>
@@ -1102,8 +1250,9 @@ const ACT={
   sugRecarregar(){carregarSugestoes(true);toast("Atualizando as sugestões…")},
   sugRascunho(d){
     const x=(S.sug?.sugestoes||[]).find(x=>x.id===d.id);if(!x)return;
-    const area=AREAS.includes(x.area)?x.area:"Tributário",reg=(x.regimes||[]).filter(r=>REGIMES[r]);
-    abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}`,{wide:true,salvar:async f=>{
+    const area=AREAS.includes(x.area)?x.area:"Tributário",reg=(x.alvo?.regimes||x.regimes||[]).filter(r=>REGIMES[r]),cl=clientesAlvo(x);
+    const so=x.alvo&&(x.alvo.folha||x.alvo.receitaMin||(x.alvo.palavras||[]).length);
+    abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:so&&cl?{tipo:"clientes",clientes:cl.map(c=>c.id)}:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}${so&&cl?`<div class="small muted">Público pré-selecionado: ${cl.length} cliente(s) ligados ao tema pelos dados do painel. Revise a lista antes de salvar.</div>`:""}`,{wide:true,salvar:async f=>{
       const ok=await salvarInf(null)(f);
       if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora()}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
     }});
@@ -1129,10 +1278,13 @@ const ACT={
     const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim()).join(" · ");
     mostrarArte(arte({titulo:i.titulo,area:i.area,texto:i.texto,para:c?nomeCli(c):"",rodape:"Fontes: "+fontes,rascunho:!i.conferidoPor}),i.titulo);
   },
-  infPdf(d){const i=S.d.informativos[d.id];imprimir(i.titulo,`<div class="muted">${esc(i.area)} · ${fData(new Date())}</div><h1>${esc(i.titulo)}</h1><div class="pre">${esc(i.texto)}</div><p class="muted"><b>Fontes:</b><br>${[i.fonte1,i.fonte2].filter(Boolean).map(esc).join("<br>")}</p>`,!i.conferidoPor)},
+  infIg(d){const i=S.d.informativos[d.id];if(i)mostrarInstagram({...i,id:d.id},d.fmt||"feed")},
+  igBaixar(){baixarSlides()},
+  async igCopiar(){const t=$("#igLegenda");try{await navigator.clipboard.writeText(t.value);toast("Legenda copiada.")}catch(e){t.select();document.execCommand("copy");toast("Legenda copiada.")}},
+  infPdf(d){const i=S.d.informativos[d.id];imprimir(i.titulo,`<div class="muted">${esc(i.area)} · ${fData(new Date())}</div><h1>${esc(i.titulo)}</h1>${blocosHtml(i.texto)}<p class="muted"><b>Fontes:</b><br>${[i.fonte1,i.fonte2].filter(Boolean).map(esc).join("<br>")}</p>`,!i.conferidoPor)},
   async infWa(d){
     const i=S.d.informativos[d.id],c=S.d.clientes[d.cli];
-    const txt=`*${i.titulo}*\n\n${i.texto}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aquarela"}`;
+    const txt=`*${i.titulo}*\n\n${textoWhats(i.texto)}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aquarela"}`;
     window.open(`https://wa.me/${fone(c.whatsapp)}?text=${encodeURIComponent(txt)}`,"_blank","noopener");
     if(confirm(`Marcar como enviado para ${nomeCli(c)}?`))await ACT.infMarca(d,true);
   },

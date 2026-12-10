@@ -90,3 +90,27 @@ cliente). O painel lê esse arquivo em **Informativos → Sugestões da semana**
 formulário já preenchido (quem cria vira autora e outra sócia confere) e “Descartar” registra quem
 avaliou. Formato: `aquarela-sugestoes-v1` com `sugestoes[]` (`id`, `semana`, `prioridade`, `area`,
 `titulo`, `vigencia`, `regimes`, `resumo`, `porque`, `afeta`, `texto`, `fonte1`, `fonte2`, `conferir`).
+Campos opcionais: `quando` (`"2026"` = já vale, `"2027"` = muda no ano que vem) e `alvo`
+(`regimes`, `folha`, `receitaMin`, `palavras`). Com `alvo`, o próprio painel lista quais clientes
+cadastrados são ligados ao tema; o arquivo público continua sem nenhum dado de cliente.
+
+## Texto em quadros e artes para Instagram
+
+O texto do informativo aceita uma marcação simples, usada no painel, no PDF, no WhatsApp e nas artes:
+
+```
+Primeiro parágrafo = abertura em destaque.
+
+## Título do quadro
+- item da lista
+- outro item
+
+! Aviso ou prazo importante (caixa vermelha)
+```
+
+Linha em branco separa os blocos. Texto sem marcação continua funcionando (vira parágrafos).
+No informativo aberto, além da imagem para WhatsApp (que cresce até 1080×1920 se o texto for longo),
+há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1920, respeitando as
+áreas de topo e base do app). Capa com título e abertura, uma página por grupo de quadros e um
+fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
+de outra sócia, todas as imagens saem com a marca RASCUNHO.
