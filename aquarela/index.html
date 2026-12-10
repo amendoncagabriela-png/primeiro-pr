@@ -103,6 +103,7 @@ tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
 .pre{white-space:pre-wrap}
 img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
 .legal li{margin-bottom:5px}
+.sug{border-top:1px solid var(--line);padding:8px 0}.sug .small{margin-top:2px}
 .chk{list-style:none;padding:0;margin:6px 0}.chk li{padding:4px 0 4px 26px;position:relative;border-bottom:1px solid var(--line)}.chk li:last-child{border-bottom:0}
 .chk li:before{position:absolute;left:4px;top:4px;font-weight:700}.chk .ok:before{content:"✓";color:var(--ok)}.chk .par:before{content:"◐";color:var(--warn)}.chk .fal:before{content:"✗";color:var(--bad)}
 .chk .fal b{color:var(--bad)}
@@ -755,10 +756,40 @@ function destinatarios(i){
   const pub=i.publico||{tipo:"todos"};
   return clientesAtivos().filter(c=>pub.tipo==="regime"?(pub.regimes||[]).includes(c.regime):pub.tipo==="clientes"?(pub.clientes||[]).includes(c.id):true);
 }
+/* ---------- Sugestões da semana (geradas por pesquisa automática, sempre a conferir) ---------- */
+const SUG_URL="https://raw.githubusercontent.com/amendoncagabriela-png/primeiro-pr/informativos-sugestoes/aquarela/sugestoes.json";
+async function carregarSugestoes(forcar){
+  if(S.sugCarregando||(S.sug&&!forcar))return;
+  S.sugCarregando=true;
+  try{const r=await fetch(SUG_URL+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);const j=await r.json();if(j.formato!=="aquarela-sugestoes-v1")throw new Error("formato");S.sug=j;S.sugErro=""}
+  catch(e){S.sug=S.sug||{sugestoes:[]};S.sugErro="Não foi possível carregar as sugestões agora."}
+  S.sugCarregando=false;agendar();
+}
+const PRIO={alta:"c-atrasada",media:"c-proxima",baixa:"c-pendente"};
+function sugStatus(id){return S.d.parametros.sugestoes?.itens?.[id]}
+function vSugestoes(){
+  if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
+  const l=[...(S.sug.sugestoes||[])].sort((a,b)=>(b.semana||"").localeCompare(a.semana||"")||({alta:0,media:1,baixa:2}[a.prioridade]??3)-({alta:0,media:1,baixa:2}[b.prioridade]??3));
+  const novas=l.filter(x=>!sugStatus(x.id)),vistas=l.filter(x=>sugStatus(x.id));
+  const item=x=>{const st=sugStatus(x.id);return `<div class="sug">
+    <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span><b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
+     ${st?`<span class="small muted">${st.st==="rascunho"?"virou rascunho":"descartada"} por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:`<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
+    <div class="small">${esc(x.resumo||"")}</div>
+    ${x.porque?`<div class="small"><b>Por que importa:</b> ${esc(x.porque)}</div>`:""}
+    ${x.afeta?`<div class="small"><b>Afeta:</b> ${esc(x.afeta)}</div>`:""}
+    <div class="small"><b>Fontes:</b> 1) ${x.fonte1?fonteHtml(x.fonte1):"—"} · 2) ${x.fonte2?fonteHtml(x.fonte2):`<span style="color:var(--bad)">só uma fonte</span>`}</div>
+    ${x.conferir?`<div class="small" style="color:var(--warn)">⚠ Antes de publicar: ${esc(x.conferir)}</div>`:""}</div>`};
+  return `<div class="card"><div class="bar" style="margin:0"><b>Sugestões da semana</b>${novas.length?`<span class="badge">${novas.length}</span>`:""}<span class="small muted">${S.sug.periodo?"pesquisa de "+esc(S.sug.periodo):""}${S.sug.geradoEm?" · gerada em "+fDH(S.sug.geradoEm):""}</span><span class="grow"></span><button class="btn sm" data-act="sugRecarregar">Atualizar</button></div>
+   <div class="small muted" style="margin:4px 0 8px">Pesquisa automática semanal em normas, Diário Oficial e portais contábeis, trabalhistas e jurídicos. São <b>sugestões</b>: o rascunho segue a regra das duas fontes e da conferência por outra sócia.</div>
+   ${S.sugErro?`<div class="alert warn small">${esc(S.sugErro)}</div>`:""}
+   ${novas.length?novas.map(item).join(""):`<div class="small muted">Nenhuma sugestão nova para avaliar.</div>`}
+   ${vistas.length?`<details style="margin-top:8px"><summary class="small"><b>Já avaliadas (${vistas.length})</b></summary>${vistas.map(item).join("")}</details>`:""}</div>`;
+}
 function vInformativos(){
   const l=Object.values(S.d.informativos).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
   return `<h1>Informativos</h1>
   <div class="bar"><button class="btn pri" data-act="infNovo">+ Novo informativo</button><span class="grow"></span></div>
+  ${vSugestoes()}
   <div class="alert info small">Regra da casa: nenhum informativo vai para cliente sem <b>duas fontes confiáveis</b> (ex.: norma no Planalto/Receita + orientação oficial ou entidade de classe) e sem a <b>conferência de outra sócia</b>. Antes disso, a imagem e o PDF saem com a marca “RASCUNHO”.</div>
   ${l.length?`<div class="tw"><table><tr><th>Informativo</th><th>Área</th><th>Situação</th><th>Quem leu</th><th>Envios</th></tr>
   ${l.map(i=>`<tr><td><a href="#" data-act="infAbrir" data-id="${i.id}"><b>${esc(i.titulo)}</b></a><div class="small muted">por ${esc(primeiro(i.criadoPor))} em ${fData(i.criadoEm)}${i.conferidoPor?` · conferido por ${esc(primeiro(i.conferidoPor))}`:""}</div></td><td>${esc(i.area)}</td><td>${stInf(i)}</td><td>${lidos(i)}</td><td class="num">${Object.keys(i.envios||{}).length}/${destinatarios(i).length}</td></tr>`).join("")}</table></div>`:`<div class="empty">Nenhum informativo ainda.</div>`}`;
@@ -1036,6 +1067,20 @@ const ACT={
     toast("Catálogo carregado.");
   },
 
+  sugRecarregar(){carregarSugestoes(true);toast("Atualizando as sugestões…")},
+  sugRascunho(d){
+    const x=(S.sug?.sugestoes||[]).find(x=>x.id===d.id);if(!x)return;
+    const area=AREAS.includes(x.area)?x.area:"Tributário",reg=(x.regimes||[]).filter(r=>REGIMES[r]);
+    abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}`,{wide:true,salvar:async f=>{
+      const ok=await salvarInf(null)(f);
+      if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora()}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
+    }});
+  },
+  async sugDescartar(d){
+    const x=(S.sug?.sugestoes||[]).find(x=>x.id===d.id);if(!x)return;
+    await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"descartada",por:S.me.email,em:agora()}}},`descartou a sugestão de informativo “${x.titulo}”`));
+    toast("Sugestão descartada (fica em “Já avaliadas”).");
+  },
   infNovo(){abrirDlg("Novo informativo",formInf(),{wide:true,salvar:salvarInf(null)})},
   infAbrir(d){abrirInf(d.id)},
   infEditar(d){const i=S.d.informativos[d.id];abrirDlg("Editar informativo",formInf(i)+(i.conferidoPor?`<div class="alert warn">Se mudar título, área, texto ou fontes, a conferência cai e outra sócia precisa conferir de novo.</div>`:""),{wide:true,salvar:salvarInf(d.id)})},
@@ -1327,7 +1372,7 @@ function salvarInf(id){return async f=>{
     fecharDlg();abrirInf(id);
   }else{
     await salvar(()=>DB.add("informativos",{...dados,autorConteudo:S.me.email,conferidoPor:null,lidoPor:{[S.me.email]:agora()}},`criou o informativo “${f.titulo}”`));
-    fecharDlg();toast("Informativo criado. Peça a outra sócia para conferir.");
+    fecharDlg();toast("Informativo criado. Peça a outra sócia para conferir.");return true;
   }
 }}
 function salvarDem(id){return async f=>{
