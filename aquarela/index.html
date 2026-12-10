@@ -138,7 +138,7 @@ import {firebaseConfig} from "./firebase-config.js";
 
 const DEMO = !firebaseConfig || !firebaseConfig.apiKey;
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-const COLS = ["socias","clientes","obrigacoes","entregas","informativos","demandas","simulacoes","parametros"];
+const COLS = ["socias","clientes","obrigacoes","entregas","informativos","demandas","simulacoes","parametros","brindes"];
 const REGIMES = {SN:"Simples Nacional",MEI:"MEI",LP:"Lucro Presumido",LR:"Lucro Real"};
 const AREAS = ["Tributário","Contábil","Financeiro","Trabalhista","Pessoa física","Societário"];
 
@@ -291,7 +291,7 @@ function demoEmit(){for(const c of COLS)S.d[c]=Object.fromEntries(Object.entries
 const DB={
   listen(){
     if(DEMO){demoEmit();return}
-    for(const c of COLS)F.onSnapshot(F.collection(F.db,c),snap=>{const m={};snap.forEach(x=>m[x.id]={id:x.id,...x.data()});S.d[c]=m;agendar()},erroDB);
+    for(const c of COLS)F.onSnapshot(F.collection(F.db,c),snap=>{const m={};snap.forEach(x=>m[x.id]={id:x.id,...x.data()});S.d[c]=m;if(c==="brindes")S.brindesErro=null;agendar()},c==="brindes"?e=>{S.brindesErro=e?.code||"erro";agendar()}:erroDB);
     F.onSnapshot(F.query(F.collection(F.db,"log"),F.orderBy("em","desc"),F.limit(500)),snap=>{
       S.log=snap.docs.map(x=>{const d=x.data();return {id:x.id,...d,em:d.em?.toDate?d.em.toDate().toISOString():""}});agendar();
     },erroDB);
@@ -418,7 +418,7 @@ function calcular(p,receita,folha,ano2027){
 /* =====================================================================
    RENDER
    ===================================================================== */
-const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["email","E-mail"],["equipe","Equipe e histórico"]];
+const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["brindes","Brindes"],["email","E-mail"],["equipe","Equipe e histórico"]];
 function render(){
   if(!S.me)return;
   const c=cfg();
@@ -427,7 +427,7 @@ function render(){
   const naoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length;
   $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
   $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
-  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,email:vEmail,equipe:vEquipe}[S.view];
+  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
   $("#main").innerHTML=fn();
 }
 function selCarteira(){return `<select data-f="carteira"><option value="">Todas as carteiras</option>${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${S.carteira===s.id?"selected":""}>Carteira: ${esc(s.nome)}</option>`).join("")}</select>`}
@@ -465,6 +465,7 @@ function vPainel(){
       ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
     </div>
     <div>
+      ${briAvisos()}
       <h2>Informativos</h2>
       <div class="card">
         ${meusNaoLidos.length?`<div class="alert info">Você tem ${meusNaoLidos.length} informativo(s) não lido(s): ${meusNaoLidos.slice(0,4).map(i=>`<a href="#" data-act="infAbrir" data-id="${i.id}">${esc(i.titulo)}</a>`).join(" · ")}</div>`:`<div class="small muted">Você leu todos os informativos.</div>`}
@@ -1682,6 +1683,255 @@ function salvarDem(id){return async f=>{
   fecharDlg();
 }}
 
+/* =====================================================================
+   BRINDES: ação de fim de ano com cronograma dividido entre as sócias,
+   destinatários (sócios das empresas clientes e parceiros) com endereço
+   confirmado a cada ano, opções de brinde e controle de gastos.
+   Coleção "brindes": documentos tipo "acao", "pessoa" e "gasto".
+   ===================================================================== */
+const BRI_ETAPAS=[
+  ["orcamento","Definir orçamento e o que entra (brinde, cartão, envio)",21],
+  ["lista","Revisar a lista de quem recebe",21],
+  ["enderecos","Pedir confirmação de endereço a cada destinatário",18],
+  ["escolha","Decidir o brinde (com as cotações registradas)",16],
+  ["compra","Comprar os brindes",14],
+  ["cartao","Arte e impressão do cartão",14],
+  ["kits","Montar os kits (brinde + cartão + etiqueta)",10],
+  ["envio","Postar nos Correios ou enviar por motoboy",8],
+  ["conferir","Conferir as entregas e registrar os gastos",0]
+];
+const BRI_CAT={brinde:"Brinde",cartao:"Cartão e gráfica",embalagem:"Embalagem",envio:"Envio (Correios/motoboy)",outros:"Outros"};
+const BRI_MET={correios:"Correios",motoboy:"Motoboy",maos:"Em mãos",retirada:"Retirada"};
+// equipe = sócias com acesso + quem só está cadastrada pelas iniciais (ainda sem login)
+function briEquipe(){const m=new Map();for(const s of sociasAtivas())m.set(s.id,s.nome||s.id);for(const [ini,n] of Object.entries(cfg().iniciais||{}))if(!sociaPorIni(ini))m.set("ini:"+ini.toUpperCase(),n);return [...m].map(([id,nome])=>({id,nome:String(nome)}))}
+const briNome=id=>!id?"sem responsável":id.startsWith("ini:")?nomeDeIni(id.slice(4)).split(" ")[0]:primeiro(id);
+const briMinha=id=>id===S.me.email||(!!id&&id.startsWith("ini:")&&sociaPorIni(id.slice(4))?.id===S.me.email);
+const bri=t=>Object.values(S.d.brindes||{}).filter(x=>x.tipo===t);
+const briAcoes=()=>bri("acao").filter(a=>!a.arquivada).sort((a,b)=>(b.entregaAte||"").localeCompare(a.entregaAte||""));
+const briAcao=()=>S.d.brindes?.[S.briAcao]?.tipo==="acao"?S.d.brindes[S.briAcao]:briAcoes()[0];
+const briPessoas=()=>bri("pessoa").filter(p=>p.ativo!==false).sort((a,b)=>briEmpresa(a).localeCompare(briEmpresa(b))||(a.nome||"").localeCompare(b.nome||""));
+const briEmpresa=p=>p.clienteId?nomeCli(S.d.clientes[p.clienteId]):(p.empresa||"");
+const briEnd=p=>[[p.endereco,p.numero].filter(Boolean).join(", "),p.compl,p.bairro,[p.cidade,p.uf].filter(Boolean).join("/"),p.cep?"CEP "+p.cep:""].filter(Boolean).join(" · ");
+const briDia=iso=>{const d=new Date(iso+"T12:00");d.setHours(0,0,0,0);return d};
+const briDias=iso=>Math.round((briDia(iso)-hoje())/864e5);
+function briSt(e){if(e.feitoEm)return "feita";if(!e.prazo)return "semdata";const d=briDias(e.prazo);return d<0?"atrasada":d===0?"hoje":d<=3?"proxima":"pendente"}
+const BRI_ST={feita:["Feita","c-entregue"],atrasada:["Atrasada","c-atrasada"],hoje:["Vence hoje","c-atrasada"],proxima:["Vence em breve","c-proxima"],pendente:["No prazo","c-pendente"],semdata:["Sem prazo","c-pendente"]};
+const briChip=st=>`<span class="chip ${BRI_ST[st][1]}">${BRI_ST[st][0]}</span>`;
+// prazos contados de trás para a frente a partir da data de entrega; se já passaram, o cronograma é comprimido até hoje
+function briCronograma(entregaAte){
+  const fim=briDia(entregaAte),ini=hoje(),max=Math.max(...BRI_ETAPAS.map(e=>e[2]));
+  const folga=Math.round((fim-ini)/864e5)-1,esc=folga<max?Math.max(0,folga)/max:1;
+  return Object.fromEntries(BRI_ETAPAS.map(([k,nome,off],i)=>{
+    const d=new Date(fim);d.setDate(d.getDate()-Math.round(off*esc));
+    if(d.getDay()===6)d.setDate(d.getDate()-1);if(d.getDay()===0)d.setDate(d.getDate()-2);
+    if(d<=ini&&k!=="conferir"){d.setTime(ini.getTime());d.setDate(d.getDate()+(i<2?1:Math.min(Math.max(1,Math.round(folga*i/BRI_ETAPAS.length)),Math.max(1,folga))));while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1)}
+    return [k,{nome,ordem:i,prazo:isoData(d),resp:""}];
+  }));
+}
+// divide as etapas em rodízio entre as sócias ativas (quem tem menos tarefas pega a próxima)
+function briDividir(etapas){
+  const ss=briEquipe().map(s=>s.id);if(!ss.length)return {};
+  const carga=Object.fromEntries(ss.map(s=>[s,0])),out={};
+  Object.entries(etapas).sort((a,b)=>a[1].ordem-b[1].ordem).forEach(([k],i)=>{const s=ss.slice().sort((a,b)=>carga[a]-carga[b]||ss.indexOf(a)-ss.indexOf(b))[0];out[k]={resp:s};carga[s]++});
+  return out;
+}
+function briResumoGrupo(a){
+  const et=Object.entries(a.etapas||{}).sort((x,y)=>x[1].ordem-y[1].ordem);
+  const ab=et.filter(([,e])=>!e.feitoEm);
+  const env=briPessoas().map(p=>a.envios?.[p.id]||{}).filter(e=>e.incluir!==false);
+  const linhas=ab.map(([,e])=>`${briSt(e)==="atrasada"?"🔴":briSt(e)==="hoje"||briSt(e)==="proxima"?"🟡":"⚪"} ${e.nome} — *${briNome(e.resp)}* até ${fData(e.prazo)}`);
+  return `🎁 *${a.nome}* — entregar até ${fData(a.entregaAte)} (${briDias(a.entregaAte)} dias)\n\n${linhas.length?"*Pendências:*\n"+linhas.join("\n"):"Todas as etapas concluídas ✅"}\n\nDestinatários: ${env.length} · endereços confirmados: ${env.filter(e=>e.endOk).length} · enviados: ${env.filter(e=>e.enviadoEm).length}\nGasto até agora: ${brl(briGastos(a).reduce((s,g)=>s+(+g.valor||0),0))} de ${brl(+a.orcamento||0)}\n\nDetalhes no painel, aba Brindes.`;
+}
+const briGastos=a=>bri("gasto").filter(g=>g.acaoId===a.id).sort((x,y)=>(y.data||"").localeCompare(x.data||""));
+function briMsgEndereco(p){
+  const eu=primeiro(S.me.email);
+  return `Olá, ${(p.nome||"").split(" ")[0]}! Tudo bem? Aqui é a ${eu}, da ${cfg().nome||"Aquarela"} 😊\nEstamos organizando uma lembrancinha de fim de ano e queremos confirmar seu endereço para entrega:\n\n${briEnd(p)||"(não temos seu endereço cadastrado)"}\n\nEstá certinho? Se mudou, pode nos mandar o endereço completo com CEP?`;
+}
+function vBrindes(){
+  if(S.brindesErro)return `<h1>Brindes</h1><div class="alert warn">O banco ainda não liberou a aba Brindes. Uma sócia com acesso ao Firebase precisa publicar as regras novas: <b>Firebase → Firestore Database → Regras</b>, colar o conteúdo de <code>aquarela/firestore.rules</code> e clicar em <b>Publicar</b>. Depois recarregue a página.</div>`;
+  const acs=briAcoes(),a=briAcao();
+  if(!a)return `<h1>Brindes</h1><div class="card"><p>Nenhuma ação de brindes em andamento.</p><p class="small muted">Crie a ação e o painel monta o cronograma (decisão, compra, cartão, envio), divide as etapas entre as sócias e acompanha destinatários, endereços e gastos.</p><button class="btn pri" data-act="briNova">Criar ação de fim de ano</button></div>`;
+  const et=Object.entries(a.etapas||{}).sort((x,y)=>x[1].ordem-y[1].ordem);
+  const feitas=et.filter(([,e])=>e.feitoEm).length,atras=et.filter(([,e])=>briSt(e)==="atrasada").length;
+  const pes=briPessoas(),env=a.envios||{};
+  const inc=pes.filter(p=>env[p.id]?.incluir!==false&&(env[p.id]||a.todos!==false));
+  const nOk=inc.filter(p=>env[p.id]?.endOk).length,nEnv=inc.filter(p=>env[p.id]?.enviadoEm).length,nEnt=inc.filter(p=>env[p.id]?.entregueEm).length;
+  const gs=briGastos(a),gasto=gs.reduce((s,g)=>s+(+g.valor||0),0),orc=+a.orcamento||0;
+  const ops=Object.entries(a.opcoes||{}),escolhida=a.escolha&&a.opcoes?.[a.escolha];
+  const prev=(escolhida?(+escolhida.valor||0)*inc.length:0);
+  const dias=briDias(a.entregaAte);
+  const selS=(v,attrs)=>`<select ${attrs}><option value="">— sem responsável —</option>${briEquipe().map(s=>`<option value="${esc_(s.id)}" ${v===s.id?"selected":""}>${esc_(s.nome)}</option>`).join("")}</select>`;
+  const carga=briEquipe().map(s=>{const m=et.filter(([,e])=>e.resp===s.id);return `${esc_(s.nome.split(" ")[0])}: ${m.filter(([,e])=>e.feitoEm).length}/${m.length}`}).join(" · ");
+  const porCat=Object.keys(BRI_CAT).map(k=>{const pl=+a.categorias?.[k]||0,g=gs.filter(x=>(x.categoria||"outros")===k).reduce((s,x)=>s+(+x.valor||0),0);return (pl||g)?`<tr><td>${BRI_CAT[k]}</td><td class="num">${pl?brl(pl):"—"}</td><td class="num">${brl(g)}</td><td class="num" style="color:${pl&&g>pl?"var(--bad)":"inherit"}">${pl?brl(pl-g):""}</td></tr>`:""}).join("");
+  const reemb={};gs.filter(g=>g.pagoPor&&g.pagoPor!=="aquarela"&&!g.reembolsado).forEach(g=>reemb[g.pagoPor]=(reemb[g.pagoPor]||0)+(+g.valor||0));
+  return `<h1>Brindes</h1>
+  <div class="bar">${acs.length>1?`<select data-bri="acao">${acs.map(x=>`<option value="${x.id}" ${x.id===a.id?"selected":""}>${esc_(x.nome)}</option>`).join("")}</select>`:`<b>${esc_(a.nome)}</b>`}
+   <span class="chip ${dias<0?"c-atrasada":dias<=7?"c-proxima":"c-pendente"}">entregar até ${fData(a.entregaAte)} · ${dias<0?"prazo passou":dias===0?"hoje":dias+" dias"}</span>
+   <span class="grow"></span><button class="btn" data-act="briCobrar">Copiar resumo para o grupo</button><button class="btn" data-act="briEditar">Editar ação</button><button class="btn" data-act="briNova">Nova ação</button></div>
+  <div class="kpis">
+   <div class="kpi ${atras?"bad":""}"><b>${feitas}/${et.length}</b><span>Etapas feitas${atras?` · ${atras} atrasada(s)`:""}</span></div>
+   <div class="kpi"><b>${inc.length}</b><span>Destinatários</span></div>
+   <div class="kpi ${nOk<inc.length?"warn":"ok"}"><b>${nOk}/${inc.length}</b><span>Endereços confirmados</span></div>
+   <div class="kpi ok"><b>${nEnv}/${inc.length}</b><span>Enviados${nEnt?` · ${nEnt} entregues`:""}</span></div>
+   <div class="kpi ${orc&&gasto>orc?"bad":""}"><b>${brl(gasto)}</b><span>Gasto de ${orc?brl(orc):"orçamento não definido"}</span></div>
+  </div>
+
+  <h2>1. Cronograma e responsáveis</h2>
+  <div class="small muted" style="margin-bottom:6px">Cada etapa tem dona e prazo; o painel avisa no início de cada sócia quando a etapa dela atrasa. Divisão atual: ${carga||"—"} <button class="btn sm" data-act="briDividir">Dividir igualmente</button></div>
+  <div class="tw"><table><tr><th>Etapa</th><th>Responsável</th><th>Prazo</th><th>Situação</th><th></th></tr>
+  ${et.map(([k,e])=>`<tr><td>${esc_(e.nome)}${e.obs?`<div class="small muted">${esc_(e.obs)}</div>`:""}</td><td>${selS(e.resp,`data-bri="resp" data-k="${k}"`)}</td><td><input type="date" value="${esc_(e.prazo||"")}" data-bri="prazo" data-k="${k}"></td>
+   <td>${briChip(briSt(e))}${e.feitoEm?`<div class="small muted">${esc_(primeiro(e.feitoPor))} em ${fData(e.feitoEm)}</div>`:""}</td>
+   <td>${e.feitoEm?`<button class="btn sm" data-act="briEtapa" data-k="${k}" data-v="0">Reabrir</button>`:`<button class="btn sm pri" data-act="briEtapa" data-k="${k}" data-v="1">Concluir</button>`}</td></tr>`).join("")}</table></div>
+
+  <h2>2. Brinde: opções e decisão</h2>
+  <div class="card">
+   ${ops.length?`<div class="tw"><table><tr><th>Opção</th><th class="num">Valor unitário</th><th>Entrega</th><th>Cotou</th><th class="num">Total (${inc.length})</th><th></th></tr>${ops.map(([k,o])=>`<tr class="${a.escolha===k?"best":""}"><td><b>${esc_(o.desc)}</b>${o.loja?` · ${esc_(o.loja)}`:""} ${lnk(o.link,"↗")}${o.obs?`<div class="small muted">${esc_(o.obs)}</div>`:""}</td><td class="num">${brl(+o.valor)}</td><td>${esc_(o.entrega||"")}</td><td class="small">${esc_(primeiro(o.por))}<div class="muted">${fData(o.em)}</div></td><td class="num">${brl((+o.valor||0)*inc.length)}</td><td>${a.escolha===k?`<span class="chip c-entregue">Escolhida</span>`:`<button class="btn sm" data-act="briEscolher" data-k="${k}">Escolher</button>`}</td></tr>`).join("")}</table></div>`:`<div class="small muted">Nenhuma cotação registrada.</div>`}
+   <div class="bar" style="margin-top:8px"><button class="btn" data-act="briOpcao">+ Registrar cotação</button>${escolhida?`<span class="small">Previsão com a escolhida: <b>${brl(prev)}</b> ${orc?`(${prev+0>orc?"acima":"dentro"} do orçamento de ${brl(orc)})`:""}</span>`:""}</div>
+  </div>
+
+  <h2>3. Destinatários e envio</h2>
+  <div class="bar"><button class="btn pri" data-act="briPessoa">+ Destinatário</button><button class="btn" data-act="briColar">Colar lista</button><button class="btn" data-act="briCsv">Baixar lista (CSV para etiquetas)</button><span class="grow"></span><span class="small muted">Endereço fica guardado de um ano para o outro; a cada ação só se pede a confirmação.</span></div>
+  ${pes.length?`<div class="tw"><table><tr><th>Recebe</th><th>Pessoa / empresa</th><th>Endereço</th><th>Confirmação</th><th>Envio</th></tr>
+  ${pes.map(p=>{const e=env[p.id]||{},on=e.incluir!==false&&(env[p.id]||a.todos!==false);return `<tr style="${on?"":"opacity:.55"}">
+   <td><input type="checkbox" data-bri="incluir" data-p="${p.id}" ${on?"checked":""}></td>
+   <td><b>${esc_(p.nome)}</b><div class="small muted">${esc_(briEmpresa(p))}${p.telefone?" · "+esc_(p.telefone):""}</div><a href="#" class="small" data-act="briPessoa" data-p="${p.id}">editar</a></td>
+   <td class="small">${esc_(briEnd(p))||`<span style="color:var(--bad)">sem endereço</span>`}${p.confirmadoEm?`<div class="muted">confirmado em ${fData(p.confirmadoEm)}</div>`:""}</td>
+   <td class="small">${!on?"":e.endOk?`<span class="chip c-entregue">Confirmado</span><div class="muted">${esc_(primeiro(e.endOkPor))} em ${fData(e.endOkEm)}</div>`:`${e.pedidoEm?`<span class="chip c-proxima">Pedido em ${fData(e.pedidoEm)}</span><br>`:""}<button class="btn sm" data-act="briPedir" data-p="${p.id}">${p.telefone?"Pedir no WhatsApp":"Copiar pedido"}</button> <button class="btn sm" data-act="briConfirmar" data-p="${p.id}">Confirmado</button>`}</td>
+   <td class="small">${!on?"":`<select data-bri="metodo" data-p="${p.id}">${Object.entries(BRI_MET).map(([k,v])=>`<option value="${k}" ${(e.metodo||"correios")===k?"selected":""}>${v}</option>`).join("")}</select>
+    ${e.enviadoEm?`<div><span class="chip c-entregue">Enviado ${fData(e.enviadoEm)}</span> ${esc_(primeiro(e.enviadoPor))}${e.rastreio?`<div class="muted">rastreio ${esc_(e.rastreio)}</div>`:""}</div>${e.entregueEm?`<div><span class="chip c-entregue">Entregue ${fData(e.entregueEm)}</span></div>`:`<button class="btn sm" data-act="briEntregue" data-p="${p.id}">Entregue</button>`}`:`<button class="btn sm" data-act="briEnviado" data-p="${p.id}">Enviado</button>`}`}</td></tr>`}).join("")}</table></div>`:`<div class="empty">Cadastre quem recebe: sócios das empresas clientes e parceiros. Dá para colar a lista do ano passado de uma vez em “Colar lista”.</div>`}
+
+  <h2>4. Orçamento e gastos</h2>
+  <div class="grid2"><div class="card">
+   <div class="tw"><table><tr><th>Categoria</th><th class="num">Previsto</th><th class="num">Gasto</th><th class="num">Saldo</th></tr>${porCat||`<tr><td colspan="4" class="muted">Defina o orçamento em “Editar ação”.</td></tr>`}
+   <tr><td><b>Total</b></td><td class="num"><b>${orc?brl(orc):"—"}</b></td><td class="num"><b>${brl(gasto)}</b></td><td class="num" style="color:${orc&&gasto>orc?"var(--bad)":"inherit"}"><b>${orc?brl(orc-gasto):""}</b></td></tr></table></div>
+   ${inc.length&&gasto?`<div class="small muted">Custo por destinatário até agora: ${brl(gasto/inc.length)}</div>`:""}
+   ${Object.keys(reemb).length?`<div class="alert warn small" style="margin-top:8px">A Aquarela deve reembolsar: ${Object.entries(reemb).map(([k,v])=>`<b>${esc_(primeiro(k))} ${brl(v)}</b>`).join(" · ")}</div>`:""}
+  </div><div class="card">
+   <div class="bar"><b>Gastos</b><span class="grow"></span><button class="btn sm pri" data-act="briGasto">+ Gasto</button></div>
+   ${gs.length?`<div class="tw"><table><tr><th>Data</th><th>O quê</th><th class="num">Valor</th><th>Pago por</th></tr>${gs.map(g=>`<tr><td class="small">${fData(g.data)}</td><td>${esc_(g.desc)}<div class="small muted">${BRI_CAT[g.categoria]||""} ${lnk(g.comprovante,"comprovante ↗")}</div></td><td class="num">${brl(+g.valor)}</td><td class="small">${g.pagoPor==="aquarela"||!g.pagoPor?"Conta da Aquarela":`${esc_(primeiro(g.pagoPor))}${g.reembolsado?` <span class="chip c-entregue">reembolsado</span>`:` <button class="btn sm" data-act="briReemb" data-id="${g.id}">Reembolsado</button>`}`}</td></tr>`).join("")}</table></div>`:`<div class="small muted">Nenhum gasto lançado.</div>`}
+  </div></div>`;
+}
+const esc_=esc;
+function briAvisos(){
+  if(!S.d.brindes)return "";
+  const a=briAcoes().find(x=>briDias(x.entregaAte)>=-3);if(!a)return "";
+  const et=Object.values(a.etapas||{}).filter(e=>!e.feitoEm);
+  const minhas=et.filter(e=>briMinha(e.resp)&&["atrasada","hoje","proxima"].includes(briSt(e)));
+  const atras=et.filter(e=>briSt(e)==="atrasada"),semResp=et.filter(e=>!e.resp);
+  if(!minhas.length&&!atras.length&&!semResp.length)return "";
+  return `<h2>Brindes — ${esc(a.nome)}</h2><div class="card">${minhas.length?`<div class="alert warn small"><b>Com você:</b> ${minhas.map(e=>`${esc(e.nome)} (até ${fData(e.prazo)})`).join(" · ")}</div>`:""}
+   ${atras.length?`<div class="small" style="color:var(--bad)">${atras.length} etapa(s) atrasada(s): ${atras.map(e=>`${esc(e.nome)} — ${esc(briNome(e.resp))}`).join(" · ")}</div>`:""}
+   ${semResp.length?`<div class="small muted">${semResp.length} etapa(s) sem responsável.</div>`:""}
+   <button class="btn sm" data-act="nav" data-v="brindes" style="margin-top:6px">Abrir Brindes</button></div>`;
+}
+function briFormAcao(a){
+  a=a||{nome:"Natal "+new Date().getFullYear(),entregaAte:new Date().getFullYear()+"-12-22",categorias:{}};
+  return `<div class="form">
+   <label class="full">Nome da ação<input name="nome" value="${esc(a.nome)}" required></label>
+   <label>Entregar até<input type="date" name="entregaAte" value="${esc(a.entregaAte)}" required></label>
+   <label>Orçamento total (R$)<input type="number" step="0.01" min="0" name="orcamento" value="${esc(a.orcamento??"")}"></label>
+   ${Object.entries(BRI_CAT).map(([k,v])=>`<label>Previsto: ${v}<input type="number" step="0.01" min="0" name="cat_${k}" value="${esc(a.categorias?.[k]??"")}"></label>`).join("")}
+   <label class="full">Mensagem do cartão (opcional)<textarea name="mensagem" rows="3">${esc(a.mensagem)}</textarea></label>
+   ${a.id?"":`<div class="full small muted">Ao criar, o painel monta o cronograma contando para trás a partir da data de entrega (se já estiver em cima da hora, ele comprime as etapas até hoje) e divide as etapas igualmente entre as sócias. Tudo pode ser ajustado depois.</div>`}
+  </div>`;
+}
+function briFormPessoa(p){
+  p=p||{};
+  return `<div class="form">
+   <label>Nome<input name="nome" value="${esc(p.nome)}" required></label>
+   <label>Telefone (WhatsApp)<input name="telefone" value="${esc(p.telefone)}" placeholder="(11) 9...."></label>
+   <label>Empresa cliente<select name="clienteId"><option value="">— parceiro / outra empresa —</option>${clientesAtivos().map(c=>`<option value="${c.id}" ${p.clienteId===c.id?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select></label>
+   <label>Outra empresa (se não for cliente)<input name="empresa" value="${esc(p.empresa)}"></label>
+   <label>CEP<input name="cep" value="${esc(p.cep)}"></label>
+   <label class="full">Endereço (rua)<input name="endereco" value="${esc(p.endereco)}"></label>
+   <label>Número<input name="numero" value="${esc(p.numero)}"></label>
+   <label>Complemento<input name="compl" value="${esc(p.compl)}"></label>
+   <label>Bairro<input name="bairro" value="${esc(p.bairro)}"></label>
+   <label>Cidade<input name="cidade" value="${esc(p.cidade)}"></label>
+   <label>UF<input name="uf" value="${esc(p.uf)}" maxlength="2"></label>
+   <label class="full">Observação<input name="obs" value="${esc(p.obs)}" placeholder="ex.: entregar na portaria, preferir motoboy"></label>
+  </div>`;
+}
+function briCsvLinha(v){v=String(v??"");return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}
+Object.assign(ACT,{
+  briNova(){abrirDlg("Nova ação de brindes",briFormAcao(),{salvar:async f=>{
+    if(!f.nome||!f.entregaAte){toast("Informe nome e data de entrega.");return}
+    const etapas=briCronograma(f.entregaAte),div=briDividir(etapas);for(const k in div)etapas[k].resp=div[k].resp;
+    const cats=Object.fromEntries(Object.keys(BRI_CAT).map(k=>[k,+f["cat_"+k]||0]));
+    const id=await DB.add("brindes",{tipo:"acao",nome:f.nome,entregaAte:f.entregaAte,orcamento:+f.orcamento||0,categorias:cats,mensagem:f.mensagem||"",etapas,envios:{}},`criou a ação de brindes “${f.nome}” (entrega até ${fData(f.entregaAte)}) e dividiu as etapas entre as sócias`).catch(erroDB);
+    S.briAcao=id;fecharDlg();S.view="brindes";render();
+  }})},
+  briEditar(){const a=briAcao();if(!a)return;abrirDlg("Editar ação",briFormAcao(a),{salvar:async f=>{
+    const cats=Object.fromEntries(Object.keys(BRI_CAT).map(k=>[k,+f["cat_"+k]||0]));
+    await salvar(()=>DB.save("brindes",a.id,{nome:f.nome,entregaAte:f.entregaAte,orcamento:+f.orcamento||0,categorias:cats,mensagem:f.mensagem||""},`alterou a ação de brindes “${f.nome}”`));fecharDlg();
+  },botoes:`<button class="btn" data-act="briRefazer">Refazer cronograma pela data</button><button class="btn danger" data-act="briArquivar">Arquivar ação</button>`})},
+  async briRefazer(){const a=briAcao();if(!a||!confirm("Recalcular os prazos das etapas não concluídas a partir da data de entrega?"))return;
+    const c=briCronograma(a.entregaAte),up={};for(const k in c)if(!a.etapas?.[k]?.feitoEm)up[k]={prazo:c[k].prazo};
+    await salvar(()=>DB.save("brindes",a.id,{etapas:up},`recalculou os prazos da ação “${a.nome}”`));fecharDlg()},
+  async briArquivar(){const a=briAcao();if(!a||!confirm(`Arquivar “${a.nome}”? Os dados continuam guardados.`))return;await salvar(()=>DB.save("brindes",a.id,{arquivada:true},`arquivou a ação de brindes “${a.nome}”`));fecharDlg()},
+  async briDividir(){const a=briAcao();if(!a)return;const ab=Object.fromEntries(Object.entries(a.etapas||{}).filter(([,e])=>!e.feitoEm));
+    const div=briDividir(ab);await salvar(()=>DB.save("brindes",a.id,{etapas:div},`dividiu igualmente as etapas da ação “${a.nome}”: ${Object.values(div).map(x=>briNome(x.resp)).join(", ")}`))},
+  async briEtapa(d){const a=briAcao(),e=a?.etapas?.[d.k];if(!e)return;const on=d.v==="1";
+    await salvar(()=>DB.save("brindes",a.id,{etapas:{[d.k]:on?{feitoEm:agora(),feitoPor:S.me.email}:{feitoEm:null,feitoPor:null}}},`${on?"concluiu":"reabriu"} a etapa “${e.nome}” (${a.nome})`))},
+  briCobrar(){const a=briAcao();if(!a)return;const t=briResumoGrupo(a);navigator.clipboard?.writeText(t).then(()=>toast("Resumo copiado: cole no grupo do WhatsApp."),()=>{});abrirDlg("Resumo para o grupo",`<textarea rows="14" style="width:100%">${esc(t)}</textarea><div class="small muted">Cole no grupo das sócias. Quem está com etapa atrasada aparece primeiro com 🔴.</div>`)},
+  briOpcao(){const a=briAcao();if(!a)return;abrirDlg("Registrar cotação de brinde",`<div class="form">
+    <label class="full">Brinde<input name="desc" required placeholder="ex.: Panetone trufado 580g"></label><label>Loja<input name="loja"></label><label>Valor unitário (R$)<input type="number" step="0.01" min="0" name="valor" required></label>
+    <label>Entrega<select name="entrega"><option>Entrega no endereço</option><option>Só retirada na loja</option><option>Entrega no escritório</option></select></label><label class="full">Link<input name="link" placeholder="https://..."></label><label class="full">Observação<input name="obs" placeholder="prazo de entrega, quantidade mínima, promoção até..."></label></div>`,
+    {salvar:async f=>{if(!f.desc||!f.valor){toast("Informe o brinde e o valor.");return}const k=novoId();await salvar(()=>DB.save("brindes",a.id,{opcoes:{[k]:{desc:f.desc,loja:f.loja,valor:+f.valor,entrega:f.entrega,link:linkOk(f.link)?f.link:"",obs:f.obs,por:S.me.email,em:agora()}}},`registrou a cotação “${f.desc}” (${brl(+f.valor)}) na ação “${a.nome}”`));fecharDlg()}})},
+  async briEscolher(d){const a=briAcao(),o=a?.opcoes?.[d.k];if(!o)return;await salvar(()=>DB.save("brindes",a.id,{escolha:d.k},`escolheu o brinde “${o.desc}” para a ação “${a.nome}”`))},
+  briPessoa(d){const p=d.p?S.d.brindes[d.p]:null;abrirDlg(p?"Editar destinatário":"Novo destinatário",briFormPessoa(p),{salvar:async f=>{
+    if(!f.nome){toast("Informe o nome.");return}
+    const mudouEnd=p&&["cep","endereco","numero","compl","bairro","cidade","uf"].some(k=>(p[k]||"")!==(f[k]||""));
+    const dados={tipo:"pessoa",...f,uf:(f.uf||"").toUpperCase(),...(mudouEnd||!p?{confirmadoEm:mudouEnd?agora():"",confirmadoPor:mudouEnd?S.me.email:""}:{})};
+    if(p)await salvar(()=>DB.save("brindes",p.id,dados,`editou o destinatário de brindes ${f.nome}${mudouEnd?" (endereço atualizado)":""}`));
+    else await DB.add("brindes",{...dados,ativo:true},`cadastrou o destinatário de brindes ${f.nome}`).catch(erroDB);
+    const a=briAcao();if(a&&mudouEnd)await salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{endOk:true,endOkPor:S.me.email,endOkEm:agora()}}}));
+    fecharDlg();
+  },botoes:p?`<button class="btn danger" data-act="briRemover" data-p="${p.id}">Não enviar mais</button>`:""})},
+  async briRemover(d){const p=S.d.brindes[d.p];if(!p||!confirm(`Tirar ${p.nome} da lista de brindes? O cadastro fica guardado como inativo.`))return;await salvar(()=>DB.save("brindes",p.id,{ativo:false},`tirou ${p.nome} da lista de brindes`));fecharDlg()},
+  briColar(){abrirDlg("Colar lista de destinatários",`<div class="small muted">Uma pessoa por linha, campos separados por ponto e vírgula (pode colar direto de uma planilha):<br><code>Nome; Empresa; Telefone; Rua; Número; Complemento; Bairro; Cidade; UF; CEP</code><br>Se a empresa tiver o mesmo nome de um cliente do painel, a pessoa fica ligada ao cliente.</div><textarea id="briLista" rows="10" style="width:100%"></textarea>`,{txtSalvar:"Cadastrar",salvar:async()=>{
+    const ls=$("#briLista").value.split("\n").map(l=>l.split(/\t|;/).map(x=>x.trim())).filter(c=>c[0]);if(!ls.length){toast("Nada para cadastrar.");return}
+    const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+    for(const c of ls){const cli=clientesAtivos().find(x=>c[1]&&(norm(x.razao)===norm(c[1])||norm(x.fantasia)===norm(c[1])));
+      await DB.add("brindes",{tipo:"pessoa",ativo:true,nome:c[0],clienteId:cli?.id||"",empresa:cli?"":c[1]||"",telefone:c[2]||"",endereco:c[3]||"",numero:c[4]||"",compl:c[5]||"",bairro:c[6]||"",cidade:c[7]||"",uf:(c[8]||"").toUpperCase(),cep:c[9]||"",confirmadoEm:"",confirmadoPor:""}).catch(erroDB)}
+    await DB.log(`cadastrou ${ls.length} destinatário(s) de brindes colando uma lista`);fecharDlg();toast(`${ls.length} destinatário(s) cadastrados.`);
+  }})},
+  briCsv(){const a=briAcao(),env=a?.envios||{};const ps=briPessoas().filter(p=>env[p.id]?.incluir!==false);
+    const cab=["Nome","Empresa","Telefone","Rua","Número","Complemento","Bairro","Cidade","UF","CEP","Endereço confirmado","Envio"];
+    const csv="﻿"+[cab,...ps.map(p=>[p.nome,briEmpresa(p),p.telefone,p.endereco,p.numero,p.compl,p.bairro,p.cidade,p.uf,p.cep,env[p.id]?.endOk?"sim":"não",BRI_MET[env[p.id]?.metodo||"correios"]])].map(l=>l.map(briCsvLinha).join(";")).join("\r\n");
+    const u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const l=document.createElement("a");l.href=u;l.download=`destinatarios-${(a?.nome||"brindes").replace(/\W+/g,"-")}.csv`;l.click();setTimeout(()=>URL.revokeObjectURL(u),3000);
+    DB.log(`baixou a lista de endereços de brindes (${ps.length} pessoas)`)},
+  async briPedir(d){const a=briAcao(),p=S.d.brindes[d.p];if(!a||!p)return;const t=briMsgEndereco(p),f=fone(p.telefone);
+    if(f)window.open(`https://wa.me/${f}?text=${encodeURIComponent(t)}`,"_blank","noopener");else{navigator.clipboard?.writeText(t);toast("Mensagem copiada (sem telefone cadastrado).")}
+    await salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{pedidoEm:agora(),pedidoPor:S.me.email}}},`pediu a ${p.nome} a confirmação do endereço (${a.nome})`))},
+  async briConfirmar(d){const a=briAcao(),p=S.d.brindes[d.p];if(!a||!p)return;
+    await salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{endOk:true,endOkPor:S.me.email,endOkEm:agora()}}},`confirmou o endereço de ${p.nome} (${a.nome})`));
+    await salvar(()=>DB.save("brindes",p.id,{confirmadoEm:agora(),confirmadoPor:S.me.email}))},
+  briEnviado(d){const a=briAcao(),p=S.d.brindes[d.p];if(!a||!p)return;abrirDlg("Registrar envio",`<div class="form"><label>Data<input type="date" name="data" value="${isoData(new Date())}"></label><label>Código de rastreio<input name="rastreio"></label><label>Custo do envio (R$, lança em gastos)<input type="number" step="0.01" min="0" name="custo"></label>
+    <label>Pago por<select name="pagoPor"><option value="aquarela">Conta da Aquarela</option>${sociasAtivas().map(s=>`<option value="${s.id}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)} (reembolsar)</option>`).join("")}</select></label></div>`,{salvar:async f=>{
+    const e=a.envios?.[p.id]||{};
+    await salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{enviadoEm:f.data||isoData(new Date()),enviadoPor:S.me.email,rastreio:f.rastreio||"",metodo:e.metodo||"correios"}}},`registrou o envio do brinde de ${p.nome} (${BRI_MET[e.metodo||"correios"]})`));
+    if(+f.custo)await DB.add("brindes",{tipo:"gasto",acaoId:a.id,desc:`Envio — ${p.nome}`,categoria:"envio",valor:+f.custo,data:f.data,pagoPor:f.pagoPor},`lançou gasto de ${brl(+f.custo)} com envio (${a.nome})`).catch(erroDB);
+    fecharDlg()}})},
+  async briEntregue(d){const a=briAcao(),p=S.d.brindes[d.p];if(!a||!p)return;await salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{entregueEm:agora(),entregueConfPor:S.me.email}}},`marcou como entregue o brinde de ${p.nome}`))},
+  briGasto(){const a=briAcao();if(!a)return;abrirDlg("Lançar gasto",`<div class="form"><label class="full">O quê<input name="desc" required placeholder="ex.: 20 panetones, impressão de cartões"></label>
+    <label>Categoria<select name="categoria">${Object.entries(BRI_CAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><label>Valor (R$)<input type="number" step="0.01" min="0" name="valor" required></label><label>Data<input type="date" name="data" value="${isoData(new Date())}"></label>
+    <label>Pago por<select name="pagoPor"><option value="aquarela">Conta da Aquarela</option>${sociasAtivas().map(s=>`<option value="${s.id}">${esc(s.nome)} (reembolsar)</option>`).join("")}</select></label><label class="full">Link do comprovante (Drive/OneDrive)<input name="comprovante"></label></div>`,
+    {salvar:async f=>{if(!f.desc||!f.valor){toast("Informe o que foi comprado e o valor.");return}
+      await DB.add("brindes",{tipo:"gasto",acaoId:a.id,desc:f.desc,categoria:f.categoria,valor:+f.valor,data:f.data,pagoPor:f.pagoPor,comprovante:linkOk(f.comprovante)?f.comprovante:""},`lançou gasto de ${brl(+f.valor)} — ${f.desc} (${a.nome})${f.pagoPor!=="aquarela"?", pago por "+primeiro(f.pagoPor):""}`).catch(erroDB);fecharDlg()}})},
+  async briReemb(d){const g=S.d.brindes[d.id];if(!g)return;await salvar(()=>DB.save("brindes",g.id,{reembolsado:true,reembolsadoEm:agora()},`registrou o reembolso de ${brl(+g.valor)} a ${primeiro(g.pagoPor)} (${g.desc})`))}
+});
+function briChange(t){
+  const a=briAcao(),k=t.dataset.bri;
+  if(k==="acao"){S.briAcao=t.value;render();return}
+  if(!a)return;
+  if(k==="resp"){const e=a.etapas[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{etapas:{[t.dataset.k]:{resp:t.value}}},`passou a etapa “${e.nome}” para ${t.value?briNome(t.value):"ninguém"} (${a.nome})`));return}
+  if(k==="prazo"){const e=a.etapas[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{etapas:{[t.dataset.k]:{prazo:t.value}}},`mudou o prazo de “${e.nome}” para ${fData(t.value)} (${a.nome})`));return}
+  const p=S.d.brindes[t.dataset.p];if(!p)return;
+  if(k==="incluir"){salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{incluir:t.checked}}},`${t.checked?"incluiu":"tirou"} ${p.nome} ${t.checked?"na":"da"} ação “${a.nome}”`));return}
+  if(k==="metodo"){salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{metodo:t.value}}},`definiu envio por ${BRI_MET[t.value]} para ${p.nome}`));return}
+}
+
 /* eventos */
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
@@ -1690,6 +1940,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
+  if(t.dataset.bri){briChange(t);return}
   if(t.id==="tribBusca"){const v=t.value.trim().toLowerCase(),dv=v.replace(/\D/g,"");const c=clientesAtivos().find(c=>`${nomeCli(c)} — ${c.cnpj||"sem CNPJ"}`.toLowerCase()===v)||clientesAtivos().find(c=>nomeCli(c).toLowerCase().includes(v)||(dv.length>=8&&String(c.cnpj||"").replace(/\D/g,"").startsWith(dv)));if(c){escolherCliTrib(c.id);render()}else if(v)toast("Nenhum cliente encontrado com essa busca.");return}
   if(t.dataset.ob){DLG.ov[t.dataset.ob]=t.checked;renderObChecks();return}
   if(t.dataset.respCli){

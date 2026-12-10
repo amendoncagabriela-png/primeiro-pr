@@ -122,3 +122,22 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 áreas de topo e base do app). Capa com título e abertura, uma página por grupo de quadros e um
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
+
+## Brindes de fim de ano
+
+Aba **Brindes**: cada ação (ex.: Natal 2026) tem data de entrega, orçamento por categoria (brinde,
+cartão e gráfica, embalagem, envio) e um cronograma com dona e prazo para cada etapa: orçamento,
+lista, confirmação de endereços, decisão do brinde, compra, cartão, kits, envio e conferência. O
+cronograma é contado para trás a partir da data de entrega (se já estiver em cima da hora, ele é
+comprimido até hoje) e as etapas são divididas igualmente entre as sócias, inclusive quem ainda só
+está cadastrada pelas iniciais. Etapa atrasada aparece no Painel de cada sócia, e “Copiar resumo
+para o grupo” gera a cobrança pronta para o WhatsApp.
+
+Destinatários (sócios das empresas clientes e parceiros) ficam guardados de um ano para o outro:
+a cada ação só se pede a confirmação do endereço (botão abre o WhatsApp com a mensagem pronta).
+Cotações, escolha do brinde, envio (Correios, motoboy, em mãos), rastreio e gastos ficam
+registrados com quem fez; gasto pago do bolso de uma sócia aparece como reembolso pendente.
+Os endereços ficam só no banco do painel (Firestore), nunca no repositório.
+
+**Ao atualizar o painel com esta aba**, publique de novo as regras: Firebase → Firestore Database →
+Regras → colar `aquarela/firestore.rules` → Publicar (a coleção nova `brindes` precisa da regra).
