@@ -669,7 +669,7 @@ const ANEXO_ATIV={I:"comercio",II:"industria",III:"servIII",IV:"servIV",V:"servV
 function usarPastas(c){
   const f=c.fiscal;if(!f)return;
   if(f.receita12>0)S.sim.receita=Math.round(f.receita12);
-  if(f.semFolha)S.sim.folha=0;
+  if(f.folha12>0)S.sim.folha=Math.round(f.folha12);else if(f.semFolha)S.sim.folha=0;
   if(f.anexo&&!c.ativ)S.sim.ativ=ANEXO_ATIV[f.anexo]||S.sim.ativ;
 }
 function anexoDoSim(p,rec,fol){const a=ATIV[p.ativ]||ATIV.servIII;return a.fatorR?(rec>0&&fol/rec>=.28?"III":"V"):a.anexo}
@@ -699,7 +699,7 @@ function dadosComparativo(c){
     add("par","Imposto pago",`${esc(f.impostoNome||"imposto")} de ${brl(ii)} nos ${ms.length} documentos lidos, ${pct(ii/rr)} da receita deles (faltam meses para fechar 12).`);
   }else if(c.regime==="SN"&&ms.length)add("par","Imposto pago","sem DAS no período lido.");
   // 3. folha
-  if(fol>0)add("ok","Folha e pró-labore 12 meses",brl(fol));
+  if(fol>0)add(f.folha12>0&&/confirmar/i.test(f.folhaNota||"")?"par":"ok","Folha e pró-labore 12 meses",brl(fol)+(f.folha12>0?`${Math.abs(fol-f.folha12)>1?` <span class="muted">(nas pastas: ${brl(f.folha12)})</span>`:""}. ${esc(f.folhaNota||"")}`:""));
   else if(f.semFolha)add("ok","Folha e pró-labore 12 meses",esc(f.folhaNota||"sem folha"));
   else add("fal","Folha e pró-labore 12 meses",esc(f.folhaNota||"Não informado.")+" Define o Fator R e a contribuição patronal no Presumido e no Real. Fonte: resumo da folha, eSocial ou recibos de pró-labore.");
   // 4. atividade e anexo
@@ -710,13 +710,14 @@ function dadosComparativo(c){
     else add(c.ativ?"par":"fal","Atividade e anexo",c.ativ?"atividade cadastrada, sem confirmação pelos recibos.":"não confirmados. Confira o CNAE e o anexo no extrato do PGDAS-D.");
   }
   // 5. ISS
-  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100));
-  else add("fal","ISS do município (%)","precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
+  const mun=f.municipio?` (${esc(f.municipio)})`:"";
+  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100)+mun);
+  else add("fal","ISS do município (%)"+mun,f.issNota?esc(f.issNota):"precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
   // 6. encargos e Lucro Real
   if(fol>0)add("par","RAT × FAP e terceiros",`usando ${esc(p.rat)}% e ${esc(p.terceiros)}% (padrão): confira no eSocial ou na DCTFWeb.`);
   add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): use a DRE e o balancete para o número real.`);
   const nFal=it.filter(x=>x.startsWith('<li class="fal"')).length+(f.faltam||[]).length;
-  const dif=f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1;
+  const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1);
   const docs=ms.length?`<details style="margin-top:6px"><summary class="small"><b>Documentos lidos (${ms.length})</b> · ${esc(f.fonte||"")} · atualizado em ${fData(f.atualizadoEm)}</summary>
     <div class="tw"><table><tr><th>Competência</th><th class="num">Receita</th><th class="num">${esc(f.impostoNome||"Imposto")}</th><th class="num">%</th><th></th></tr>${ms.map(m=>`<tr><td>${ymTxt(m.comp)}</td><td class="num">${brl(m.receita)}</td><td class="num">${m.imposto!=null?brl(m.imposto):"—"}</td><td class="num">${m.imposto!=null&&m.receita?pct(m.imposto/m.receita):"—"}</td><td>${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener">abrir</a>`:""}</td></tr>`).join("")}</table></div></details>`:"";
   return `<div class="card" style="background:var(--bg)"><div class="bar" style="margin:0"><b>Dados para o comparativo</b>${nFal?`<span class="chip c-atrasada">${nFal} faltando</span>`:`<span class="chip c-entregue">completo</span>`}<span class="grow"></span>${dif?`<button class="btn sm" data-act="simUsarPastas">Usar os dados das pastas</button>`:""}</div>

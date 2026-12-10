@@ -56,7 +56,8 @@ resumo antes de gravar e:
   defina as iniciais de cada sócia em Equipe para o nome aparecer;
 - registra a importação no histórico em nome de quem importou.
 - atualiza o bloco `fiscal` de clientes já cadastrados (receita lida nos recibos do PGDAS-D ou nas
-  apurações, imposto pago, anexo conferido com as tabelas da LC 123/2006, o que falta nas pastas);
+  apurações, imposto pago, anexo conferido com as tabelas da LC 123/2006, o que falta nas pastas;
+  folha de 12 meses `folha12`, `municipio` e `issNota` quando lidos na declaração completa do PGDAS-D);
   um arquivo só com `cnpj` + `fiscal` não cria clientes novos.
 
 Em **Tributação**, ao escolher o cliente, o cartão “Dados para o comparativo” mostra esses dados com o
