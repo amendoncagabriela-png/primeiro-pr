@@ -101,6 +101,10 @@ tr.atual td:first-child{box-shadow:inset 4px 0 var(--cor)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:10px 16px;border-radius:8px;z-index:99;max-width:90vw;font-size:.9rem}
 .empty{padding:20px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:10px}
 .pre{white-space:pre-wrap}
+.blocos .lead{font-size:1.05em;font-weight:600;margin:0 0 8px}.blocos p{margin:0 0 8px}
+.blocos .q{background:var(--cor2);border-left:5px solid var(--cor);border-radius:8px;padding:8px 12px;margin:8px 0}.blocos .q h4{margin:0 0 4px;color:var(--cor);font-size:.95em;text-transform:uppercase;letter-spacing:.4px}.blocos .q ul{margin:0;padding-left:20px}
+.blocos .dest{background:#fdecef;border:2px solid #b93f4f;border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:600;color:#7a1f2f}
+.slides{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px}.slides img{height:360px;border:1px solid var(--line);border-radius:8px;flex:none}
 img.prev{max-width:100%;border:1px solid var(--line);border-radius:8px}
 .legal li{margin-bottom:5px}
 .sug{border-top:1px solid var(--line);padding:8px 0}.sug .small{margin-top:2px}
@@ -676,6 +680,7 @@ function usarPastas(c){
   if(f.receita12>0)S.sim.receita=Math.round(f.receita12);
   if(f.folha12>0)S.sim.folha=Math.round(f.folha12);else if(f.semFolha)S.sim.folha=0;
   if(f.despesas12!=null)S.sim.despesas=Math.round(f.despesas12);
+  if(f.issAliq>0)S.sim.local=f.issAliq;
   if(f.anexo&&!c.ativ)S.sim.ativ=ANEXO_ATIV[f.anexo]||S.sim.ativ;
 }
 function anexoDoSim(p,rec,fol){const a=ATIV[p.ativ]||ATIV.servIII;return a.fatorR?(rec>0&&fol/rec>=.28?"III":"V"):a.anexo}
@@ -740,14 +745,14 @@ function dadosComparativo(c){
   }
   // 5. ISS
   const mun=f.municipio?` (${esc(f.municipio)})`:"";
-  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100)+mun);
+  if(+p.local>0)add("ok","ISS fora do Simples",pct(+p.local/100)+mun+(f.issAliq>0&&+p.local===+f.issAliq&&f.issNota?`: ${esc(f.issNota)}`:""));
   else add("fal","ISS do município (%)"+mun,f.issNota?esc(f.issNota):"precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
   // 6. encargos e Lucro Real
   if(fol>0)add("par","RAT × FAP e terceiros",`usando ${esc(p.rat)}% e ${esc(p.terceiros)}% (padrão): confira no eSocial ou na DCTFWeb.`);
   if(p.despesas!==""&&p.despesas!=null&&!isNaN(+p.despesas))add("ok","Despesas 12 meses (Lucro Real)",`${brl(+p.despesas)}: o Lucro Real calcula o lucro com a receita, a folha, os tributos e as despesas.${f.despesasNota?" "+esc(f.despesasNota):""}`);
   else add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): informe as despesas dos 12 meses (DRE ou balancete) para calcular o lucro.`);
   const nFal=it.filter(x=>x.startsWith('<li class="fal"')).length+(f.faltam||[]).length;
-  const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1)||(f.despesas12!=null&&String(p.despesas)!==String(Math.round(f.despesas12)));
+  const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1)||(f.despesas12!=null&&String(p.despesas)!==String(Math.round(f.despesas12)))||(f.issAliq>0&&+p.local!==+f.issAliq);
   const docs=ms.length?`<details style="margin-top:6px"><summary class="small"><b>Documentos lidos (${ms.length})</b> · ${esc(f.fonte||"")} · atualizado em ${fData(f.atualizadoEm)}</summary>
     <div class="tw"><table><tr><th>Competência</th><th class="num">Receita</th><th class="num">${esc(f.impostoNome||"Imposto")}</th><th class="num">%</th><th></th></tr>${ms.map(m=>`<tr><td>${ymTxt(m.comp)}</td><td class="num">${brl(m.receita)}</td><td class="num">${m.imposto!=null?brl(m.imposto):"—"}</td><td class="num">${m.imposto!=null&&m.receita?pct(m.imposto/m.receita):"—"}</td><td>${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener">abrir</a>`:""}</td></tr>`).join("")}</table></div></details>`:"";
   return `<div class="card" style="background:var(--bg)"><div class="bar" style="margin:0"><b>Dados para o comparativo</b>${nFal?`<span class="chip c-atrasada">${nFal} faltando</span>`:`<span class="chip c-entregue">completo</span>`}<span class="grow"></span>${dif?`<button class="btn sm" data-act="simUsarPastas">Usar os dados das pastas</button>`:""}</div>
@@ -797,17 +802,32 @@ async function carregarSugestoes(forcar){
   S.sugCarregando=false;agendar();
 }
 const PRIO={alta:"c-atrasada",media:"c-proxima",baixa:"c-pendente"};
+// clientes do painel ligados à sugestão (o arquivo público não tem dados de clientes: a ligação é feita aqui)
+function temFolhaCli(c){return !!(c.temFolha||c.fiscal?.folha12>0||c.fiscal?.semFolha===false&&!/sem folha/i.test(c.fiscal?.folhaNota||""))}
+function clientesAlvo(x){
+  const a=x.alvo||{},reg=(a.regimes||x.regimes||[]).filter(r=>REGIMES[r]);
+  if(!reg.length&&!a.folha&&!a.receitaMin&&!(a.palavras||[]).length)return null;
+  return clientesAtivos().filter(c=>{
+    if(reg.length&&!reg.includes(c.regime))return false;
+    if(a.folha&&!temFolhaCli(c))return false;
+    if(a.receitaMin&&!(+c.fiscal?.receita12>=a.receitaMin))return false;
+    if((a.palavras||[]).length){const sa=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),t=sa([c.atividades,c.ativ,c.obs,c.fiscal?.anexoNota,...(c.fiscal?.notas||[])].join(" "));if(!a.palavras.some(w=>t.includes(sa(w))))return false}
+    return true;
+  });
+}
+const QUANDO=new Proxy({},{get:(_,k)=>{const n=+k,ano=new Date().getFullYear();return !n?undefined:n<=ano?[`Já vale ${n<ano?"desde":"em"} ${n}`,"c-entregue"]:[`Muda em ${n}`,"c-proxima"]}});
 function sugStatus(id){return S.d.parametros.sugestoes?.itens?.[id]}
 function vSugestoes(){
   if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
   const l=[...(S.sug.sugestoes||[])].sort((a,b)=>(b.semana||"").localeCompare(a.semana||"")||({alta:0,media:1,baixa:2}[a.prioridade]??3)-({alta:0,media:1,baixa:2}[b.prioridade]??3));
   const novas=l.filter(x=>!sugStatus(x.id)),vistas=l.filter(x=>sugStatus(x.id));
-  const item=x=>{const st=sugStatus(x.id);return `<div class="sug">
-    <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span><b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
-     ${st?`<span class="small muted">${st.st==="rascunho"?"virou rascunho":"descartada"} por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:`<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
+  const item=x=>{const st=sugStatus(x.id),cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
+    <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span>${qd?`<span class="chip ${qd[1]}">${qd[0]}</span>`:""}<b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
+     ${st?`<span class="small muted">${st.st==="rascunho"?"virou rascunho":"descartada"} por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho de novo</button>`:`<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
     <div class="small">${esc(x.resumo||"")}</div>
     ${x.porque?`<div class="small"><b>Por que importa:</b> ${esc(x.porque)}</div>`:""}
     ${x.afeta?`<div class="small"><b>Afeta:</b> ${esc(x.afeta)}</div>`:""}
+    ${cl?`<details class="small"><summary><b>Clientes do painel ligados a este tema: ${cl.length}</b></summary>${cl.length?cl.map(c=>esc(nomeCli(c))).join(" · "):`<span class="muted">nenhum com os dados atuais</span>`}</details>`:""}
     <div class="small"><b>Fontes:</b> 1) ${x.fonte1?fonteHtml(x.fonte1):"—"} · 2) ${x.fonte2?fonteHtml(x.fonte2):`<span style="color:var(--bad)">só uma fonte</span>`}</div>
     ${x.conferir?`<div class="small" style="color:var(--warn)">⚠ Antes de publicar: ${esc(x.conferir)}</div>`:""}</div>`};
   return `<div class="card"><div class="bar" style="margin:0"><b>Sugestões da semana</b>${novas.length?`<span class="badge">${novas.length}</span>`:""}<span class="small muted">${S.sug.periodo?"pesquisa de "+esc(S.sug.periodo):""}${S.sug.geradoEm?" · gerada em "+fDH(S.sug.geradoEm):""}</span><span class="grow"></span><button class="btn sm" data-act="sugRecarregar">Atualizar</button></div>
@@ -833,7 +853,12 @@ function formInf(i){
    <label>Para quem<select name="pubTipo"><option value="todos">Todos os clientes</option><option value="regime" ${pub.tipo==="regime"?"selected":""}>Clientes de um regime</option><option value="clientes" ${pub.tipo==="clientes"?"selected":""}>Clientes escolhidos</option></select></label>
    <div class="full"><div class="small muted">Regimes (se “Clientes de um regime”)</div><div class="checks">${Object.entries(REGIMES).map(([k,v])=>`<label><input type="checkbox" name="pubRegimes[]" value="${k}" ${(pub.regimes||[]).includes(k)?"checked":""}> ${v}</label>`).join("")}</div></div>
    <label class="full">Clientes (se “Clientes escolhidos” — Ctrl/Cmd para vários)<select multiple name="pubClientes" size="5">${clientesAtivos().map(c=>`<option value="${c.id}" ${(pub.clientes||[]).includes(c.id)?"selected":""}>${esc(nomeCli(c))}</option>`).join("")}</select></label>
-   <label class="full">Texto para o cliente (curto e direto; vai na imagem e no PDF)<textarea name="texto">${esc(i.texto)}</textarea></label>
+   <label class="full">Texto para o cliente (curto e direto; vai na imagem, no PDF e no Instagram)<textarea name="texto" rows="14">${esc(i.texto)}</textarea></label>
+   <label class="full">Chamada da capa do Instagram (opcional; frase curta que faz parar de rolar a tela; *palavra* fica em destaque)<input name="gancho" value="${esc(i.gancho)}" maxlength="110" placeholder="Sua nota fiscal *muda em janeiro*. Você já sabe o quê?"></label>
+   <label>Número de destaque (capa A)<input name="numero" value="${esc(i.numero)}" maxlength="14" placeholder="10,4% · R$ 50 mil"></label>
+   <label>Selo da capa<input name="selo" value="${esc(i.selo)}" maxlength="26" placeholder="PRAZO · NOVIDADE · 2027"></label>
+   <label>Modelo da capa<select name="capa"><option value="">Automático (alterna A, B e C)</option>${Object.entries(CAPAS).map(([k,v])=>`<option value="${k}" ${i.capa===k?"selected":""}>${v}</option>`).join("")}</select></label>
+   <div class="full small muted">Para separar em quadros: <b>## Título do quadro</b> · <b>- tópico</b> (um por linha) · <b>! destaque</b> (prazo ou atenção) · a primeira frase sem marcação vira a chamada. Linha em branco separa os blocos.</div>
    <label class="full">Fonte 1 — norma oficial (título e link)<input name="fonte1" value="${esc(i.fonte1)}" placeholder="Lei nº ... — https://www.planalto.gov.br/..."></label>
    <label class="full">Fonte 2 — outra base confiável (título e link)<input name="fonte2" value="${esc(i.fonte2)}" placeholder="Receita Federal / CFC / CRC / Sefaz — https://..."></label>
   </div>`;
@@ -845,7 +870,7 @@ function abrirInf(id){
   const dest=destinatarios(i);
   abrirDlg(i.titulo,`
    <div class="bar">${stInf(i)}<span class="small muted">${esc(i.area)} · criado por ${esc(nomeDe(i.criadoPor))} em ${fDH(i.criadoEm)} · texto de ${esc(nomeDe(i.autorConteudo))}${i.conferidoPor?` · conferido por ${esc(nomeDe(i.conferidoPor))} em ${fDH(i.conferidoEm)}`:""}</span></div>
-   <div class="card pre">${esc(i.texto)}</div>
+   <div class="card">${blocosHtml(i.texto)}</div>
    <div class="small"><b>Fontes</b><br>1) ${i.fonte1?fonteHtml(i.fonte1):`<span style="color:var(--bad)">faltando</span>`}<br>2) ${i.fonte2?fonteHtml(i.fonte2):`<span style="color:var(--bad)">faltando</span>`}</div>
    <div class="small" style="margin-top:8px"><b>Leitura pela equipe:</b> ${lidos({...i,lidoPor:{...i.lidoPor,[S.me.email]:i.lidoPor?.[S.me.email]||agora()}})}</div>
    ${!i.conferidoPor&&i.autorConteudo===S.me.email?`<div class="alert warn">Você escreveu este texto: a conferência precisa ser feita por outra sócia.</div>`:""}
@@ -853,7 +878,7 @@ function abrirInf(id){
    <h3>Enviar aos clientes (${Object.keys(i.envios||{}).length}/${dest.length} enviados)</h3>
    ${i.conferidoPor?`<div class="tw"><table>${dest.map(c=>`<tr><td>${esc(nomeCli(c))}</td><td class="small">${i.envios?.[c.id]?`enviado por ${esc(primeiro(i.envios[c.id].por))} em ${fDH(i.envios[c.id].em)}`:""}</td><td>${c.whatsapp?`<button class="btn sm" data-act="infWa" data-id="${id}" data-cli="${c.id}">WhatsApp</button>`:`<span class="small muted">sem WhatsApp</span>`} <button class="btn sm" data-act="infImg" data-id="${id}" data-cli="${c.id}">Imagem</button> ${i.envios?.[c.id]?"":`<button class="btn sm" data-act="infMarca" data-id="${id}" data-cli="${c.id}">Marcar enviado</button>`}</td></tr>`).join("")||`<tr><td class="muted">Nenhum cliente no público escolhido.</td></tr>`}</table></div>
    <p class="small muted">No WhatsApp: o botão abre a conversa com o texto pronto. Anexe a imagem (no celular, “Imagem” abre o compartilhamento direto).</p>`:`<div class="muted small">Disponível depois da conferência.</div>`}
-  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}">Excluir</button>`}`});
+  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="feed">Instagram: feed</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="stories">Instagram: stories</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}">Excluir</button>`}`});
 }
 
 /* ---------- E-mail ---------- */
@@ -928,6 +953,7 @@ function vEquipe(){
     <label>Subtítulo nas artes<input id="cfSub" value="${esc(c.subtitulo||"assessoria contábil")}"></label>
     <label>Cor de destaque<input id="cfCor" type="color" value="${esc(c.cor||"#5a3c6b")}"></label>
     <label>WhatsApp do escritório (rodapé das artes)<input id="cfZap" value="${esc(c.zap)}"></label>
+    <label>Instagram do escritório (@ nas artes)<input id="cfInsta" value="${esc(c.insta??"@aquarecontabil")}"></label>
     <label class="full">Endereço do webmail da empresa<input id="cfWeb" value="${esc(c.webmail)}" placeholder="https://outlook.office.com/mail/"></label>
     <label class="full">Pasta raiz de backups (OneDrive ou Google Drive)<input id="cfOne" value="${esc(c.onedrive)}"></label>
     <label>Acompanhar obrigações desde (competência)<input id="cfDesde" type="month" value="${esc(c.desde||ymHoje())}"></label>
@@ -971,12 +997,79 @@ function quebrar(x,t,maxW){
   }
   return out;
 }
+/* ---------- Texto em quadros: "## título", "- tópico", "! destaque"; linha em branco separa blocos ---------- */
+function blocos(texto){
+  const out=[];let q=null,branco=false;
+  for(const bruta of String(texto||"").split("\n")){
+    const l=bruta.trim();
+    if(!l){branco=true;continue}
+    let m;
+    if((m=l.match(/^#{1,3}\s*(.+)$/))){q={k:"q",titulo:m[1].trim(),itens:[]};out.push(q)}
+    else if((m=l.match(/^[-•*]\s+(.+)$/))){if(!q||q.fechado){q={k:"q",titulo:"",itens:[]};out.push(q)}q.itens.push(m[1].trim())}
+    else if((m=l.match(/^!\s*(.+)$/))){out.push({k:"d",t:m[1].trim()});q=null}
+    else if(q&&!branco&&q.itens.length){q.itens[q.itens.length-1]+=" "+l}
+    else if(q&&!branco&&!q.itens.length&&q.titulo){q.itens.push(l)}
+    else{const ult=out[out.length-1];if(ult&&ult.k==="p"&&!branco)ult.t+=" "+l;else out.push({k:"p",t:l});q=null}
+    branco=false;
+  }
+  const i=out.findIndex(b=>b.k==="p");if(i===0)out[0].lead=true;
+  return out;
+}
+function blocosHtml(texto){
+  return `<div class="blocos">${blocos(texto).map(b=>b.k==="p"?`<p class="${b.lead?"lead":""}">${esc(b.t)}</p>`:b.k==="d"?`<div class="dest">⚠ ${esc(b.t)}</div>`:`<div class="q">${b.titulo?`<h4>${esc(b.titulo)}</h4>`:""}<ul>${b.itens.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+}
+function textoWhats(texto){
+  return blocos(texto).map(b=>b.k==="p"?b.t:b.k==="d"?`⚠️ *${b.t}*`:`${b.titulo?`*${b.titulo}*\n`:""}${b.itens.map(x=>"• "+x).join("\n")}`).join("\n\n");
+}
+const FONTE_ARTE="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+// fonte Inter embutida para as artes saírem iguais em qualquer aparelho
+const FONTES_OK=Promise.all([["Inter",400,"Inter-Regular"],["Inter",600,"Inter-SemiBold"],["Inter",700,"Inter-Bold"],["Inter Display",800,"InterDisplay-ExtraBold"],["Inter Display",900,"InterDisplay-Black"]]
+  .map(([f,w,a])=>typeof FontFace==="undefined"?null:new FontFace(f,`url(fontes/${a}.woff2)`,{weight:String(w)}).load().then(ff=>document.fonts.add(ff)).catch(()=>null)));
+// desenha (ou só mede, com x=null no modo medir) os blocos a partir de y; devolve o y final
+function pintarBlocos(x,bl,X,y,w,base,medir){
+  const F=FONTE_ARTE,cor=cfg().cor||"#5a3c6b",gap=base*.7;
+  const linhas=(t,fonte,larg)=>{x.font=fonte;return quebrar(x,t,larg)};
+  for(const b of bl){
+    if(b.k==="p"){
+      const tam=b.lead?base*1.12:base,f=`${b.lead?600:400} ${tam}px ${F}`,ls=linhas(b.t,f,w);
+      if(!medir){x.fillStyle=b.lead?"#2b2340":"#333";x.font=f;ls.forEach((l,i)=>x.fillText(l,X,y+tam*(1.05+i*1.38)))}
+      y+=tam*(.35+ls.length*1.38)+gap;
+    }else if(b.k==="d"){
+      const tam=base*.98,f=`700 ${tam}px ${F}`,pad=base*.75,ic=base*1.5,ls=linhas(b.t,f,w-pad*2-ic-12),h=ls.length*tam*1.36+pad*2;
+      if(!medir){x.fillStyle="#fdecef";x.strokeStyle="#b93f4f";x.lineWidth=4;x.beginPath();x.roundRect(X,y,w,h,18);x.fill();x.stroke();
+        x.fillStyle="#b93f4f";x.beginPath();x.arc(X+pad+ic/2,y+pad+ic/2,ic/2,0,7);x.fill();x.fillStyle="#fff";x.font=`900 ${ic*.75}px ${F}`;x.textAlign="center";x.fillText("!",X+pad+ic/2,y+pad+ic*.76);x.textAlign="left";
+        x.fillStyle="#7a1f2f";x.font=f;ls.forEach((l,i)=>x.fillText(l,X+pad+ic+12,y+pad+tam*(1.02+i*1.36)))}
+      y+=h+gap;
+    }else{
+      const tt=base*.8,ti=base*.94,pad=base*.7,ind=base*1.1;
+      const fT=`800 ${tt}px ${F}`,fI=`400 ${ti}px ${F}`;
+      const tl=b.titulo?linhas(b.titulo.toUpperCase(),fT,w-pad*2-10):[];
+      const its=b.itens.map(t=>linhas(t,fI,w-pad*2-10-ind));
+      const h=pad*2+tl.length*tt*1.3+(tl.length?base*.35:0)+its.reduce((a,l)=>a+l.length*ti*1.34+base*.22,0)-base*.22;
+      if(!medir){
+        x.fillStyle=cor+"14";x.beginPath();x.roundRect(X,y,w,h,18);x.fill();x.fillStyle=cor;x.beginPath();x.roundRect(X,y,10,h,[18,0,0,18]);x.fill();
+        let yy=y+pad;x.font=fT;x.fillStyle=cor;tl.forEach(l=>{yy+=tt*1.3;x.fillText(l,X+pad+10,yy-tt*.28)});if(tl.length)yy+=base*.35;
+        x.font=fI;its.forEach(ls=>{x.fillStyle=cor;x.beginPath();x.arc(X+pad+10+ind*.35,yy+ti*.62,ti*.17,0,7);x.fill();x.fillStyle="#2b2b2b";ls.forEach((l,i)=>x.fillText(l,X+pad+10+ind,yy+ti*(.98+i*1.34)));yy+=ls.length*ti*1.34+base*.22});
+      }
+      y+=h+gap;
+    }
+  }
+  return y;
+}
+// maior fonte (entre max e min) em que os blocos cabem na altura disponível
+function caber(x,bl,w,alt,max,min){for(let b=max;b>=min;b-=1){if(pintarBlocos(x,bl,0,0,w,b,true)<=alt)return b}return min}
 const IMG={};
-for(const k of ["logo-colorido","onda"]){const i=new Image();i.src="img/"+k+".png";IMG[k]=i}
+for(const k of ["logo-colorido","logo-branco","onda"]){const i=new Image();i.src="img/"+k+".png";IMG[k]=i}
 const pronta=i=>i&&i.complete&&i.naturalWidth>0;
 function arte({titulo,area,texto,para,rodape,rascunho}){
-  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
-  const x=c.getContext("2d"),cor=cfg().cor||"#5a3c6b",F="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const W=1080,F=FONTE_ARTE,bl=blocos(texto);
+  // a altura cresce (até 1920, o formato vertical) quando o texto não cabe com fonte legível
+  let H=1350;
+  {const m=document.createElement("canvas").getContext("2d");m.font=`800 54px ${F}`;
+   const y0=300+(area?50:0)+(para?50:0)+Math.min(4,quebrar(m,titulo,952).length)*64+34;
+   const prec=pintarBlocos(m,bl,0,0,952,28,true);if(y0+prec+330>H)H=Math.min(1920,Math.ceil(y0+prec+330))}
+  const c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d"),cor=cfg().cor||"#5a3c6b";
   x.fillStyle="#fff";x.fillRect(0,0,W,H);
   // faixa fina com o degradê da marca
   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#3c427b");g.addColorStop(.55,"#643962");g.addColorStop(1,"#b93f4f");
@@ -991,12 +1084,9 @@ function arte({titulo,area,texto,para,rodape,rascunho}){
   if(para){x.fillStyle="#6b6b6b";x.font=`400 30px ${F}`;x.fillText("Para: "+para,64,y+12);y+=50}
   x.fillStyle="#2b2340";x.font=`800 54px ${F}`;
   for(const l of quebrar(x,titulo,952).slice(0,4)){y+=64;x.fillText(l,64,y)}
-  y+=30;
-  const fimTexto=H-330;
-  let tam=36,linhas;
-  for(;tam>=22;tam-=2){x.font=`400 ${tam}px ${F}`;linhas=quebrar(x,texto,952);if(y+linhas.length*tam*1.42<=fimTexto)break}
-  x.fillStyle="#333";
-  for(const l of linhas){y+=tam*1.42;if(y>fimTexto){x.fillText("…",64,y);break}x.fillText(l,64,y)}
+  y+=34;
+  const fimTexto=H-330,base=caber(x,bl,952,fimTexto-y,36,20);
+  x.save();x.beginPath();x.rect(0,y,W,fimTexto-y+20);x.clip();pintarBlocos(x,bl,64,y,952,base,false);x.restore();
   // rodapé: onda da identidade visual + faixa sólida
   if(pronta(IMG.onda))x.drawImage(IMG.onda,0,H-120-200,W,200);
   const g2=x.createLinearGradient(0,0,W,0);g2.addColorStop(0,"#9f425c");g2.addColorStop(1,"#613a62");
@@ -1006,6 +1096,175 @@ function arte({titulo,area,texto,para,rodape,rascunho}){
   x.font=`600 24px ${F}`;x.fillText(`${fData(new Date())}${cfg().zap?" · WhatsApp "+cfg().zap:""}`,64,H-22);
   if(rascunho){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(185,63,79,.22)";x.font=`900 110px ${F}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${F}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}
   return c;
+}
+/* ---------- Instagram: carrossel do feed (1080×1350) e stories (1080×1920) ----------
+   Capas em 3 modelos que se alternam (A número gigante · B pergunta · C alerta) e páginas internas
+   com uma ideia por página. Fonte Inter embutida (aquarela/fontes, licença OFL). */
+const FORMATOS={feed:{W:1080,H:1350,topo:80,base:150,nome:"Carrossel do feed"},stories:{W:1080,H:1920,topo:260,base:330,nome:"Stories"}};
+const FD="'Inter Display',Inter,system-ui,sans-serif",FT="Inter,system-ui,sans-serif";
+const CAPAS={A:"A · número gigante",B:"B · pergunta",C:"C · alerta"};
+const insta=()=>cfg().insta??"@aquarecontabil";
+const semMarca=t=>String(t||"").replace(/\*/g,"");
+const grad=(x,W,H,diag)=>{const g=diag?x.createLinearGradient(0,0,W,H):x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#3c427b");g.addColorStop(.55,"#643962");g.addColorStop(1,"#b93f4f");return g};
+function numeroDe(i){if(i.numero)return i.numero;const m=semMarca(i.gancho||i.titulo).match(/R\$\s?\d[\d.,]*(\s?(mil|mi|milhão|milhões|bi))?|\d+(,\d+)?\s?%/i);return m?m[0].replace(/\s+%/,"%"):""}
+function capaDe(i){
+  if(CAPAS[i.capaForcada])return i.capaForcada;
+  if(CAPAS[i.capa])return i.capa;
+  const ord=Object.entries(S.d.informativos).sort((a,b)=>(a[1].criadoEm||"").localeCompare(b[1].criadoEm||"")).map(e=>e[0]);
+  const k=["A","B","C"][Math.max(0,ord.indexOf(i.id))%3];
+  return k==="A"&&!numeroDe(i)?"B":k;
+}
+// texto com *destaque*: quebra por palavras e pinta (ou só mede); devolve o y da última linha
+function rico(x,texto,X,y,w,tam,{fonte=FD,peso=900,cor="#1f1a2e",hl=null,modo="cor",lh=1.06,medir=false}={}){
+  // palavras = grupos de trechos; pontuação colada ao destaque (ex.: "*janeiro*.") fica na mesma palavra
+  x.font=`${peso} ${tam}px ${fonte}`;const pal=[];
+  String(texto||"").split("*").forEach((seg,k)=>{const h=k%2===1;seg.split(/(\s+)/).forEach(t=>{if(!t)return;if(/^\s+$/.test(t)){pal.push(null);return}
+    const ult=pal.at(-1);const run={p:t,h,w:x.measureText(t).width};if(ult)ult.push(run);else pal.push([run])})});
+  const ws=pal.filter(Boolean).map(rs=>({rs,w:rs.reduce((a,r)=>a+r.w,0),h:rs.some(r=>r.h)}));
+  const esp=x.measureText(" ").width,linhas=[[]];let lw=0;
+  for(const o of ws){if(lw&&lw+esp+o.w>w){linhas.push([]);lw=0}linhas.at(-1).push(o);lw+=(lw?esp:0)+o.w}
+  if(!medir)linhas.forEach((ln,li)=>{let xx=X;const yy=y+tam*(.92+li*lh);ln.forEach((o,k)=>{
+    if(o.h&&modo==="barra"){x.fillStyle=hl;const hw=o.rs.filter(r=>r.h).reduce((a,r)=>a+r.w,0),fim=k<ln.length-1&&ln[k+1].h&&o.rs.at(-1).h?esp:0;x.fillRect(xx-6,yy-tam*.34,hw+12+fim,tam*.42)}
+    let xr=xx;o.rs.forEach(r=>{x.fillStyle=r.h&&modo==="cor"?hl:cor;x.fillText(r.p,xr,yy);xr+=r.w});xx+=o.w+esp})});
+  return {n:linhas.length,fim:y+tam*(.92+(linhas.length-1)*lh)+tam*.28};
+}
+function ricoCaber(x,texto,w,altMax,max,min,op={}){for(let t=max;t>=min;t-=2){const r=rico(x,texto,0,0,w,t,{...op,medir:true});if(r.fim<=altMax)return t}return min}
+function marcaRascunho(x,W,H){x.save();x.translate(W/2,H/2);x.rotate(-.5);x.fillStyle="rgba(185,63,79,.25)";x.font=`900 110px ${FD}`;x.textAlign="center";x.fillText("RASCUNHO",0,0);x.font=`900 56px ${FD}`;x.fillText("NÃO CONFERIDO",0,80);x.restore()}
+function selo(x,t,X,y,{bg="#fff",cor="#643962",tam=30}={}){x.font=`800 ${tam}px ${FT}`;const w=x.measureText(t).width+tam*1.6,h=tam*1.9;x.fillStyle=bg;x.beginPath();x.roundRect(X,y,w,h,h/2);x.fill();x.fillStyle=cor;x.fillText(t,X+tam*.8,y+h*.66);return y+h}
+function logo(x,k,X,y,h){const im=IMG[k];if(pronta(im)){x.drawImage(im,X,y,h,h);return}x.fillStyle=k==="logo-branco"?"#fff":"#643962";x.font=`700 ${h*.3}px ${FT}`;x.fillText((cfg().nome||"Aquarela").toUpperCase(),X,y+h*.6)}
+function capaSlide(x,i,fm,fmt,tot,lead){
+  const {W,H}=fm,M=80,larg=W-M*2,st=fmt==="stories",mod=capaDe(i),num=numeroDe(i);
+  let gancho=i.gancho||i.titulo;if(mod!=="A"&&num&&/^\*?[a-zà-ú]/.test(gancho))gancho=`*${num}* ${gancho.replace(/^\*([^*]*)\*/,"$1")}`;
+  const sl=(i.selo||(i.area||"")).toUpperCase(),ir=st?"toque para continuar →":"arraste para o lado →";
+  const topo=fm.topo+10,fimUtil=H-fm.base-(st?0:-60);
+  if(mod==="A"){
+    x.fillStyle=grad(x,W,H,true);x.fillRect(0,0,W,H);
+    x.strokeStyle="rgba(255,255,255,.09)";x.lineWidth=60;x.beginPath();x.arc(W-90,topo+40,280,0,7);x.stroke();
+    let y=selo(x,sl,M,topo);y+=st?200:110;
+    x.font=`900 10px ${FD}`;let tn=Math.min(st?360:330,Math.floor(10*larg/x.measureText(num).width));
+    x.fillStyle="#fff";x.font=`900 ${tn}px ${FD}`;x.fillText(num,M-tn*.04,y+tn*.8);y+=tn*.92;
+    const g=gancho;
+    const t=ricoCaber(x,g,larg,fimUtil-y-120,st?84:76,44,{peso:800});
+    rico(x,g,M,y,larg,t,{peso:800,cor:"#fff",hl:"#ffd1d8"});
+    logo(x,"logo-branco",M,H-fm.base-(st?40:-10)-90,90);
+    x.font=`700 30px ${FT}`;x.fillStyle="#fff";x.textAlign="right";x.fillText(ir,W-M,H-fm.base-(st?40:-10)-30);x.textAlign="left";
+  }else if(mod==="B"){
+    x.fillStyle="#fbf7f2";x.fillRect(0,0,W,H);
+    logo(x,"logo-colorido",M-10,topo-20,130);
+    x.font=`800 28px ${FT}`;x.fillStyle="#643962";x.textAlign="right";x.fillText("SALVE ESTE POST 🔖",W-M,topo+55);x.textAlign="left";
+    let y=topo+(st?360:250);
+    const alt=(fimUtil-140-y)*(lead?.62:.9),t=ricoCaber(x,gancho,larg,alt,st?118:104,56);
+    y=rico(x,gancho,M,y,larg,t,{cor:"#1f1a2e",hl:"#f5b7c0",modo:"barra",lh:1.04}).fim+40;
+    if(lead){x.font=`400 40px ${FT}`;x.fillStyle="#4a4458";quebrar(x,semMarca(lead.t),larg).slice(0,4).forEach(l=>{y+=54;x.fillText(l,M,y)})}
+    const yb=H-fm.base-(st?40:-10)-80;
+    x.font=`700 32px ${FT}`;x.fillStyle="#643962";x.fillText(insta(),M,yb+52);
+    x.font=`700 32px ${FT}`;const tx=st?"toque →":"arraste →",bw=x.measureText(tx).width+80;x.fillStyle="#1f1a2e";x.beginPath();x.roundRect(W-M-bw,yb,bw,80,40);x.fill();x.fillStyle="#fff";x.fillText(tx,W-M-bw+40,yb+52);
+  }else{
+    x.fillStyle="#1f1a2e";x.fillRect(0,0,W,H);
+    x.fillStyle=grad(x,W,0);x.fillRect(0,0,W,12);
+    let y=selo(x,"⚠️ "+(i.selo||"ATENÇÃO").toUpperCase(),M,topo,{bg:"#b93f4f",cor:"#fff",tam:32});y+=st?120:70;
+    const numC=num&&!semMarca(gancho).includes(num)?num:"";
+    const caixa=lead||numC?(numC?140:0)+(lead?200:0):0;
+    const t=ricoCaber(x,gancho,larg,fimUtil-160-y-caixa,st?100:92,52);
+    y=rico(x,gancho,M,y,larg,t,{cor:"#fff",hl:"#f39aa8"}).fim+50;
+    if(caixa){
+      const ls=lead?(x.font=`400 34px ${FT}`,quebrar(x,semMarca(lead.t),larg-80).slice(0,4)):[];
+      const h=40+(numC?110:0)+ls.length*46+30;
+      if(y+h<fimUtil-130){x.strokeStyle="rgba(255,255,255,.28)";x.lineWidth=3;x.beginPath();x.roundRect(M,y,larg,h,28);x.stroke();
+        let yy=y+40;if(numC){x.fillStyle="#f39aa8";x.font=`900 92px ${FD}`;x.fillText(numC,M+40,yy+80);yy+=110}
+        x.fillStyle="rgba(255,255,255,.85)";x.font=`400 34px ${FT}`;ls.forEach(l=>{yy+=46;x.fillText(l,M+40,yy-8)})}
+    }
+    logo(x,"logo-branco",M,H-fm.base-(st?40:-10)-90,90);
+    x.font=`600 28px ${FT}`;x.fillStyle="rgba(255,255,255,.9)";x.textAlign="right";x.fillText(`${insta()} · ${st?"toque":"arraste"} →`,W-M,H-fm.base-(st?40:-10)-30);x.textAlign="left";
+  }
+}
+// páginas internas: uma ideia por página (título grande + tópicos numerados)
+function paginasInternas(corpo,fm,fmt){
+  const st=fmt==="stories",M=80,larg=fm.W-M*2,m=document.createElement("canvas").getContext("2d");
+  const ini=fm.topo+150,fim=fm.H-(st?fm.base+20:fm.base+40),alt=fim-ini,ti=st?46:42;
+  const pags=[];
+  const altPag=p=>desenharPag(m,p,M,0,larg,ti,true);
+  for(const b of corpo){
+    if(b.k==="q"){let itens=[];const tit=b.titulo||"Em resumo";
+      for(const it of b.itens){const tent={tit,itens:[...itens,it],extra:[]};if(itens.length&&altPag(tent)>alt){pags.push({tit,itens,extra:[]});itens=[it]}else itens.push(it)}
+      pags.push({tit:pags.at(-1)?.tit===tit&&itens!==b.itens&&pags.at(-1).itens.length<b.itens.length?tit+" (cont.)":tit,itens,extra:[]});
+    }else{const ult=pags.at(-1),tent=ult&&{...ult,extra:[...ult.extra,b]};
+      if(ult&&altPag(tent)<=alt)ult.extra.push(b);else pags.push({tit:"",itens:[],extra:[b]})}
+  }
+  return {pags,ini,ti,M,larg,alt};
+}
+function desenharPag(x,p,M,y,larg,ti,medir){
+  if(p.tit){const t=ti*1.7;const r=rico(x,p.tit,M,y,larg,t,{medir});y=r.fim+ti*.9}
+  x.font=`400 ${ti}px ${FT}`;const circ=ti*1.5;
+  p.itens.forEach((it,k)=>{const ls=quebrar(x,semMarca(it),larg-circ-30);
+    if(!medir){const g=x.createLinearGradient(M,y,M+circ,y+circ);g.addColorStop(0,"#643962");g.addColorStop(1,"#b93f4f");x.fillStyle=g;x.beginPath();x.arc(M+circ/2,y+circ/2,circ/2,0,7);x.fill();
+      x.fillStyle="#fff";x.font=`900 ${ti*.85}px ${FD}`;x.textAlign="center";x.fillText(k+1,M+circ/2,y+circ*.68);x.textAlign="left";
+      x.fillStyle="#1f1a2e";x.font=`400 ${ti}px ${FT}`;ls.forEach((l,j)=>x.fillText(l,M+circ+30,y+ti*(1.1+j*1.3)))}
+    y+=Math.max(circ,ls.length*ti*1.3+ti*.3)+ti*.75});
+  for(const b of p.extra){
+    if(b.k==="d"){const tam=ti*1.02,pad=ti*.8;x.font=`700 ${tam}px ${FT}`;const ls=quebrar(x,"⚠️ "+semMarca(b.t),larg-pad*2),h=ls.length*tam*1.3+pad*2;
+      if(!medir){x.fillStyle="#b93f4f";x.beginPath();x.roundRect(M,y,larg,h,24);x.fill();x.fillStyle="#fff";ls.forEach((l,j)=>x.fillText(l,M+pad,y+pad+tam*(.95+j*1.3)))}
+      y+=h+ti*.8;
+    }else{const tam=b.lead?ti*1.1:ti;x.font=`${b.lead?600:400} ${tam}px ${FT}`;const ls=quebrar(x,semMarca(b.t),larg);
+      if(!medir){x.fillStyle="#1f1a2e";ls.forEach((l,j)=>x.fillText(l,M,y+tam*(1+j*1.35)))}
+      y+=ls.length*tam*1.35+ti*.8}
+  }
+  return y;
+}
+const CTAS=["Salve para consultar depois 🔖","Compartilhe com seu sócio ↗","Mande para quem precisa saber 💬"];
+function slidesInstagram(i,fmt){
+  const fm=FORMATOS[fmt],{W,H}=fm,rasc=!i.conferidoPor,st=fmt==="stories";
+  const bl=blocos(i.texto),lead=bl[0]?.lead?bl[0]:null,corpo=lead?bl.slice(1):bl;
+  const novo=()=>{const c=document.createElement("canvas");c.width=W;c.height=H;return [c,c.getContext("2d")]};
+  const {pags,ini,ti,M,larg,alt}=paginasInternas(corpo,fm,fmt);
+  const tot=pags.length+2,out=[];
+  {const [c,x]=novo();capaSlide(x,i,fm,fmt,tot,lead);if(rasc)marcaRascunho(x,W,H);out.push(c)}
+  pags.forEach((p,k)=>{const [c,x]=novo();
+    x.fillStyle="#fff";x.fillRect(0,0,W,H);
+    logo(x,"logo-colorido",M-12,fm.topo-30,100);
+    x.font=`900 ${st?220:200}px ${FD}`;x.fillStyle="#efe8f2";x.textAlign="right";x.fillText(String(k+1).padStart(2,"0"),W-M+10,fm.topo+(st?170:150));x.textAlign="left";
+    const h=desenharPag(x,p,M,0,larg,ti,true);
+    desenharPag(x,p,M,ini+Math.max(0,(alt-h)*.3),larg,ti,false);
+    const bh=st?fm.base:150;x.fillStyle=grad(x,W,0);x.fillRect(0,H-bh,W,bh);
+    x.fillStyle="#fff";x.font=`700 32px ${FT}`;const yb=H-bh+(st?90:90);
+    x.fillText(CTAS[k%CTAS.length],M,yb);x.textAlign="right";x.fillText(`${k+2}/${tot}`,W-M,yb);x.textAlign="left";
+    if(rasc)marcaRascunho(x,W,H);out.push(c)});
+  {const [c,x]=novo();x.fillStyle=grad(x,W,H,true);x.fillRect(0,0,W,H);
+   x.strokeStyle="rgba(255,255,255,.09)";x.lineWidth=60;x.beginPath();x.arc(80,H-fm.base-60,300,0,7);x.stroke();
+   let y=H*(st?.3:.2);x.fillStyle="#fff";x.font=`900 96px ${FD}`;x.fillText("Ficou com",M,y);x.fillText("dúvida?",M,y+104);y+=170;
+   x.font=`400 42px ${FT}`;quebrar(x,`Comente QUERO que a gente explica, ou fale com a ${cfg().nome||"Aquarela"} pelo WhatsApp.`,larg).forEach(l=>{y+=56;x.fillText(l,M,y)});y+=60;
+   if(cfg().zap){x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,100,50);x.fill();x.fillStyle="#643962";x.font=`800 42px ${FT}`;x.textAlign="center";x.fillText("WhatsApp "+cfg().zap,W/2,y+66);x.textAlign="left";y+=150}
+   x.fillStyle="#fff";x.font=`800 48px ${FD}`;x.fillText(insta(),M,y+40);y+=80;
+   x.font=`600 32px ${FT}`;x.fillText("🔖 Salve   ↗ Compartilhe   🔔 Siga",M,y+30);y+=70;
+   const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim());
+   const yf=H-fm.base-(st?40:-40)-fontes.length*60-30;
+   if(fontes.length&&yf>y){x.font=`700 22px ${FT}`;x.fillStyle="rgba(255,255,255,.75)";x.fillText("FONTES",M,yf);x.font=`400 22px ${FT}`;let yy=yf;fontes.forEach(f=>quebrar(x,f,larg).slice(0,2).forEach(l=>{yy+=30;x.fillText(l,M,yy)}))}
+   logo(x,"logo-branco",W-M-90,fm.topo-20,90);
+   x.font=`700 26px ${FT}`;x.fillStyle="rgba(255,255,255,.9)";x.textAlign="right";x.fillText(`${tot}/${tot}`,W-M-110,fm.topo+35);x.textAlign="left";
+   if(rasc)marcaRascunho(x,W,H);out.push(c)}
+  return out;
+}
+function legendaInstagram(i){
+  const tags={"Tributário":"#impostos #reformatributaria","Contábil":"#contabilidade","Financeiro":"#financas","Trabalhista":"#trabalhista #folhadepagamento","Pessoa física":"#impostoderenda","Societário":"#empresas"};
+  const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim());
+  return `${semMarca(i.gancho||i.titulo)}\n\n${textoWhats(i.texto).replace(/\*/g,"")}\n\n🔖 Salve este post para consultar depois e compartilhe com quem precisa.\n💬 Ficou com dúvida? Comente QUERO ou fale com a ${cfg().nome||"Aquarela"}${cfg().zap?" pelo WhatsApp "+cfg().zap:""}.\n\nFontes: ${fontes.join(" · ")}\n\n${insta()} #contabilidade #empreendedorismo ${tags[i.area]||""}`.trim();
+}
+async function mostrarInstagram(i,fmt){
+  await FONTES_OK;
+  const cs=slidesInstagram(i,fmt),fm=FORMATOS[fmt],cap=capaDe(i);
+  DLG.slides={cs,nome:i.titulo+"-"+fmt};
+  const bt=(f,c,txt,pri)=>`<button class="btn sm${pri?" pri":""}" data-act="infIg" data-id="${esc(i.id)}" data-fmt="${f}" data-capa="${c||""}">${txt}</button>`;
+  abrirDlg(`${fm.nome} (${cs.length} imagens, ${fm.W}×${fm.H})`,`${i.conferidoPor?"":`<div class="alert warn small">Informativo ainda não conferido: as imagens saem com a marca RASCUNHO.</div>`}
+   <div class="small" style="margin-bottom:8px">Capa: ${Object.entries(CAPAS).map(([k,v])=>bt(fmt,k,v,k===cap)).join(" ")} <span class="muted">${i.capa&&CAPAS[i.capa]?"(escolhida no informativo)":"(automático: os modelos se alternam a cada informativo)"}</span></div>
+   <div class="slides">${cs.map((c,k)=>`<img src="${c.toDataURL("image/png")}" alt="Imagem ${k+1}">`).join("")}</div>
+   <label class="small"><b>Legenda</b><textarea id="igLegenda" rows="8" style="width:100%">${esc(legendaInstagram(i))}</textarea></label>`,
+   {wide:true,botoes:`<button class="btn" data-act="igCopiar">Copiar legenda</button>${bt(fmt==="feed"?"stories":"feed",i.capaForcada,fmt==="feed"?"Ver Stories":"Ver carrossel do feed")}<button class="btn pri" data-act="igBaixar">Baixar / compartilhar todas</button>`});
+}
+async function baixarSlides(){
+  const {cs,nome}=DLG.slides,base=nome.replace(/[^\w\-]+/g,"-").slice(0,50);
+  const files=await Promise.all(cs.map(async(c,k)=>new File([await new Promise(r=>c.toBlob(r,"image/png"))],`${base}-${k+1}.png`,{type:"image/png"})));
+  if(navigator.canShare?.({files})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files});return}catch(e){if(e.name==="AbortError")return}}
+  for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);await new Promise(r=>setTimeout(r,350))}
 }
 async function mostrarArte(c,nome){
   const url=c.toDataURL("image/png");
@@ -1026,7 +1285,9 @@ function imprimir(titulo,corpo,rascunho){
   .hd{display:flex;align-items:center;gap:16px;padding:16px 28px 12px;border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#3c427b,#643962 55%,#b93f4f) 1;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd img{height:78px}.hd .t{margin-left:auto;text-align:right;color:#808080;font-size:10pt}.hd .t b{display:block;color:${cor};font-size:11pt;letter-spacing:1px}
   .ct{padding:18px 28px}h1{font-size:16pt;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0}th,td{border:1px solid #ccd;padding:4px 6px;text-align:left}th{background:#eef5f5}
   .num{text-align:right}.muted{color:#5d6f72;font-size:9.5pt}.pre{white-space:pre-wrap}.wm{position:fixed;top:40%;left:10%;font-size:60pt;color:rgba(190,0,0,.15);transform:rotate(-25deg);font-weight:900}
-  footer{margin-top:24px;border-top:1px solid #ccd;padding-top:6px;font-size:9pt;color:#5d6f72}@page{margin:12mm}</style></head><body>
+  footer{margin-top:24px;border-top:1px solid #ccd;padding-top:6px;font-size:9pt;color:#5d6f72}@page{margin:12mm}
+  .blocos .lead{font-size:13pt;font-weight:600}.blocos .q{background:${cor}14;border-left:5px solid ${cor};border-radius:6px;padding:6px 12px;margin:8px 0;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.blocos .q h4{margin:0 0 4px;color:${cor};text-transform:uppercase;font-size:10.5pt;letter-spacing:.4px}.blocos .q ul{margin:0;padding-left:18px}
+  .blocos .dest{border:2px solid #b93f4f;background:#fdecef;color:#7a1f2f;border-radius:6px;padding:6px 12px;margin:8px 0;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
   <div class="hd"><img src="${new URL("img/logo-colorido.png",location.href).href}" alt="${esc(cfg().nome||"Aquarela")}"><div class="t"><b>${esc((cfg().nome||"Aquarela").toUpperCase())}</b>${esc(cfg().subtitulo||"assessoria contábil")}</div></div>
   ${rascunho?`<div class="wm">RASCUNHO — NÃO CONFERIDO</div>`:""}
   <div class="ct">${corpo}<footer>Gerado em ${fDH(agora())} por ${esc(nomeDe(S.me.email))}${cfg().zap?" · WhatsApp "+esc(cfg().zap):""}</footer></div>
@@ -1101,8 +1362,9 @@ const ACT={
   sugRecarregar(){carregarSugestoes(true);toast("Atualizando as sugestões…")},
   sugRascunho(d){
     const x=(S.sug?.sugestoes||[]).find(x=>x.id===d.id);if(!x)return;
-    const area=AREAS.includes(x.area)?x.area:"Tributário",reg=(x.regimes||[]).filter(r=>REGIMES[r]);
-    abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}`,{wide:true,salvar:async f=>{
+    const area=AREAS.includes(x.area)?x.area:"Tributário",reg=(x.alvo?.regimes||x.regimes||[]).filter(r=>REGIMES[r]),cl=clientesAlvo(x);
+    const so=x.alvo&&(x.alvo.folha||x.alvo.receitaMin||(x.alvo.palavras||[]).length);
+    abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",gancho:x.gancho||"",numero:x.numero||"",selo:x.selo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:so&&cl?{tipo:"clientes",clientes:cl.map(c=>c.id)}:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}${so&&cl?`<div class="small muted">Público pré-selecionado: ${cl.length} cliente(s) ligados ao tema pelos dados do painel. Revise a lista antes de salvar.</div>`:""}`,{wide:true,salvar:async f=>{
       const ok=await salvarInf(null)(f);
       if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora()}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
     }});
@@ -1128,10 +1390,13 @@ const ACT={
     const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim()).join(" · ");
     mostrarArte(arte({titulo:i.titulo,area:i.area,texto:i.texto,para:c?nomeCli(c):"",rodape:"Fontes: "+fontes,rascunho:!i.conferidoPor}),i.titulo);
   },
-  infPdf(d){const i=S.d.informativos[d.id];imprimir(i.titulo,`<div class="muted">${esc(i.area)} · ${fData(new Date())}</div><h1>${esc(i.titulo)}</h1><div class="pre">${esc(i.texto)}</div><p class="muted"><b>Fontes:</b><br>${[i.fonte1,i.fonte2].filter(Boolean).map(esc).join("<br>")}</p>`,!i.conferidoPor)},
+  infIg(d){const i=S.d.informativos[d.id];if(i)mostrarInstagram({...i,id:d.id,capaForcada:d.capa||""},d.fmt||"feed")},
+  igBaixar(){baixarSlides()},
+  async igCopiar(){const t=$("#igLegenda");try{await navigator.clipboard.writeText(t.value);toast("Legenda copiada.")}catch(e){t.select();document.execCommand("copy");toast("Legenda copiada.")}},
+  infPdf(d){const i=S.d.informativos[d.id];imprimir(i.titulo,`<div class="muted">${esc(i.area)} · ${fData(new Date())}</div><h1>${esc(i.titulo)}</h1>${blocosHtml(i.texto)}<p class="muted"><b>Fontes:</b><br>${[i.fonte1,i.fonte2].filter(Boolean).map(esc).join("<br>")}</p>`,!i.conferidoPor)},
   async infWa(d){
     const i=S.d.informativos[d.id],c=S.d.clientes[d.cli];
-    const txt=`*${i.titulo}*\n\n${i.texto}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aquarela"}`;
+    const txt=`*${i.titulo}*\n\n${textoWhats(i.texto)}\n\nFontes: ${[i.fonte1,i.fonte2].filter(Boolean).join(" | ")}\n\n${cfg().nome||"Aquarela"}`;
     window.open(`https://wa.me/${fone(c.whatsapp)}?text=${encodeURIComponent(txt)}`,"_blank","noopener");
     if(confirm(`Marcar como enviado para ${nomeCli(c)}?`))await ACT.infMarca(d,true);
   },
@@ -1191,7 +1456,7 @@ const ACT={
   async cfgSalvar(){
     const v=id=>$(id).value.trim();
     for(const u of [v("#cfWeb"),v("#cfOne")])if(u&&!linkOk(u)){toast("Os links precisam começar com https://");return}
-    await salvar(()=>DB.save("parametros","geral",{nome:v("#cfNome"),subtitulo:v("#cfSub"),cor:v("#cfCor"),zap:v("#cfZap"),webmail:v("#cfWeb"),onedrive:v("#cfOne"),desde:v("#cfDesde")},"alterou as configurações do painel"));
+    await salvar(()=>DB.save("parametros","geral",{nome:v("#cfNome"),subtitulo:v("#cfSub"),cor:v("#cfCor"),zap:v("#cfZap"),insta:v("#cfInsta"),webmail:v("#cfWeb"),onedrive:v("#cfOne"),desde:v("#cfDesde")},"alterou as configurações do painel"));
     toast("Configurações salvas.");
   },
   async exportar(){
@@ -1394,10 +1659,10 @@ function salvarObrig(id){return async f=>{
 }}
 function salvarInf(id){return async f=>{
   if(!f.titulo||!f.texto){toast("Informe título e texto.");return}
-  const dados={titulo:f.titulo,area:f.area,texto:f.texto,fonte1:f.fonte1,fonte2:f.fonte2,publico:{tipo:f.pubTipo,regimes:f.pubRegimes,clientes:f.pubClientes}};
+  const dados={titulo:f.titulo,area:f.area,texto:f.texto,gancho:f.gancho||"",numero:f.numero||"",selo:f.selo||"",capa:f.capa||"",fonte1:f.fonte1,fonte2:f.fonte2,publico:{tipo:f.pubTipo,regimes:f.pubRegimes,clientes:f.pubClientes}};
   if(id){
     const a=S.d.informativos[id];
-    const mudou=["titulo","area","texto","fonte1","fonte2"].some(k=>(a[k]??"")!==(dados[k]??""));
+    const mudou=["titulo","area","texto","gancho","numero","selo","fonte1","fonte2"].some(k=>(a[k]??"")!==(dados[k]??""));
     if(DEMO&&demoDB.informativos[id])demoDB.informativos[id].publico={};
     await salvar(()=>DB.save("informativos",id,{...dados,...(mudou?{autorConteudo:S.me.email,conferidoPor:null,conferidoEm:null}:{})},`editou o informativo “${f.titulo}”${mudou&&a.conferidoPor?" (conferência desfeita)":""}`));
     fecharDlg();abrirInf(id);
