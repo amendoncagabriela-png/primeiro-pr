@@ -811,11 +811,11 @@ function clientesAlvo(x){
     if(reg.length&&!reg.includes(c.regime))return false;
     if(a.folha&&!temFolhaCli(c))return false;
     if(a.receitaMin&&!(+c.fiscal?.receita12>=a.receitaMin))return false;
-    if((a.palavras||[]).length){const t=[c.atividades,c.ativ,c.obs,c.fiscal?.anexoNota,...(c.fiscal?.notas||[])].join(" ").toLowerCase();if(!a.palavras.some(w=>t.includes(String(w).toLowerCase())))return false}
+    if((a.palavras||[]).length){const sa=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),t=sa([c.atividades,c.ativ,c.obs,c.fiscal?.anexoNota,...(c.fiscal?.notas||[])].join(" "));if(!a.palavras.some(w=>t.includes(sa(w))))return false}
     return true;
   });
 }
-const QUANDO={"2026":["Já vale em 2026","c-entregue"],"2027":["Muda em 2027","c-proxima"]};
+const QUANDO=new Proxy({},{get:(_,k)=>{const n=+k,ano=new Date().getFullYear();return !n?undefined:n<=ano?[`Já vale ${n<ano?"desde":"em"} ${n}`,"c-entregue"]:[`Muda em ${n}`,"c-proxima"]}});
 function sugStatus(id){return S.d.parametros.sugestoes?.itens?.[id]}
 function vSugestoes(){
   if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
