@@ -109,6 +109,14 @@ Primeiro parágrafo = abertura em destaque.
 ```
 
 Linha em branco separa os blocos. Texto sem marcação continua funcionando (vira parágrafos).
+
+**Capa do Instagram.** Campos opcionais do informativo: *chamada da capa* (frase curta que faz parar de
+rolar a tela; `*palavra*` fica em destaque), *número de destaque* (ex.: `10,4%`), *selo* (ex.: `PRAZO`) e
+*modelo da capa*. No automático os modelos se alternam a cada informativo: **A** fundo degradê com número
+gigante, **B** fundo claro com pergunta e marca-texto, **C** fundo escuro com alerta. As páginas internas
+trazem um quadro por página com tópicos numerados e um pedido de ação (salvar, compartilhar), e o
+fechamento traz "Comente QUERO", o WhatsApp e o @ do escritório (Configurações → Instagram). A fonte
+Inter vai junto no painel (`aquarela/fontes`, licença OFL) para as artes saírem iguais em qualquer aparelho.
 No informativo aberto, além da imagem para WhatsApp (que cresce até 1080×1920 se o texto for longo),
 há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1920, respeitando as
 áreas de topo e base do app). Capa com título e abertura, uma página por grupo de quadros e um
