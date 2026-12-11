@@ -2,7 +2,7 @@
  "formato": "aquarela-sugestoes-v1",
  "semana": "2026-12-10",
  "periodo": "edição especial: o que já vale em 2026 e o que muda em 2027 (pesquisa de 10/12/2026)",
- "geradoEm": "2026-12-11T12:00:00-03:00",
+ "geradoEm": "2026-12-11T18:00:00-03:00",
  "sugestoes": [
   {
    "id": "2026-12-11-01",
@@ -23,16 +23,78 @@
      "8650-0/03"
     ]
    },
-   "resumo": "Serviços de psicologia (LC 214/2025, Anexo III, item 17, NBS 1.2301.98.00) têm redução de 60% no IBS e na CBS (art. 130), para PF e PJ. Em 2027: CBS 4,16% + IBS 0,04% (referência de 10,5% aprovada pelo Senado em 09/12/2026, a conferir na publicação), no lugar de PIS/Cofins de 3,65% no Presumido. No Simples, dentro do DAS segue a tabela do Simples (art. 41, §2º); a redução só se aplica com a opção de IBS/CBS por fora (art. 41, §3º); para jan–jun/2027 a opção foi até 30/10/2026 e o cancelamento vai até 20/12/2026. ISS continua igual em 2027.",
+   "resumo": "Serviços de psicologia (LC 214/2025, Anexo III, item 17, NBS 1.2301.98.00) têm redução de 60% no IBS e na CBS (art. 130), para PF e PJ. Em 2027: CBS 4,16% + IBS 0,04% (referência de 10,5% aprovada pelo Senado em 09/12/2026, a conferir na publicação), no lugar de PIS/Cofins de 3,65% no Presumido. No Simples, dentro do DAS segue a tabela do Simples (art. 41, §2º); a redução só se aplica com a opção de IBS/CBS por fora (art. 41, §3º); sem opção até 30/10/2026, jan–jun/2027 fica no DAS sem a redução; nova opção para jul–dez em março/2027 (LC 123, art. 13, §10). ISS continua igual em 2027.",
    "porque": "Clientes de psicologia: muda o custo de 2027 no Presumido e no Real e a comparação com o Simples.",
    "afeta": "Clientes de psicologia",
-   "texto": "Os serviços de psicologia têm desconto de 60% na CBS e no IBS, os tributos novos da reforma tributária.\n\n## Alíquotas de 2027 para psicologia\n- CBS: *4,16%* (sem o desconto seria 10,4%)\n- IBS: *0,04%* (sem o desconto seria 0,1%)\n- O ISS continua igual em 2027\n\n## Se a sua empresa está no Simples Nacional\n- Nada muda na guia do DAS em 2027\n- Dentro do DAS valem as alíquotas do Simples, sem o desconto de 60%\n- O desconto só vale para quem escolhe pagar CBS e IBS fora do DAS\n- Antes de escolher, vale simular: depende de quem são os seus clientes e das compras com crédito\n\n## Se a sua empresa está no Lucro Presumido\n- Saem o PIS e a Cofins (3,65% sobre o faturamento)\n- Entram a CBS de 4,16% e o IBS de 0,04%, com crédito sobre compras\n\n! Já colocamos essas alíquotas na simulação da sua empresa para 2027. Fale com a Aquarela para ver os números.",
+   "texto": "Os serviços de psicologia têm desconto de 60% na CBS e no IBS, os tributos novos da reforma tributária.\n\n## Alíquotas de 2027 para psicologia\n- CBS: *4,16%* (sem o desconto seria 10,4%)\n- IBS: *0,04%* (sem o desconto seria 0,1%)\n- O ISS continua igual em 2027\n\n## Se a sua empresa está no Simples Nacional\n- De janeiro a junho de 2027 tudo continua no DAS, sem o desconto de 60%\n- O desconto só vale para quem paga CBS e IBS em guia separada\n- Nova chance de escolher a guia separada em *março de 2027*, para julho a dezembro\n- Antes de escolher, vale simular: depende de quem são os seus clientes e das compras com crédito\n\n## Se a sua empresa está no Lucro Presumido\n- Saem o PIS e a Cofins (3,65% sobre o faturamento)\n- Entram a CBS de 4,16% e o IBS de 0,04%, com crédito sobre compras\n\n! Já colocamos essas alíquotas na simulação da sua empresa para 2027. Fale com a Aquarela para ver os números.",
    "fonte1": "Lei Complementar nº 214/2025, arts. 41, 130, 344 e 347 e Anexo III, item 17 — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
    "fonte2": "Receita Federal — Simples Nacional 2027: novos prazos e opção pelo regime regular do IBS e da CBS (29/09/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/simples-nacional-2027-entenda-os-novos-prazos-e-faca-sua-escolha-com-consciencia-e-tranquilidade",
-   "conferir": "Conferir a publicação da alíquota de referência de 10,5% (aprovada pelo Senado em 09/12/2026) antes de enviar. Conferir o CNAE/NBS do cliente: a redução vale para o serviço de psicologia (NBS 1.2301.98.00). Na simulação, para quem atende pessoa física a opção por fora tende a não compensar: conferir caso a caso. Se algum cliente fez a opção por fora para 2027, avaliar o cancelamento até 20/12/2026.",
+   "conferir": "Conferir a publicação da alíquota de referência de 10,5% (aprovada pelo Senado em 09/12/2026) antes de enviar. Conferir o CNAE/NBS do cliente: a redução vale para o serviço de psicologia (NBS 1.2301.98.00). Na simulação, para quem atende pessoa física a opção por fora tende a não compensar: conferir caso a caso.",
    "gancho": "Psicologia em 2027: *CBS de 4,16%* em vez de 10,4%",
    "numero": "4,16%",
    "selo": "REFORMA TRIBUTÁRIA · PSICOLOGIA"
+  },
+  {
+   "id": "2026-12-11-02",
+   "prioridade": "alta",
+   "area": "Tributário",
+   "quando": "2027",
+   "titulo": "Simples Nacional: IBS e CBS continuam no DAS de janeiro a junho de 2027",
+   "vigencia": "01/01/2027 a 30/06/2027; nova opção em março/2027",
+   "regimes": [
+    "SN"
+   ],
+   "resumo": "Sem opção pelo regime regular até 30/10/2026 (Res. CGSN 194/2026), IBS e CBS ficam dentro do DAS em jan–jun/2027 (LC 214, art. 41, §2º). Nesse caso a empresa não apropria créditos e o comprador do regime regular só credita o valor pago no DAS (art. 47, §9º). Opção para jul–dez/2027: em março/2027, irretratável no semestre (LC 123, art. 13, §10, red. LC 227/2026), conforme regulamentação do CGSN. Com a opção, o DAS deixa de cobrar IBS/CBS (art. 13, §9º), que passam a ser pagos pelo regime regular, com créditos e com as reduções da LC 214.",
+   "porque": "Todos os clientes do Simples: confirmar que nada muda na guia no 1º semestre e preparar a decisão de março/2027.",
+   "afeta": "Empresas do Simples Nacional",
+   "texto": "A sua empresa continua pagando tudo em uma guia só, o DAS, de janeiro a junho de 2027.\n\n## Janeiro a junho de 2027\n- Nada muda na guia do DAS\n- O IBS e a CBS, os tributos novos, ficam dentro do DAS\n- Não houve opção pela guia separada, que tinha prazo até 30/10/2026\n\n## Julho a dezembro de 2027\n- Nova chance de escolher a guia separada em *março de 2027*\n- A escolha vale pelo semestre inteiro\n\n## Se continuar no DAS\n- Tudo igual na guia única\n- Quem compra de você aproveita como crédito só o IBS e a CBS pagos no DAS\n\n## Se escolher a guia separada\n- O IBS e a CBS saem do DAS e são pagos à parte\n- Você passa a descontar o imposto das suas compras\n- Quem compra de você aproveita o crédito inteiro\n- Mais apuração e mais obrigações\n\n! Vamos conversar com você até fevereiro para decidir juntos o que compensa a partir de julho.",
+   "fonte1": "Lei Complementar nº 214/2025, arts. 41 e 47, §9º, e LC 123/2006, art. 13, §§9º e 10 (redação da LC 227/2026) — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+   "fonte2": "Receita Federal — Simples Nacional 2027: novos prazos e opção pelo regime regular do IBS e da CBS (29/09/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/simples-nacional-2027-entenda-os-novos-prazos-e-faca-sua-escolha-com-consciencia-e-tranquilidade",
+   "conferir": "Conferir na regulamentação do CGSN o prazo exato da opção para o 2º semestre (a LC 123, art. 13, §10, fala em março; a regulamentação pode mudar). Confirmar que nenhum cliente fez a opção para jan–jun/2027.",
+   "gancho": "Simples em 2027: *nada muda na guia* até junho",
+   "numero": "julho",
+   "selo": "REFORMA TRIBUTÁRIA · SIMPLES"
+  },
+  {
+   "id": "2026-12-11-03",
+   "prioridade": "alta",
+   "area": "Tributário",
+   "quando": "2027",
+   "titulo": "Saúde e profissões regulamentadas no Simples: sem a redução da reforma no 1º semestre de 2027",
+   "vigencia": "01/01/2027 a 30/06/2027; decisão para julho em março/2027",
+   "regimes": [
+    "SN"
+   ],
+   "alvo": {
+    "palavras": [
+     "psicolog",
+     "psicanal",
+     "saúde",
+     "saude",
+     "fisioterap",
+     "fonoaud",
+     "nutri",
+     "médic",
+     "medic",
+     "odonto",
+     "contab",
+     "advoc",
+     "administra",
+     "econom",
+     "engenh",
+     "arquitet"
+    ]
+   },
+   "resumo": "Serviços de saúde do Anexo III (redução de 60%, art. 130) e profissões do art. 127 (30%) só têm a redução de IBS/CBS fora do DAS (art. 41, §§2º e 3º). Sem opção até 30/10/2026, de janeiro a junho de 2027 essas empresas pagam pelo DAS, sem a redução. Fora do DAS em 2027: saúde CBS 4,16% + IBS 0,04%; profissões CBS 7,28% + IBS 0,07% (referência de 10,5%, a conferir na publicação). Nova opção para jul–dez/2027 em março/2027 (LC 123, art. 13, §10).",
+   "porque": "Clientes do Simples com direito a redução: avisar que no 1º semestre não terão a redução e decidir com eles a opção de março.",
+   "afeta": "Clientes do Simples de saúde e de profissões regulamentadas",
+   "texto": "A reforma tributária dá desconto no IBS e na CBS para serviços de saúde (60%) e para algumas profissões regulamentadas (30%). Mas, no Simples Nacional, esse desconto só vale para quem paga o IBS e a CBS em guia separada.\n\n## Janeiro a junho de 2027\n- A sua empresa continua pagando tudo no DAS\n- Dentro do DAS não há esse desconto\n- Não houve opção pela guia separada, que tinha prazo até 30/10/2026\n\n## Quanto seria na guia separada em 2027\n- Saúde: CBS *4,16%* + IBS *0,04%*\n- Profissões regulamentadas: CBS *7,28%* + IBS *0,07%*\n- Sobre o faturamento, descontando o imposto das compras\n\n## Julho a dezembro de 2027\n- Nova chance de escolher a guia separada em *março de 2027*\n- Ter o desconto não quer dizer pagar menos: depende de quem são os seus clientes e das suas compras\n\n! Vamos fazer as contas da sua empresa e decidir juntos até fevereiro.",
+   "fonte1": "Lei Complementar nº 214/2025, arts. 41, 127, 130, 344 e 347 e Anexo III; LC 123/2006, art. 13, §10 (red. LC 227/2026) — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+   "fonte2": "Receita Federal — Simples Nacional 2027: novos prazos e opção pelo regime regular do IBS e da CBS (29/09/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/simples-nacional-2027-entenda-os-novos-prazos-e-faca-sua-escolha-com-consciencia-e-tranquilidade",
+   "conferir": "Conferir a publicação da referência de 10,5% (Senado, 09/12/2026) e a regulamentação do CGSN para a opção de março/2027. Conferir se a atividade de cada cliente está na lista do Anexo III (saúde) ou do art. 127 (para PJ, requisitos do §1º).",
+   "gancho": "Saúde no Simples: *sem desconto* até junho de 2027",
+   "numero": "60%",
+   "selo": "REFORMA TRIBUTÁRIA · SIMPLES"
   },
   {
    "id": "2026-12-10-01",
