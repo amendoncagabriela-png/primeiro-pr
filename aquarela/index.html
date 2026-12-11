@@ -675,7 +675,9 @@ function vTributacao(){
   const topo=`<h1>Tributação dos clientes</h1>
   <div class="bar"><input id="tribBusca" list="dlTrib" class="grow" placeholder="Buscar cliente por nome ou CNPJ" value="${cli?esc(rot(cli)):""}" autocomplete="off"><datalist id="dlTrib">${lista.map(c=>`<option value="${esc(rot(c))}"></option>`).join("")}</datalist>
    ${cli?`<button class="btn" data-act="simReset">Limpar</button>`:""}<button class="btn pri" data-act="simModo" data-m="livre">Comparativo livre (novo cliente ou consulta)</button></div>`;
-  if(!cli)return topo+`<div class="empty">Escolha um cliente na busca acima para ver o resumo da tributação dele.</div>`;
+  const snPend=snSemDecisao();
+  const avisoSN=snPend.length?`<div class="alert warn small"><b>Simples — IBS/CBS no 2º semestre de 2027:</b> ${snPend.length} cliente(s) sem decisão registrada (opção em março/2027). <details style="display:inline"><summary style="display:inline;cursor:pointer">ver</summary> ${snPend.map(c=>`<a href="#" data-act="simCliente" data-id="${c.id}">${esc(nomeCli(c))}</a>`).join(" · ")}</details></div>`:"";
+  if(!cli)return topo+avisoSN+`<div class="empty">Escolha um cliente na busca acima para ver o resumo da tributação dele.</div>`;
 
   const ult=Object.values(S.d.simulacoes).filter(x=>x.clienteId===cli.id).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0];
   const cnae=String(cli.atividades||"").split(";")[0].trim();
@@ -726,6 +728,28 @@ function despInput(t){
   const dd=$("#simDados");if(dd&&S.d.clientes[S.sim.clienteId]){const h=dadosComparativo(S.d.clientes[S.sim.clienteId]);if(h!==dd.dataset.h){dd.innerHTML=h;dd.dataset.h=h}}
   const b=$("#simDet");if(b)b.innerHTML=simResultados();
 }
+/* Simples 2027: no 1º semestre nenhum cliente optou pela guia separada (IBS/CBS no DAS).
+   A opção para jul–dez/2027 é feita em março/2027 (LC 123, art. 13, §10, red. LC 227/2026; conferir a regulamentação do CGSN). */
+const SN_DEC={das:"Fica no DAS",separada:"Guia separada (regime regular)"};
+const snDecisao=c=>c?.ibsCbs2027s2||{};
+function snSemDecisao(){return clientesAtivos().filter(c=>c.regime==="SN"&&!snDecisao(c).decisao)}
+function blocoSN2027(c,p,pdf){
+  if(c?.regime!=="SN")return "";
+  const rd=reducaoDe(p),al=aliq2027(p),d=snDecisao(c);
+  const cheia=+p.cbs>0?`CBS ${pct(+p.cbs/100,2)} + IBS 0,1%`:"CBS e IBS pela alíquota cheia";
+  const fora=rd.v?(al?`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)} (redução de ${rd.v}%)`:`CBS e IBS com redução de ${rd.v}%`):cheia;
+  const li=[
+    `<b>Jan a jun/2027:</b> não houve opção pela guia separada: IBS e CBS ficam dentro do DAS, pelas alíquotas do Simples.${rd.v?` <b>A redução de ${rd.v}% (${esc(rd.mot)}) não se aplica nesse período</b>, porque dentro do DAS não há redução (LC 214, art. 41, §2º).`:""}`,
+    `<b>Jul a dez/2027:</b> nova opção em <b>março de 2027</b>, irretratável no semestre (LC 123, art. 13, §10; prazo a conferir na regulamentação do CGSN).`,
+    `<b>Se ficar no DAS:</b> nada muda na guia; sem crédito de IBS/CBS nas compras; o cliente empresa que compra dele só aproveita como crédito o IBS/CBS pago no DAS (LC 214, art. 47, §9º).`,
+    `<b>Se optar pela guia separada:</b> o DAS deixa de cobrar IBS e CBS (LC 123, art. 13, §9º), que passam a ser pagos à parte: ${fora} sobre o faturamento, com crédito nas compras e crédito integral para quem compra dele; mais apuração e obrigações próprias. Para quem vende a pessoa física e compra pouco com imposto, tende a custar mais: simular antes.`
+  ];
+  if(pdf)return `<h2>Reforma tributária: decisão para o 2º semestre de 2027</h2><ul>${li.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  return `<div class="alert warn destaque" style="margin-top:10px"><b>⚑ Decidir com o cliente: IBS e CBS no 2º semestre de 2027</b>
+   <ul style="margin:6px 0 6px 18px;padding:0">${li.map(x=>`<li>${x}</li>`).join("")}</ul>
+   <div class="bar" style="margin:0"><label class="small">Decisão combinada com o cliente: <select data-sn2027="${c.id}"><option value="">— a decidir —</option>${Object.entries(SN_DEC).map(([k,v])=>`<option value="${k}" ${d.decisao===k?"selected":""}>${v}</option>`).join("")}</select></label>
+   ${d.decisao?`<span class="small muted">registrada por ${esc(primeiro(d.por))} em ${fData(d.em)}</span>`:`<span class="chip c-atrasada">a decidir até março/2027</span>`}</div></div>`;
+}
 // Resumo curto do cliente: total por regime, a conclusão e o reflexo em 2027.
 function simResumo(){
   const p=S.sim,c=S.d.clientes[p.clienteId];if(!c)return "";
@@ -747,7 +771,7 @@ function simResumo(){
   const fr=dicaFatorR(p,rec,fol,c,min);
   const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
   return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
-   ${concl}${r.res.find(x=>x.k==="LR")?.revisar?`<div class="alert warn small"><b>Lucro Real a revisar:</b> despesas não encontradas nas pastas nem nas demonstrações contábeis. Lance as despesas estimadas (quadro acima) ou a margem aproximada em Detalhes para incluir o Lucro Real no comparativo.</div>`:""}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
+   ${blocoSN2027(c,p)}${concl}${r.res.find(x=>x.k==="LR")?.revisar?`<div class="alert warn small"><b>Lucro Real a revisar:</b> despesas não encontradas nas pastas nem nas demonstrações contábeis. Lance as despesas estimadas (quadro acima) ou a margem aproximada em Detalhes para incluir o Lucro Real no comparativo.</div>`:""}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
 }
 function escolherCliTrib(id){
   const c=S.d.clientes[id];if(!c)return;
@@ -1525,6 +1549,7 @@ const ACT={
   simPdf(){
     const p=S.sim,c=S.d.clientes[p.clienteId];
     imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}${c?.fiscal?.receita12>0&&Math.abs(+p.receita-Math.round(c.fiscal.receita12))<=1?` · receita: ${esc(c.fiscal.receitaBase)}`:""}</span></p>${simResultados()}
+     ${c?blocoSN2027(c,p,true):""}
      <p class="muted"><b>Base legal:</b><br>${BASE_LEGAL.map(([t,f,cf])=>`• ${esc(t)} — ${esc(f)}${cf?" (em conferência)":""}`).join("<br>")}</p>
      <p class="muted">Estimativa para apoiar a decisão; não substitui o planejamento tributário formal. Valores anuais aproximados.</p>`);
     if(c)DB.log(`gerou o PDF do comparativo tributário de ${nomeCli(c)}`,{clienteId:c.id});
@@ -2106,6 +2131,7 @@ document.addEventListener("change",e=>{
   if(f&&f in S){S[f]=t.value;render();return}
   if(t.dataset.sim!==undefined)simInput(t);
   if(t.dataset.di)despInput(t);
+  if(t.dataset.sn2027){const c=S.d.clientes[t.dataset.sn2027];if(c)salvar(()=>DB.save("clientes",c.id,{ibsCbs2027s2:{decisao:t.value,por:S.me.email,em:agora()}},t.value?`registrou a decisão de ${nomeCli(c)} para IBS/CBS no 2º semestre de 2027: ${SN_DEC[t.value]}`:`voltou para “a decidir” a opção de IBS/CBS do 2º semestre de 2027 de ${nomeCli(c)}`,{clienteId:c.id})).then(()=>{t.blur();const r=$("#simRes");if(r&&S.simModo!=="livre")r.innerHTML=simResumo()});return}
 });
 document.addEventListener("input",e=>{
   const t=e.target;

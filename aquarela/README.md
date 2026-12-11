@@ -43,6 +43,7 @@ Enquanto `firebase-config.js` estiver com `apiKey` vazio, o painel abre em **mod
   - o acréscimo de 10% da LC 224/2025 no Presumido tem decisões suspendendo e discussão sobre vigência; dá para ligar e desligar na tela;
   - a alíquota da CBS de 2027 não vem preenchida, porque a equipe deve informar a oficial; sem ela, o painel não calcula o reflexo de 2027 no Presumido e no Real.
   - cliente sem balancete salvo: em **Despesas estimadas para o Lucro Real** dá para lançar as despesas item a item (valor por mês ou no ano, e se gera crédito). Com itens lançados, o Lucro Real calcula o lucro com essa soma e o crédito de PIS/Cofins (e de CBS em 2027) só sobre os itens marcados; os itens vão junto quando a simulação é salva no cliente.
+  - clientes do Simples: quadro em destaque **“Decidir com o cliente: IBS e CBS no 2º semestre de 2027”** (no 1º semestre não houve opção pela guia separada; nova opção em março/2027) com os impactos de ficar no DAS ou optar, e o campo para registrar a decisão combinada. O topo da Tributação mostra quantos clientes do Simples ainda estão sem decisão; o PDF do comparativo leva o mesmo resumo.
   - a redução da reforma (LC 214) é automática pela atividade do cliente: psicologia (CNAE 8650-0/03 ou "psicolog" nas atividades) recebe 60%; dá para escolher 0%, 30% ou 60% em Detalhes. Com redução, CBS e IBS de 2027 caem na mesma proporção (CBS 10,4% → 4,16% e IBS 0,1% → 0,04% com 60%). No Simples a redução não entra no DAS: o painel só avisa quanto seria com a opção de IBS/CBS por fora.
 - **Vencimentos:** consideram fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa e Corpus Christi. Feriados estaduais e municipais não entram.
 
@@ -144,6 +145,11 @@ a cada ação só se pede a confirmação do endereço (botão abre o WhatsApp c
 Cotações, escolha do brinde, envio (Correios, motoboy, em mãos), rastreio e gastos ficam
 registrados com quem fez; gasto pago do bolso de uma sócia aparece como reembolso pendente.
 Os endereços ficam só no banco do painel (Firestore), nunca no repositório.
+
+**Pendências e decisões**: no topo da ação ficam as perguntas em aberto (decisão ou informação que falta),
+cada uma com quem responde, prazo e a resposta registrada. Destinatários com cadastro incompleto (nome “a confirmar”,
+sem rua, número, cidade, UF ou CEP) aparecem sozinhos em “Cadastros incompletos”. Tudo isso vai no resumo para o
+grupo e no Painel de cada sócia. Em “Colar lista” dá para deixar campos em branco e usar a 11ª coluna como observação.
 
 **Ao atualizar o painel com esta aba**, publique de novo as regras: Firebase → Firestore Database →
 Regras → colar `aquarela/firestore.rules` → Publicar (a coleção nova `brindes` precisa da regra).
