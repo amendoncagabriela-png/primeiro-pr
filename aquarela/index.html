@@ -675,7 +675,9 @@ function vTributacao(){
   const topo=`<h1>Tributação dos clientes</h1>
   <div class="bar"><input id="tribBusca" list="dlTrib" class="grow" placeholder="Buscar cliente por nome ou CNPJ" value="${cli?esc(rot(cli)):""}" autocomplete="off"><datalist id="dlTrib">${lista.map(c=>`<option value="${esc(rot(c))}"></option>`).join("")}</datalist>
    ${cli?`<button class="btn" data-act="simReset">Limpar</button>`:""}<button class="btn pri" data-act="simModo" data-m="livre">Comparativo livre (novo cliente ou consulta)</button></div>`;
-  if(!cli)return topo+`<div class="empty">Escolha um cliente na busca acima para ver o resumo da tributação dele.</div>`;
+  const snPend=snSemDecisao();
+  const avisoSN=snPend.length?`<div class="alert warn small"><b>Simples — IBS/CBS no 2º semestre de 2027:</b> ${snPend.length} cliente(s) sem decisão registrada (opção em março/2027). <details style="display:inline"><summary style="display:inline;cursor:pointer">ver</summary> ${snPend.map(c=>`<a href="#" data-act="simCliente" data-id="${c.id}">${esc(nomeCli(c))}</a>`).join(" · ")}</details></div>`:"";
+  if(!cli)return topo+avisoSN+`<div class="empty">Escolha um cliente na busca acima para ver o resumo da tributação dele.</div>`;
 
   const ult=Object.values(S.d.simulacoes).filter(x=>x.clienteId===cli.id).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""))[0];
   const cnae=String(cli.atividades||"").split(";")[0].trim();
@@ -726,6 +728,28 @@ function despInput(t){
   const dd=$("#simDados");if(dd&&S.d.clientes[S.sim.clienteId]){const h=dadosComparativo(S.d.clientes[S.sim.clienteId]);if(h!==dd.dataset.h){dd.innerHTML=h;dd.dataset.h=h}}
   const b=$("#simDet");if(b)b.innerHTML=simResultados();
 }
+/* Simples 2027: no 1º semestre nenhum cliente optou pela guia separada (IBS/CBS no DAS).
+   A opção para jul–dez/2027 é feita em março/2027 (LC 123, art. 13, §10, red. LC 227/2026; conferir a regulamentação do CGSN). */
+const SN_DEC={das:"Fica no DAS",separada:"Guia separada (regime regular)"};
+const snDecisao=c=>c?.ibsCbs2027s2||{};
+function snSemDecisao(){return clientesAtivos().filter(c=>c.regime==="SN"&&!snDecisao(c).decisao)}
+function blocoSN2027(c,p,pdf){
+  if(c?.regime!=="SN")return "";
+  const rd=reducaoDe(p),al=aliq2027(p),d=snDecisao(c);
+  const cheia=+p.cbs>0?`CBS ${pct(+p.cbs/100,2)} + IBS 0,1%`:"CBS e IBS pela alíquota cheia";
+  const fora=rd.v?(al?`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)} (redução de ${rd.v}%)`:`CBS e IBS com redução de ${rd.v}%`):cheia;
+  const li=[
+    `<b>Jan a jun/2027:</b> não houve opção pela guia separada: IBS e CBS ficam dentro do DAS, pelas alíquotas do Simples.${rd.v?` <b>A redução de ${rd.v}% (${esc(rd.mot)}) não se aplica nesse período</b>, porque dentro do DAS não há redução (LC 214, art. 41, §2º).`:""}`,
+    `<b>Jul a dez/2027:</b> nova opção em <b>março de 2027</b>, irretratável no semestre (LC 123, art. 13, §10; prazo a conferir na regulamentação do CGSN).`,
+    `<b>Se ficar no DAS:</b> nada muda na guia; sem crédito de IBS/CBS nas compras; o cliente empresa que compra dele só aproveita como crédito o IBS/CBS pago no DAS (LC 214, art. 47, §9º).`,
+    `<b>Se optar pela guia separada:</b> o DAS deixa de cobrar IBS e CBS (LC 123, art. 13, §9º), que passam a ser pagos à parte: ${fora} sobre o faturamento, com crédito nas compras e crédito integral para quem compra dele; mais apuração e obrigações próprias. Para quem vende a pessoa física e compra pouco com imposto, tende a custar mais: simular antes.`
+  ];
+  if(pdf)return `<h2>Reforma tributária: decisão para o 2º semestre de 2027</h2><ul>${li.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  return `<div class="alert warn destaque" style="margin-top:10px"><b>⚑ Decidir com o cliente: IBS e CBS no 2º semestre de 2027</b>
+   <ul style="margin:6px 0 6px 18px;padding:0">${li.map(x=>`<li>${x}</li>`).join("")}</ul>
+   <div class="bar" style="margin:0"><label class="small">Decisão combinada com o cliente: <select data-sn2027="${c.id}"><option value="">— a decidir —</option>${Object.entries(SN_DEC).map(([k,v])=>`<option value="${k}" ${d.decisao===k?"selected":""}>${v}</option>`).join("")}</select></label>
+   ${d.decisao?`<span class="small muted">registrada por ${esc(primeiro(d.por))} em ${fData(d.em)}</span>`:`<span class="chip c-atrasada">a decidir até março/2027</span>`}</div></div>`;
+}
 // Resumo curto do cliente: total por regime, a conclusão e o reflexo em 2027.
 function simResumo(){
   const p=S.sim,c=S.d.clientes[p.clienteId];if(!c)return "";
@@ -747,7 +771,7 @@ function simResumo(){
   const fr=dicaFatorR(p,rec,fol,c,min);
   const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
   return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
-   ${concl}${r.res.find(x=>x.k==="LR")?.revisar?`<div class="alert warn small"><b>Lucro Real a revisar:</b> despesas não encontradas nas pastas nem nas demonstrações contábeis. Lance as despesas estimadas (quadro acima) ou a margem aproximada em Detalhes para incluir o Lucro Real no comparativo.</div>`:""}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
+   ${blocoSN2027(c,p)}${concl}${r.res.find(x=>x.k==="LR")?.revisar?`<div class="alert warn small"><b>Lucro Real a revisar:</b> despesas não encontradas nas pastas nem nas demonstrações contábeis. Lance as despesas estimadas (quadro acima) ou a margem aproximada em Detalhes para incluir o Lucro Real no comparativo.</div>`:""}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
 }
 function escolherCliTrib(id){
   const c=S.d.clientes[id];if(!c)return;
@@ -1525,6 +1549,7 @@ const ACT={
   simPdf(){
     const p=S.sim,c=S.d.clientes[p.clienteId];
     imprimir("Comparativo tributário "+(c?nomeCli(c):""),`<h1>Comparativo de regimes tributários</h1><p>${c?`<b>${esc(c.razao)}</b> · ${esc(c.cnpj||"")} · regime atual: ${esc(REGIMES[c.regime])}<br>`:""}<span class="muted">Atividade: ${esc(ATIV[p.ativ].nome)} · receita 12 meses ${brl(+p.receita)} · folha ${brl(+p.folha)}${c?.fiscal?.receita12>0&&Math.abs(+p.receita-Math.round(c.fiscal.receita12))<=1?` · receita: ${esc(c.fiscal.receitaBase)}`:""}</span></p>${simResultados()}
+     ${c?blocoSN2027(c,p,true):""}
      <p class="muted"><b>Base legal:</b><br>${BASE_LEGAL.map(([t,f,cf])=>`• ${esc(t)} — ${esc(f)}${cf?" (em conferência)":""}`).join("<br>")}</p>
      <p class="muted">Estimativa para apoiar a decisão; não substitui o planejamento tributário formal. Valores anuais aproximados.</p>`);
     if(c)DB.log(`gerou o PDF do comparativo tributário de ${nomeCli(c)}`,{clienteId:c.id});
@@ -1827,8 +1852,23 @@ function briResumoGrupo(a){
   const ab=et.filter(([,e])=>!e.feitoEm);
   const env=briPessoas().map(p=>a.envios?.[p.id]||{}).filter(e=>e.incluir!==false);
   const linhas=ab.map(([,e])=>`${briSt(e)==="atrasada"?"🔴":briSt(e)==="hoje"||briSt(e)==="proxima"?"🟡":"⚪"} ${e.nome} — *${briNome(e.resp)}* até ${fData(e.prazo)}`);
+  const pa=briPendAbertas(a).map(([,x])=>`${briPendSt(x)==="atrasada"?"🔴":"❓"} ${x.tipo==="info"?"Informação":"Decisão"}: ${x.texto} — *${briNome(x.resp)}*${x.prazo?" até "+fData(x.prazo):""}`);
+  const inc=briIncluidas(a).map(p=>[p,briFaltas(p)]).filter(([,f])=>f.length).map(([p,f])=>`📍 ${p.nome||"(sem nome)"}${briEmpresa(p)?" ("+briEmpresa(p)+")":""}: falta ${f.join(", ")}`);
+  if(pa.length)linhas.push("","*Decisões e informações:*",...pa);
+  if(inc.length)linhas.push("","*Cadastros incompletos:*",...inc);
   return `🎁 *${a.nome}* — entregar até ${fData(a.entregaAte)} (${briDias(a.entregaAte)} dias)\n\n${linhas.length?"*Pendências:*\n"+linhas.join("\n"):"Todas as etapas concluídas ✅"}\n\nDestinatários: ${env.length} · endereços confirmados: ${env.filter(e=>e.endOk).length} · enviados: ${env.filter(e=>e.enviadoEm).length}\nGasto até agora: ${brl(briGastos(a).reduce((s,g)=>s+(+g.valor||0),0))} de ${brl(+a.orcamento||0)}\n\nDetalhes no painel, aba Brindes.`;
 }
+// o que falta no cadastro de quem vai receber (nome a confirmar, rua, número, cidade, UF, CEP)
+function briFaltas(p){
+  const f=[];
+  if(!p.nome||/a confirmar|\?/i.test(p.nome))f.push("nome");
+  if(!p.endereco)f.push("rua");if(!p.numero)f.push("número");if(!p.cidade)f.push("cidade");if(!p.uf)f.push("UF");
+  if(!/^\d{8}$/.test(String(p.cep||"").replace(/\D/g,"")))f.push("CEP");
+  return f;
+}
+const briIncluidas=a=>{const env=a.envios||{};return briPessoas().filter(p=>env[p.id]?.incluir!==false&&(env[p.id]||a.todos!==false))};
+const briPendAbertas=a=>Object.entries(a.pend||{}).filter(([,x])=>!x.resolvidoEm&&!x.excluida).sort((x,y)=>(x[1].prazo||"9").localeCompare(y[1].prazo||"9"));
+const briPendSt=x=>x.resolvidoEm?"feita":!x.prazo?"semdata":briSt({prazo:x.prazo});
 const briGastos=a=>bri("gasto").filter(g=>g.acaoId===a.id).sort((x,y)=>(y.data||"").localeCompare(x.data||""));
 // texto da própria Aquarela (mensagem usada em dez/2024), com nome, empresa e ano preenchidos
 function briMsgEndereco(p){
@@ -1863,6 +1903,8 @@ function vBrindes(){
    <div class="kpi ok"><b>${nEnv}/${inc.length}</b><span>Enviados${nEnt?` · ${nEnt} entregues`:""}</span></div>
    <div class="kpi ${orc&&gasto>orc?"bad":""}"><b>${brl(gasto)}</b><span>Gasto de ${orc?brl(orc):"orçamento não definido"}</span></div>
   </div>
+
+  ${briSecPend(a)}
 
   <h2>1. Cronograma e responsáveis</h2>
   <div class="small muted" style="margin-bottom:6px">Cada etapa tem dona e prazo; o painel avisa no início de cada sócia quando a etapa dela atrasa. Divisão atual: ${carga||"—"} <button class="btn sm" data-act="briDividir">Dividir igualmente</button></div>
@@ -1900,16 +1942,36 @@ function vBrindes(){
   </div></div>`;
 }
 const esc_=esc;
+function briSecPend(a){
+  const pa=briPendAbertas(a),feitas=Object.entries(a.pend||{}).filter(([,x])=>x.resolvidoEm&&!x.excluida).sort((x,y)=>y[1].resolvidoEm.localeCompare(x[1].resolvidoEm));
+  const inc=briIncluidas(a).map(p=>[p,briFaltas(p)]).filter(([,f])=>f.length);
+  const respEnd=a.etapas?.enderecos?.resp;
+  const selS=(v,attrs)=>`<select ${attrs}><option value="">— sem responsável —</option>${briEquipe().map(s=>`<option value="${esc(s.id)}" ${v===s.id?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`;
+  return `<h2>Pendências e decisões ${pa.length+inc.length?`<span class="chip c-atrasada">${pa.length+inc.length} em aberto</span>`:`<span class="chip c-entregue">nada em aberto</span>`}</h2>
+  <div class="card">
+   <div class="bar" style="margin:0 0 6px"><span class="small muted">O que precisa de resposta ou decisão fica aqui, com quem responde e até quando, em vez de se perder no WhatsApp.</span><span class="grow"></span><button class="btn sm pri" data-act="briPendNova">+ Decisão ou informação</button></div>
+   ${pa.length?`<div class="tw"><table><tr><th>O que decidir ou informar</th><th>Quem responde</th><th>Até</th><th>Situação</th><th></th></tr>
+   ${pa.map(([k,x])=>`<tr><td><span class="chip ${x.tipo==="info"?"c-pendente":"c-proxima"}">${x.tipo==="info"?"Informação":"Decisão"}</span> <b>${esc(x.texto)}</b>${x.obs?`<div class="small muted">${esc(x.obs)}</div>`:""}<div class="small muted">aberta por ${esc(primeiro(x.criadoPor))} em ${fData(x.criadoEm)}</div></td>
+    <td>${selS(x.resp,`data-bri="pendResp" data-k="${k}"`)}</td><td><input type="date" value="${esc(x.prazo||"")}" data-bri="pendPrazo" data-k="${k}"></td><td>${briChip(briPendSt(x))}</td>
+    <td><button class="btn sm pri" data-act="briPendResolver" data-k="${k}">Registrar resposta</button> <button class="btn sm" data-act="briPendExcluir" data-k="${k}" title="Não é mais necessária">×</button></td></tr>`).join("")}</table></div>`:`<div class="small muted">Nenhuma decisão ou informação em aberto.</div>`}
+   ${inc.length?`<div style="margin-top:10px"><b>Cadastros incompletos (${inc.length})</b> <span class="small muted">— a resposta vem pelo pedido de confirmação de endereço${respEnd?`, etapa de ${esc(briNome(respEnd))}`:""}</span>
+    <ul class="chk">${inc.map(([p,f])=>`<li class="fal"><b>${esc(p.nome||"(sem nome)")}</b>${briEmpresa(p)?` · ${esc(briEmpresa(p))}`:""}: falta ${esc(f.join(", "))} <a href="#" class="small" data-act="briPessoa" data-p="${p.id}">completar</a>${p.telefone?` · <a href="#" class="small" data-act="briPedir" data-p="${p.id}">pedir no WhatsApp</a>`:""}</li>`).join("")}</ul></div>`:""}
+   ${feitas.length?`<details style="margin-top:8px"><summary class="small"><b>Respondidas (${feitas.length})</b></summary><ul class="chk">${feitas.map(([,x])=>`<li class="ok"><b>${esc(x.texto)}</b> → ${esc(x.resposta||"")} <span class="small muted">${esc(primeiro(x.resolvidoPor))} em ${fData(x.resolvidoEm)}</span></li>`).join("")}</ul></details>`:""}
+  </div>`;
+}
 function briAvisos(){
   if(!S.d.brindes)return "";
   const a=briAcoes().find(x=>briDias(x.entregaAte)>=-3);if(!a)return "";
   const et=Object.values(a.etapas||{}).filter(e=>!e.feitoEm);
   const minhas=et.filter(e=>briMinha(e.resp)&&["atrasada","hoje","proxima"].includes(briSt(e)));
   const atras=et.filter(e=>briSt(e)==="atrasada"),semResp=et.filter(e=>!e.resp);
-  if(!minhas.length&&!atras.length&&!semResp.length)return "";
+  const pend=briPendAbertas(a).map(([,x])=>x),pendMinhas=pend.filter(x=>briMinha(x.resp)),incompl=briIncluidas(a).filter(p=>briFaltas(p).length).length;
+  if(!minhas.length&&!atras.length&&!semResp.length&&!pend.length&&!incompl)return "";
   return `<h2>Brindes — ${esc(a.nome)}</h2><div class="card">${minhas.length?`<div class="alert warn small"><b>Com você:</b> ${minhas.map(e=>`${esc(e.nome)} (até ${fData(e.prazo)})`).join(" · ")}</div>`:""}
    ${atras.length?`<div class="small" style="color:var(--bad)">${atras.length} etapa(s) atrasada(s): ${atras.map(e=>`${esc(e.nome)} — ${esc(briNome(e.resp))}`).join(" · ")}</div>`:""}
    ${semResp.length?`<div class="small muted">${semResp.length} etapa(s) sem responsável.</div>`:""}
+   ${pendMinhas.length?`<div class="alert warn small"><b>Para você responder:</b> ${pendMinhas.map(x=>esc(x.texto)+(x.prazo?` (até ${fData(x.prazo)})`:"")).join(" · ")}</div>`:""}
+   ${pend.length-pendMinhas.length>0||incompl?`<div class="small">${pend.length-pendMinhas.length>0?`${pend.length-pendMinhas.length} decisão(ões)/informação(ões) em aberto`:""}${pend.length-pendMinhas.length>0&&incompl?" · ":""}${incompl?`${incompl} cadastro(s) incompleto(s)`:""}</div>`:""}
    <button class="btn sm" data-act="nav" data-v="brindes" style="margin-top:6px">Abrir Brindes</button></div>`;
 }
 function briFormAcao(a){
@@ -1961,6 +2023,21 @@ Object.assign(ACT,{
     const div=briDividir(ab);await salvar(()=>DB.save("brindes",a.id,{etapas:div},`dividiu igualmente as etapas da ação “${a.nome}”: ${Object.values(div).map(x=>briNome(x.resp)).join(", ")}`))},
   async briEtapa(d){const a=briAcao(),e=a?.etapas?.[d.k];if(!e)return;const on=d.v==="1";
     await salvar(()=>DB.save("brindes",a.id,{etapas:{[d.k]:on?{feitoEm:agora(),feitoPor:S.me.email}:{feitoEm:null,feitoPor:null}}},`${on?"concluiu":"reabriu"} a etapa “${e.nome}” (${a.nome})`))},
+  briPendNova(){const a=briAcao();if(!a)return;abrirDlg("Nova decisão ou informação",`<div class="form">
+   <label class="full">O que precisa ser decidido ou informado<input name="texto" required placeholder="ex.: incluir mais alguém na lista? / nome e CEP do sócio de tal empresa"></label>
+   <label>Tipo<select name="tipo"><option value="decisao">Decisão</option><option value="info">Informação que falta</option></select></label>
+   <label>Quem responde<select name="resp"><option value="">— sem responsável —</option>${briEquipe().map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join("")}</select></label>
+   <label>Até<input type="date" name="prazo" value="${esc(a.etapas?.lista?.prazo||"")}"></label>
+   <label class="full">Detalhe (opcional)<input name="obs"></label></div>`,{salvar:async f=>{
+    if(!f.texto){toast("Escreva o que precisa ser decidido ou informado.");return}
+    const k="p"+Date.now().toString(36);
+    await salvar(()=>DB.save("brindes",a.id,{pend:{[k]:{texto:f.texto,tipo:f.tipo,resp:f.resp,prazo:f.prazo,obs:f.obs||"",criadoPor:S.me.email,criadoEm:agora()}}},`abriu ${f.tipo==="info"?"pedido de informação":"decisão"} nos brindes: “${f.texto}”${f.resp?" para "+briNome(f.resp):""}`));fecharDlg();
+  }})},
+  briPendResolver(d){const a=briAcao(),x=a?.pend?.[d.k];if(!x)return;abrirDlg(x.tipo==="info"?"Registrar informação":"Registrar decisão",`<div class="small" style="margin-bottom:6px"><b>${esc(x.texto)}</b></div><div class="form"><label class="full">${x.tipo==="info"?"Informação recebida":"O que foi decidido"}<textarea name="resposta" rows="3" required></textarea></label></div>`,{salvar:async f=>{
+    if(!f.resposta){toast("Escreva a resposta.");return}
+    await salvar(()=>DB.save("brindes",a.id,{pend:{[d.k]:{resposta:f.resposta,resolvidoPor:S.me.email,resolvidoEm:agora()}}},`respondeu nos brindes: “${x.texto}” → ${f.resposta}`));fecharDlg();
+  }})},
+  async briPendExcluir(d){const a=briAcao(),x=a?.pend?.[d.k];if(!x||!confirm("Tirar esta pendência da lista?"))return;await salvar(()=>DB.save("brindes",a.id,{pend:{[d.k]:{excluida:true}}},`tirou a pendência “${x.texto}” dos brindes`))},
   briCobrar(){const a=briAcao();if(!a)return;const t=briResumoGrupo(a);navigator.clipboard?.writeText(t).then(()=>toast("Resumo copiado: cole no grupo do WhatsApp."),()=>{});abrirDlg("Resumo para o grupo",`<textarea rows="14" style="width:100%">${esc(t)}</textarea><div class="small muted">Cole no grupo das sócias. Quem está com etapa atrasada aparece primeiro com 🔴.</div>`)},
   briOpcao(){const a=briAcao();if(!a)return;abrirDlg("Registrar cotação de brinde",`<div class="form">
     <label class="full">Brinde<input name="desc" required placeholder="ex.: Panetone trufado 580g"></label><label>Loja<input name="loja"></label><label>Valor unitário (R$)<input type="number" step="0.01" min="0" name="valor" required></label>
@@ -1977,11 +2054,11 @@ Object.assign(ACT,{
     fecharDlg();
   },botoes:p?`<button class="btn danger" data-act="briRemover" data-p="${p.id}">Não enviar mais</button>`:""})},
   async briRemover(d){const p=S.d.brindes[d.p];if(!p||!confirm(`Tirar ${p.nome} da lista de brindes? O cadastro fica guardado como inativo.`))return;await salvar(()=>DB.save("brindes",p.id,{ativo:false},`tirou ${p.nome} da lista de brindes`));fecharDlg()},
-  briColar(){abrirDlg("Colar lista de destinatários",`<div class="small muted">Uma pessoa por linha, campos separados por ponto e vírgula (pode colar direto de uma planilha):<br><code>Nome; Empresa; Telefone; Rua; Número; Complemento; Bairro; Cidade; UF; CEP</code><br>Se a empresa for um cliente do painel (nome completo ou o começo dele, ex.: “Kult”), a pessoa fica ligada ao cliente; confira a ligação em “editar”.</div><textarea id="briLista" rows="10" style="width:100%"></textarea>`,{txtSalvar:"Cadastrar",salvar:async()=>{
+  briColar(){abrirDlg("Colar lista de destinatários",`<div class="small muted">Uma pessoa por linha, campos separados por ponto e vírgula (pode colar direto de uma planilha):<br><code>Nome; Empresa; Telefone; Rua; Número; Complemento; Bairro; Cidade; UF; CEP; Observação</code><br>Pode deixar campos em branco (ou o nome como “a confirmar”): a pessoa entra em “Cadastros incompletos” até alguém completar.<br>Se a empresa for um cliente do painel (nome completo ou o começo dele, ex.: “Kult”), a pessoa fica ligada ao cliente; confira a ligação em “editar”.</div><textarea id="briLista" rows="10" style="width:100%"></textarea>`,{txtSalvar:"Cadastrar",salvar:async()=>{
     const ls=$("#briLista").value.split("\n").map(l=>l.split(/\t|;/).map(x=>x.trim())).filter(c=>c[0]);if(!ls.length){toast("Nada para cadastrar.");return}
     const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
     for(const c of ls){const e=norm(c[1]),cli=e.length>=3?(clientesAtivos().find(x=>norm(x.razao)===e||norm(x.fantasia)===e)||clientesAtivos().find(x=>[x.razao,x.fantasia].some(n=>{n=norm(n);return n&&(n.startsWith(e+" ")||n.startsWith(e+"(")||n.startsWith(e))}))):null;
-      await DB.add("brindes",{tipo:"pessoa",ativo:true,nome:c[0],clienteId:cli?.id||"",empresa:cli?"":c[1]||"",telefone:c[2]||"",endereco:c[3]||"",numero:c[4]||"",compl:c[5]||"",bairro:c[6]||"",cidade:c[7]||"",uf:(c[8]||"").toUpperCase(),cep:c[9]||"",confirmadoEm:"",confirmadoPor:""}).catch(erroDB)}
+      await DB.add("brindes",{tipo:"pessoa",ativo:true,nome:c[0],clienteId:cli?.id||"",empresa:cli?"":c[1]||"",telefone:c[2]||"",endereco:c[3]||"",numero:c[4]||"",compl:c[5]||"",bairro:c[6]||"",cidade:c[7]||"",uf:(c[8]||"").toUpperCase(),cep:c[9]||"",obs:c[10]||"",confirmadoEm:"",confirmadoPor:""}).catch(erroDB)}
     await DB.log(`cadastrou ${ls.length} destinatário(s) de brindes colando uma lista`);fecharDlg();toast(`${ls.length} destinatário(s) cadastrados.`);
   }})},
   briCsv(){const a=briAcao(),env=a?.envios||{};const ps=briPessoas().filter(p=>env[p.id]?.incluir!==false);
@@ -2014,6 +2091,8 @@ function briChange(t){
   if(k==="acao"){S.briAcao=t.value;render();return}
   if(!a)return;
   if(k==="resp"){const e=a.etapas[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{etapas:{[t.dataset.k]:{resp:t.value}}},`passou a etapa “${e.nome}” para ${t.value?briNome(t.value):"ninguém"} (${a.nome})`));return}
+  if(k==="pendResp"){const x=a.pend[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{pend:{[t.dataset.k]:{resp:t.value}}},`passou “${x.texto}” para ${t.value?briNome(t.value):"ninguém"} (brindes)`));return}
+  if(k==="pendPrazo"){const x=a.pend[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{pend:{[t.dataset.k]:{prazo:t.value}}},`mudou o prazo de “${x.texto}” para ${fData(t.value)} (brindes)`));return}
   if(k==="prazo"){const e=a.etapas[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{etapas:{[t.dataset.k]:{prazo:t.value}}},`mudou o prazo de “${e.nome}” para ${fData(t.value)} (${a.nome})`));return}
   const p=S.d.brindes[t.dataset.p];if(!p)return;
   if(k==="incluir"){salvar(()=>DB.save("brindes",a.id,{envios:{[p.id]:{incluir:t.checked}}},`${t.checked?"incluiu":"tirou"} ${p.nome} ${t.checked?"na":"da"} ação “${a.nome}”`));return}
@@ -2052,6 +2131,7 @@ document.addEventListener("change",e=>{
   if(f&&f in S){S[f]=t.value;render();return}
   if(t.dataset.sim!==undefined)simInput(t);
   if(t.dataset.di)despInput(t);
+  if(t.dataset.sn2027){const c=S.d.clientes[t.dataset.sn2027];if(c)salvar(()=>DB.save("clientes",c.id,{ibsCbs2027s2:{decisao:t.value,por:S.me.email,em:agora()}},t.value?`registrou a decisão de ${nomeCli(c)} para IBS/CBS no 2º semestre de 2027: ${SN_DEC[t.value]}`:`voltou para “a decidir” a opção de IBS/CBS do 2º semestre de 2027 de ${nomeCli(c)}`,{clienteId:c.id})).then(()=>{t.blur();const r=$("#simRes");if(r&&S.simModo!=="livre")r.innerHTML=simResumo()});return}
 });
 document.addEventListener("input",e=>{
   const t=e.target;
