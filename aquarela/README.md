@@ -68,7 +68,11 @@ pró-labore, ISS do município, margem do Lucro Real). Sem simulação salva, o 
 receita e a folha das pastas.
 
 Com **Outras despesas 12 meses** preenchido (inclusive 0), o Lucro Real calcula o lucro (receita − folha e
-encargos − ISS/ICMS − PIS/Cofins − despesas) em vez de usar a margem estimada. Para clientes do Simples
+encargos − ISS/ICMS − PIS/Cofins − despesas). Sobre esse lucro: IRPJ de 15% e adicional de 10% só sobre o que
+passar de R$ 240 mil no ano (R$ 20 mil/mês), mais CSLL de 9%. **Não há margem padrão**: se as despesas não
+estiverem nas pastas nem nas demonstrações contábeis, o Lucro Real fica “a revisar” (sem cálculo) e o campo de
+despesas aparece em destaque; dá para lançar as despesas estimadas, o total aproximado ou, em Detalhes, uma
+margem aproximada (e o % de compras com crédito). Para clientes do Simples
 sujeitos ao Fator R e abaixo de 28%, o quadro **“Fator R: e se houver folha ou pró-labore?”** compara o
 Anexo V atual com pró-labore (1 ou 2 sócios: INSS 11% até o teto e IRPF de 2026) e com empregado CLT.
 
