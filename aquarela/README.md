@@ -42,6 +42,7 @@ Enquanto `firebase-config.js` estiver com `apiKey` vazio, o painel abre em **mod
 - **Simulador tributário:** usa as tabelas e as alíquotas da lei, com a base legal mostrada na tela. Pontos com discussão ou regulamentação pendente aparecem marcados como *conferir*:
   - o acréscimo de 10% da LC 224/2025 no Presumido tem decisões suspendendo e discussão sobre vigência; dá para ligar e desligar na tela;
   - a alíquota da CBS de 2027 não vem preenchida, porque a equipe deve informar a oficial; sem ela, o painel não calcula o reflexo de 2027 no Presumido e no Real.
+  - cliente sem balancete salvo: em **Despesas estimadas para o Lucro Real** dá para lançar as despesas item a item (valor por mês ou no ano, e se gera crédito). Com itens lançados, o Lucro Real calcula o lucro com essa soma e o crédito de PIS/Cofins (e de CBS em 2027) só sobre os itens marcados; os itens vão junto quando a simulação é salva no cliente.
   - a redução da reforma (LC 214) é automática pela atividade do cliente: psicologia (CNAE 8650-0/03 ou "psicolog" nas atividades) recebe 60%; dá para escolher 0%, 30% ou 60% em Detalhes. Com redução, CBS e IBS de 2027 caem na mesma proporção (CBS 10,4% → 4,16% e IBS 0,1% → 0,04% com 60%). No Simples a redução não entra no DAS: o painel só avisa quanto seria com a opção de IBS/CBS por fora.
 - **Vencimentos:** consideram fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa e Corpus Christi. Feriados estaduais e municipais não entram.
 
@@ -67,7 +68,11 @@ pró-labore, ISS do município, margem do Lucro Real). Sem simulação salva, o 
 receita e a folha das pastas.
 
 Com **Outras despesas 12 meses** preenchido (inclusive 0), o Lucro Real calcula o lucro (receita − folha e
-encargos − ISS/ICMS − PIS/Cofins − despesas) em vez de usar a margem estimada. Para clientes do Simples
+encargos − ISS/ICMS − PIS/Cofins − despesas). Sobre esse lucro: IRPJ de 15% e adicional de 10% só sobre o que
+passar de R$ 240 mil no ano (R$ 20 mil/mês), mais CSLL de 9%. **Não há margem padrão**: se as despesas não
+estiverem nas pastas nem nas demonstrações contábeis, o Lucro Real fica “a revisar” (sem cálculo) e o campo de
+despesas aparece em destaque; dá para lançar as despesas estimadas, o total aproximado ou, em Detalhes, uma
+margem aproximada (e o % de compras com crédito). Para clientes do Simples
 sujeitos ao Fator R e abaixo de 28%, o quadro **“Fator R: e se houver folha ou pró-labore?”** compara o
 Anexo V atual com pró-labore (1 ou 2 sócios: INSS 11% até o teto e IRPF de 2026) e com empregado CLT.
 
