@@ -42,6 +42,7 @@ Enquanto `firebase-config.js` estiver com `apiKey` vazio, o painel abre em **mod
 - **Simulador tributário:** usa as tabelas e as alíquotas da lei, com a base legal mostrada na tela. Pontos com discussão ou regulamentação pendente aparecem marcados como *conferir*:
   - o acréscimo de 10% da LC 224/2025 no Presumido tem decisões suspendendo e discussão sobre vigência; dá para ligar e desligar na tela;
   - a alíquota da CBS de 2027 não vem preenchida, porque a equipe deve informar a oficial; sem ela, o painel não calcula o reflexo de 2027 no Presumido e no Real.
+  - a redução da reforma (LC 214) é automática pela atividade do cliente: psicologia (CNAE 8650-0/03 ou "psicolog" nas atividades) recebe 60%; dá para escolher 0%, 30% ou 60% em Detalhes. Com redução, CBS e IBS de 2027 caem na mesma proporção (CBS 10,4% → 4,16% e IBS 0,1% → 0,04% com 60%). No Simples a redução não entra no DAS: o painel só avisa quanto seria com a opção de IBS/CBS por fora.
 - **Vencimentos:** consideram fins de semana, feriados nacionais, Carnaval, Sexta-feira Santa e Corpus Christi. Feriados estaduais e municipais não entram.
 
 ## Importar clientes e histórico

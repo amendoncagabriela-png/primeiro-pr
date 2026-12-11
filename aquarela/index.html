@@ -354,11 +354,29 @@ const BASE_LEGAL=[
   ["Acréscimo de 10% na presunção sobre a receita acima de R$ 5 milhões/ano","LC 224/2025 (publicada em 26/12/2025). Há decisões do TRF3 suspendendo a majoração para alguns contribuintes e discussão sobre vigência (IRPJ x CSLL) e limite da CSLL.","conferir"],
   ["Lucro Real — IRPJ 15% + 10%, CSLL 9%, PIS 1,65% e Cofins 7,6% não cumulativos","Lei 9.430/1996; Lei 10.637/2002; Lei 10.833/2003.",""],
   ["Contribuição patronal (fora do Simples e no Anexo IV): 20% + RAT/FAP; terceiros conforme FPAS","Lei 8.212/1991, art. 22; LC 123/2006, art. 18, §5º-C.",""],
-  ["Reforma tributária: CBS substitui PIS/Cofins a partir de 2027; IBS em teste (0,1%) em 2027; ISS e ICMS seguem até a transição 2029–2032","EC 132/2023; LC 214/2025. A alíquota de referência da CBS de 2027 deve ser informada pela equipe a partir da publicação oficial.","conferir"],
+  ["Reforma tributária: CBS substitui PIS/Cofins a partir de 2027; IBS em teste em 2027–2028 (0,05% estadual + 0,05% municipal); ISS e ICMS seguem até a transição 2029–2032","EC 132/2023; LC 214/2025, arts. 344 e 347 (em 2027–2028 a CBS é a alíquota de referência menos 0,1 ponto). Alíquota de referência de 10,5% aprovada pelo Senado em 09/12/2026: conferir publicação antes de usar.","conferir"],
+  ["Reduções da reforma: 60% para serviços de saúde do Anexo III (psicologia: item 17, NBS 1.2301.98.00) e 30% para profissões intelectuais regulamentadas (art. 127, PJ com requisitos do §1º). A redução vale também sobre o IBS e sobre o desconto de 0,1 ponto de 2027–2028","LC 214/2025, arts. 127, 130, 344 (par. único, I), 347 (§1º, I) e Anexo III.",""],
+  ["Simples Nacional: IBS e CBS seguem dentro do DAS pelas tabelas da LC 123, sem as reduções do regime regular; a redução só se aproveita com a opção de recolher IBS/CBS por fora do DAS (regime regular). Para jan–jun/2027 a opção foi de 01/09 a 30/10/2026; cancelamento até 20/12/2026","LC 214/2025, art. 41, §§2º e 3º; Resolução CGSN 194/2026 (Receita Federal, notícia de 29/09/2026).","conferir"],
   ["Dividendos: retenção de 10% quando a mesma empresa paga mais de R$ 50 mil no mês à mesma pessoa física; IRPF mínimo para renda anual acima de R$ 600 mil (até 10% a partir de R$ 1,2 milhão)","Lei 15.270/2025 (art. 6º-A da Lei 9.249/1995), vigente desde janeiro/2026.",""]
 ];
 function aliqSN(anexo,rbt){if(rbt<=0)return 0;const f=SN[anexo].find(f=>rbt<=f[0]);if(!f)return null;return Math.max(0,(rbt*f[1]-f[2])/rbt)}
-function simDefault(){return {clienteId:"",ativ:"servV",receita:1200000,folha:300000,rat:2,terceiros:5.8,local:"",margem:15,credito:30,despesas:"",cresc:10,cbs:"",lc224:true,limite224:5000000,dist:0}}
+function simDefault(){return {clienteId:"",ativ:"servV",receita:1200000,folha:300000,rat:2,terceiros:5.8,local:"",margem:15,credito:30,despesas:"",cresc:10,cbs:"",red:"",lc224:true,limite224:5000000,dist:0}}
+// Redução da reforma (LC 214): automático pela atividade do cliente; "" = automático
+function reducaoAuto(c){
+  const t=[c?.atividades,c?.cnae,c?.obs,c?.fantasia,c?.razao,c?.fiscal?.anexoNota,...(c?.fiscal?.notas||[])].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  if(/psicolog|8650-?0\/?03/.test(t))return {v:60,mot:"psicologia — LC 214, Anexo III, item 17"};
+  return {v:0,mot:""};
+}
+function reducaoDe(p){
+  if(p.red!==""&&p.red!=null)return {v:+p.red||0,mot:"informada"};
+  return reducaoAuto(S.d?.clientes?.[p.clienteId]);
+}
+// CBS e IBS de 2027–2028 com a redução: CBS = (ref × (1−red)) − 0,1 × (1−red); IBS = 0,1 × (1−red)
+function aliq2027(p){
+  const red=reducaoDe(p).v/100;
+  if(p.cbs===""||p.cbs==null)return null;
+  return {cbs:Math.max(0,+p.cbs*(1-red)),ibs:0.1*(1-red),red:red*100};
+}
 function calcular(p,receita,folha,ano2027){
   const a=ATIV[p.ativ]||ATIV.servIII,obsG=[];
   const local=(+p.local||0)/100,rat=(+p.rat||0)/100,terc=(+p.terceiros||0)/100;
@@ -376,7 +394,9 @@ function calcular(p,receita,folha,ano2027){
       const das=receita*al;let cpp=0;
       if(anexo==="IV"){cpp=folha*(.20+rat);obs.push("Anexo IV: contribuição patronal paga fora do DAS")}
       if(receita>3600000)obs.push("Acima do sublimite de R$ 3,6 mi: ICMS/ISS saem do DAS — ajustar cálculo");
-      if(ano2027)obs.push("Em 2027 o DAS continua; a parte de PIS/Cofins passa a ser CBS dentro do DAS. Avaliar opção de IBS/CBS por fora para clientes que vendem a empresas.");
+      if(ano2027){obs.push("Em 2027 o DAS continua; a parte de PIS/Cofins passa a ser CBS dentro do DAS. Avaliar opção de IBS/CBS por fora para clientes que vendem a empresas.");
+        const rd=reducaoDe(p).v,al=aliq2027(p);
+        if(rd)obs.push(`Redução de ${rd}% da reforma não se aplica dentro do DAS: só com a opção de IBS/CBS pelo regime regular${al?` (aí: CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)} sobre a receita, com créditos)`:""} — LC 214, art. 41, §§2º e 3º`);}
       res.push({k:"SN",nome:`Simples Nacional (Anexo ${anexo})`,das,cpp,local:0,total:das+cpp,obs});
     }
   }
@@ -388,8 +408,9 @@ function calcular(p,receita,folha,ano2027){
     const irpj=bIR*.15+Math.max(0,bIR-240000)*.10,csll=bCS*.09;
     let pis;
     if(ano2027){
-      if(p.cbs===""||p.cbs==null){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}
-      else pis=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100))*(+p.cbs/100);
+      const al=aliq2027(p);
+      if(!al){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}
+      else{pis=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100))*((al.cbs+al.ibs)/100);obs.push(`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)}${al.red?` (redução de ${al.red}% da reforma)`:""}, sobre a receita menos compras com crédito`)}
     }else pis=receita*(.0065+.03);
     if(p.lc224&&receita>lim)obs.push("Inclui acréscimo de 10% da LC 224/2025 (conferir liminares e vigência)");
     if(receita>78000000)obs.push("Receita acima de R$ 78 mi: obrigado ao Lucro Real");
@@ -401,7 +422,7 @@ function calcular(p,receita,folha,ano2027){
     const obs=[],loc=receita*local;
     const baseCred=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100));
     let pis;
-    if(ano2027){if(p.cbs===""||p.cbs==null){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}else pis=baseCred*(+p.cbs/100)}
+    if(ano2027){const al=aliq2027(p);if(!al){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}else{pis=baseCred*((al.cbs+al.ibs)/100);obs.push(`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)}${al.red?` (redução de ${al.red}% da reforma)`:""}`)}}
     else pis=baseCred*.0925;
     let lucro;
     if(desp!=null){
@@ -615,8 +636,10 @@ function vTributacao(){
   const p=S.sim,cli=S.d.clientes[p.clienteId];
   const inp=(k,l,extra="")=>`<label>${l}<input type="number" step="any" data-sim="${k}" value="${esc(p[k])}" ${extra}></label>`;
   const selAtiv=`<label>Atividade (anexo do Simples)<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>`;
+  const ra=reducaoAuto(cli);
+  const selRed=`<label>2027: redução da reforma<select data-sim="red"><option value="" ${p.red===""||p.red==null?"selected":""}>Automática (${ra.v?ra.v+"% — "+esc(ra.mot):"sem redução"})</option><option value="0" ${p.red==="0"?"selected":""}>Sem redução</option><option value="30" ${p.red==="30"?"selected":""}>30% — profissão regulamentada (art. 127)</option><option value="60" ${p.red==="60"?"selected":""}>60% — saúde, Anexo III (art. 130)</option></select></label>`;
   const essenciais=`${inp("receita","Receita bruta 12 meses (R$)",'placeholder="obrigatório"')}${inp("folha","Folha 12 meses, com pró-labore (R$)")}${selAtiv}${inp("local","ISS/ICMS fora do Simples (% receita)",'placeholder="ex.: 5"')}${inp("despesas","Outras despesas 12 meses, sem folha (R$)",'placeholder="em branco = margem estimada"')}`;
-  const avancados=`<div class="form c4">${inp("rat","RAT × FAP (%)")}${inp("terceiros","Terceiros (%) — FPAS")}${inp("margem","Lucro Real: lucro estimado (% receita), sem despesas informadas")}${inp("credito","Compras com crédito (% receita), sem despesas informadas")}${inp("cresc","2027: crescimento da receita (%)")}${inp("cbs","2027: alíquota da CBS (%)",'placeholder="em branco = não calcula"')}${inp("dist","Lucro distribuído/mês a um sócio (R$)")}${inp("limite224","Limite anual LC 224 (R$)")}<label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Acréscimo LC 224/2025 no Presumido</label></div>`;
+  const avancados=`<div class="form c4">${inp("rat","RAT × FAP (%)")}${inp("terceiros","Terceiros (%) — FPAS")}${inp("margem","Lucro Real: lucro estimado (% receita), sem despesas informadas")}${inp("credito","Compras com crédito (% receita), sem despesas informadas")}${inp("cresc","2027: crescimento da receita (%)")}${inp("cbs","2027: alíquota da CBS sem redução (%)",'placeholder="ex.: 10,4 — em branco não calcula"')}${selRed}${inp("dist","Lucro distribuído/mês a um sócio (R$)")}${inp("limite224","Limite anual LC 224 (R$)")}<label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Acréscimo LC 224/2025 no Presumido</label></div>`;
   const legal=`<details class="card small"><summary><b>Base legal e premissas</b></summary><ul class="legal">${BASE_LEGAL.map(([t,f,c])=>`<li>${esc(t)}. <span class="muted">${esc(f)}</span>${c?` <span class="chip c-proxima">conferir</span>`:""}</li>`).join("")}</ul>
     <div class="muted">Estimativa anual simplificada: usa a receita dos 12 meses como RBT12; não considera ST/monofásicos, exportação, retenções, incentivos nem créditos específicos. Não substitui o planejamento tributário formal.</div></details>`;
 
@@ -661,11 +684,13 @@ function simResumo(){
   else concl=`<div class="alert warn"><b>${esc(min.nome)}</b> pagaria cerca de <b>${brl(at.total-min.total)}</b> a menos por ano (${pct((at.total-min.total)/at.total,1)} do imposto atual). Vale um estudo antes da próxima opção de regime.</div>`;
   const at2=r2.res.find(x=>x.k===c.regime),v2=r2.res.filter(x=>x.total!=null).sort((a,b)=>a.total-b.total),falta=r2.res.some(x=>x.total==null);
   const l27=`<div class="small">${"<b>2027</b> (receita "+brl(rec*g)+"): "}${at2?.total!=null?"regime atual "+brl(at2.total)+"; ":""}menor ${esc(v2[0]?.nome||"—")} ${brl(v2[0]?.total)}.${falta?` <span class="muted">Presumido e Real em 2027 dependem da alíquota da CBS (em Detalhes).</span>`:""}</div>`;
+  const rd=reducaoDe(p),al=aliq2027(p);
+  const lRed=rd.v?`<div class="alert info small"><b>Reforma: redução de ${rd.v}% no IBS e na CBS</b> (${esc(rd.mot)}). Em 2027: ${al?`CBS <b>${pct(al.cbs/100,2)}</b> + IBS <b>${pct(al.ibs/100,2)}</b> (sem redução: ${pct((+p.cbs)/100,2)} + 0,1%)`:`CBS e IBS com ${rd.v}% a menos (informe a alíquota da CBS em Detalhes para calcular)`}, no Presumido, no Real ou no Simples com IBS/CBS por fora do DAS. ${c.regime==="SN"?"Dentro do DAS a redução não se aplica (LC 214, art. 41).":""}</div>`:"";
   const dist=+p.dist||0;
   const fr=dicaFatorR(p,rec,fol,c,min);
   const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
   return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
-   ${concl}${fr}${l27}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
+   ${concl}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
 }
 function escolherCliTrib(id){
   const c=S.d.clientes[id];if(!c)return;
@@ -782,7 +807,7 @@ function simResultados(){
   if(atual==="MEI")pf+=`<div class="alert info">Cliente MEI: o simulador compara os regimes para quando ele desenquadrar.</div>`;
   return `<h2 style="margin-top:0">Ano atual — receita ${brl(rec)}${cli?` · ${esc(nomeCli(cli))}`:""}</h2>${tabelaSim(r1,atual)}
   <h2>Reflexo no próximo exercício (2027) — receita ${brl(rec*g)}</h2>${tabelaSim(r2,atual)}
-  <div class="small muted">Em 2027 a CBS substitui PIS/Cofins para Presumido e Real (não cumulativa: calculada sobre receita menos compras com crédito). IBS de teste (0,1%) e regras finais de crédito: conferir na regulamentação.</div>
+  <div class="small muted">Em 2027 a CBS substitui PIS/Cofins para Presumido e Real (não cumulativa: calculada sobre receita menos compras com crédito), somada ao IBS de teste (0,1%). Com redução da reforma, as duas caem na mesma proporção (ex.: saúde 60% → CBS 4,16% + IBS 0,04%, com referência de 10,5%). No Simples a redução não entra no DAS. Regras finais de crédito: conferir na regulamentação.</div>
   ${pf}`;
 }
 
@@ -1743,9 +1768,10 @@ function briResumoGrupo(a){
   return `🎁 *${a.nome}* — entregar até ${fData(a.entregaAte)} (${briDias(a.entregaAte)} dias)\n\n${linhas.length?"*Pendências:*\n"+linhas.join("\n"):"Todas as etapas concluídas ✅"}\n\nDestinatários: ${env.length} · endereços confirmados: ${env.filter(e=>e.endOk).length} · enviados: ${env.filter(e=>e.enviadoEm).length}\nGasto até agora: ${brl(briGastos(a).reduce((s,g)=>s+(+g.valor||0),0))} de ${brl(+a.orcamento||0)}\n\nDetalhes no painel, aba Brindes.`;
 }
 const briGastos=a=>bri("gasto").filter(g=>g.acaoId===a.id).sort((x,y)=>(y.data||"").localeCompare(x.data||""));
+// texto da própria Aquarela (mensagem usada em dez/2024), com nome, empresa e ano preenchidos
 function briMsgEndereco(p){
-  const eu=primeiro(S.me.email);
-  return `Olá, ${(p.nome||"").split(" ")[0]}! Tudo bem? Aqui é a ${eu}, da ${cfg().nome||"Aquarela"} 😊\nEstamos organizando uma lembrancinha de fim de ano e queremos confirmar seu endereço para entrega:\n\n${briEnd(p)||"(não temos seu endereço cadastrado)"}\n\nEstá certinho? Se mudou, pode nos mandar o endereço completo com CEP?`;
+  const a=briAcao(),ano=+(a?.entregaAte||isoData(new Date())).slice(0,4),emp=briEmpresa(p),end=briEnd(p);
+  return `Olá, ${(p.nome||"").split(" ")[0]}!\n\nChegamos ao fim de mais um ano, e gostaríamos de agradecer pela confiança e parceria ao longo deste ciclo. Foi um prazer contribuir com o sucesso${emp?` da ${emp}`:""}, e esperamos continuar ao seu lado no próximo ano.\n\nPara celebrarmos este momento e marcarmos esse encerramento de ciclo, queremos enviar uma pequena lembrança como forma de agradecimento. ${end?`O endereço que temos é:\n${end}\n\nContinua o mesmo? Se mudou, poderia, por gentileza, nos informar o endereço atualizado (com CEP)?`:"Poderia, por gentileza, nos informar o seu endereço atualizado (com CEP)?"}\n\nAgradecemos novamente pela parceria e desejamos um final de ano repleto de realizações e um ${ano+1} ainda mais próspero!\n\nCom gratidão,\n*Equipe ${/cont[áa]bil/i.test(cfg().nome||"")?cfg().nome:(cfg().nome||"Aquarela")+" Contábil"}*`;
 }
 function vBrindes(){
   if(S.brindesErro)return `<h1>Brindes</h1><div class="alert warn">O banco ainda não liberou a aba Brindes. Uma sócia com acesso ao Firebase precisa publicar as regras novas: <b>Firebase → Firestore Database → Regras</b>, colar o conteúdo de <code>aquarela/firestore.rules</code> e clicar em <b>Publicar</b>. Depois recarregue a página.</div>`;
@@ -1889,10 +1915,10 @@ Object.assign(ACT,{
     fecharDlg();
   },botoes:p?`<button class="btn danger" data-act="briRemover" data-p="${p.id}">Não enviar mais</button>`:""})},
   async briRemover(d){const p=S.d.brindes[d.p];if(!p||!confirm(`Tirar ${p.nome} da lista de brindes? O cadastro fica guardado como inativo.`))return;await salvar(()=>DB.save("brindes",p.id,{ativo:false},`tirou ${p.nome} da lista de brindes`));fecharDlg()},
-  briColar(){abrirDlg("Colar lista de destinatários",`<div class="small muted">Uma pessoa por linha, campos separados por ponto e vírgula (pode colar direto de uma planilha):<br><code>Nome; Empresa; Telefone; Rua; Número; Complemento; Bairro; Cidade; UF; CEP</code><br>Se a empresa tiver o mesmo nome de um cliente do painel, a pessoa fica ligada ao cliente.</div><textarea id="briLista" rows="10" style="width:100%"></textarea>`,{txtSalvar:"Cadastrar",salvar:async()=>{
+  briColar(){abrirDlg("Colar lista de destinatários",`<div class="small muted">Uma pessoa por linha, campos separados por ponto e vírgula (pode colar direto de uma planilha):<br><code>Nome; Empresa; Telefone; Rua; Número; Complemento; Bairro; Cidade; UF; CEP</code><br>Se a empresa for um cliente do painel (nome completo ou o começo dele, ex.: “Kult”), a pessoa fica ligada ao cliente; confira a ligação em “editar”.</div><textarea id="briLista" rows="10" style="width:100%"></textarea>`,{txtSalvar:"Cadastrar",salvar:async()=>{
     const ls=$("#briLista").value.split("\n").map(l=>l.split(/\t|;/).map(x=>x.trim())).filter(c=>c[0]);if(!ls.length){toast("Nada para cadastrar.");return}
     const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
-    for(const c of ls){const cli=clientesAtivos().find(x=>c[1]&&(norm(x.razao)===norm(c[1])||norm(x.fantasia)===norm(c[1])));
+    for(const c of ls){const e=norm(c[1]),cli=e.length>=3?(clientesAtivos().find(x=>norm(x.razao)===e||norm(x.fantasia)===e)||clientesAtivos().find(x=>[x.razao,x.fantasia].some(n=>{n=norm(n);return n&&(n.startsWith(e+" ")||n.startsWith(e+"(")||n.startsWith(e))}))):null;
       await DB.add("brindes",{tipo:"pessoa",ativo:true,nome:c[0],clienteId:cli?.id||"",empresa:cli?"":c[1]||"",telefone:c[2]||"",endereco:c[3]||"",numero:c[4]||"",compl:c[5]||"",bairro:c[6]||"",cidade:c[7]||"",uf:(c[8]||"").toUpperCase(),cep:c[9]||"",confirmadoEm:"",confirmadoPor:""}).catch(erroDB)}
     await DB.log(`cadastrou ${ls.length} destinatário(s) de brindes colando uma lista`);fecharDlg();toast(`${ls.length} destinatário(s) cadastrados.`);
   }})},
