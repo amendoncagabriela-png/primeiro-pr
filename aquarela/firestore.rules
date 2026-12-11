@@ -97,6 +97,13 @@ service cloud.firestore {
       allow delete: if isSocia();
     }
 
+    // Brindes de fim de ano: ações (cronograma, cotações, envios), destinatários e gastos.
+    match /brindes/{id} {
+      allow read: if isSocia();
+      allow create, update: if isSocia() && assinado();
+      allow delete: if false; // destinatário sai com ativo = false; ação é arquivada
+    }
+
     match /parametros/{id} {
       allow read: if isSocia();
       allow create, update: if isSocia() && assinado();
