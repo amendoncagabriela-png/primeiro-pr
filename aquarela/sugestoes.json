@@ -2,8 +2,38 @@
  "formato": "aquarela-sugestoes-v1",
  "semana": "2026-12-10",
  "periodo": "edição especial: o que já vale em 2026 e o que muda em 2027 (pesquisa de 10/12/2026)",
- "geradoEm": "2026-12-10T16:30:00-03:00",
+ "geradoEm": "2026-12-11T12:00:00-03:00",
  "sugestoes": [
+  {
+   "id": "2026-12-11-01",
+   "prioridade": "alta",
+   "area": "Tributário",
+   "quando": "2027",
+   "titulo": "Psicologia em 2027: CBS de 4,16% e IBS de 0,04%",
+   "vigencia": "a partir de 01/01/2027",
+   "regimes": [
+    "SN",
+    "LP",
+    "LR"
+   ],
+   "alvo": {
+    "palavras": [
+     "psicolog",
+     "psicanal",
+     "8650-0/03"
+    ]
+   },
+   "resumo": "Serviços de psicologia (LC 214/2025, Anexo III, item 17, NBS 1.2301.98.00) têm redução de 60% no IBS e na CBS (art. 130), para PF e PJ. Em 2027: CBS 4,16% + IBS 0,04% (referência de 10,5% aprovada pelo Senado em 09/12/2026, a conferir na publicação), no lugar de PIS/Cofins de 3,65% no Presumido. No Simples, dentro do DAS segue a tabela do Simples (art. 41, §2º); a redução só se aplica com a opção de IBS/CBS por fora (art. 41, §3º); para jan–jun/2027 a opção foi até 30/10/2026 e o cancelamento vai até 20/12/2026. ISS continua igual em 2027.",
+   "porque": "Clientes de psicologia: muda o custo de 2027 no Presumido e no Real e a comparação com o Simples.",
+   "afeta": "Clientes de psicologia",
+   "texto": "Os serviços de psicologia têm desconto de 60% na CBS e no IBS, os tributos novos da reforma tributária.\n\n## Alíquotas de 2027 para psicologia\n- CBS: *4,16%* (sem o desconto seria 10,4%)\n- IBS: *0,04%* (sem o desconto seria 0,1%)\n- O ISS continua igual em 2027\n\n## Se a sua empresa está no Simples Nacional\n- Nada muda na guia do DAS em 2027\n- Dentro do DAS valem as alíquotas do Simples, sem o desconto de 60%\n- O desconto só vale para quem escolhe pagar CBS e IBS fora do DAS\n- Antes de escolher, vale simular: depende de quem são os seus clientes e das compras com crédito\n\n## Se a sua empresa está no Lucro Presumido\n- Saem o PIS e a Cofins (3,65% sobre o faturamento)\n- Entram a CBS de 4,16% e o IBS de 0,04%, com crédito sobre compras\n\n! Já colocamos essas alíquotas na simulação da sua empresa para 2027. Fale com a Aquarela para ver os números.",
+   "fonte1": "Lei Complementar nº 214/2025, arts. 41, 130, 344 e 347 e Anexo III, item 17 — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+   "fonte2": "Receita Federal — Simples Nacional 2027: novos prazos e opção pelo regime regular do IBS e da CBS (29/09/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/simples-nacional-2027-entenda-os-novos-prazos-e-faca-sua-escolha-com-consciencia-e-tranquilidade",
+   "conferir": "Conferir a publicação da alíquota de referência de 10,5% (aprovada pelo Senado em 09/12/2026) antes de enviar. Conferir o CNAE/NBS do cliente: a redução vale para o serviço de psicologia (NBS 1.2301.98.00). Na simulação, para quem atende pessoa física a opção por fora tende a não compensar: conferir caso a caso. Se algum cliente fez a opção por fora para 2027, avaliar o cancelamento até 20/12/2026.",
+   "gancho": "Psicologia em 2027: *CBS de 4,16%* em vez de 10,4%",
+   "numero": "4,16%",
+   "selo": "REFORMA TRIBUTÁRIA · PSICOLOGIA"
+  },
   {
    "id": "2026-12-10-01",
    "prioridade": "alta",
@@ -183,15 +213,15 @@
      "arquitet"
     ]
    },
-   "resumo": "LC 214/2025: art. 130 e Anexo III reduzem em 60% o IBS e a CBS de serviços de saúde listados por NBS (ex.: item 17, serviços de psicologia, NBS 1.2301.98.00). Art. 127 reduz em 30% para 18 profissões intelectuais regulamentadas (administradores, advogados, arquitetos, contabilistas, economistas, engenheiros etc.); para PJ, exige sócios habilitados, sem sócio PJ, sem participação em outra PJ, só a atividade da habilitação e serviço prestado pelos sócios (admitidos auxiliares).",
+   "resumo": "LC 214/2025: art. 130 e Anexo III reduzem em 60% o IBS e a CBS de serviços de saúde listados por NBS (item 17: serviços de psicologia, NBS 1.2301.98.00). Art. 127 reduz em 30% para 18 profissões intelectuais regulamentadas; para PJ, exige sócios habilitados, sem sócio PJ, sem participação em outra PJ, só a atividade da habilitação e serviço prestado pelos sócios. Em 2027–2028 a CBS é a alíquota de referência menos 0,1 ponto (art. 347) e o IBS é 0,1% (art. 344); as reduções valem também sobre esses números. Com a referência de 10,5% aprovada pelo Senado em 09/12/2026: sem redução CBS 10,4% + IBS 0,1%; com 60% CBS 4,16% + IBS 0,04%; com 30% CBS 7,28% + IBS 0,07%. No Simples, dentro do DAS valem as tabelas da LC 123 (art. 41, §2º); a redução só se aplica com a opção de IBS/CBS pelo regime regular (art. 41, §3º).",
    "porque": "Afeta clientes de saúde (ex.: psicologia) e de profissões regulamentadas no Presumido/Real e no Simples com IBS/CBS por fora; muda o comparativo de regimes de 2027.",
    "afeta": "Clientes de saúde e de profissões regulamentadas",
-   "texto": "A reforma tributária dá descontos no IBS e na CBS para alguns serviços.\n\n## Redução de 60%: serviços de saúde\n- Vale para os serviços da lista da lei\n- Exemplos: psicologia, fisioterapia, fonoaudiologia, nutrição\n\n## Redução de 30%: profissões regulamentadas\n- Exemplos: contabilistas, administradores, advogados, economistas, engenheiros, arquitetos\n- Na empresa, todos os sócios precisam ser habilitados\n- Sem sócio que seja empresa, e a empresa não pode ser sócia de outra\n- Só a atividade da profissão, com o serviço feito pelos sócios\n\n## No Simples Nacional\n- Quem paga tudo no DAS segue as alíquotas do Simples\n\n! Os descontos entram na conta de qual regime fica mais barato em 2027. Peça a sua simulação à Aquarela.",
-   "fonte1": "Lei Complementar nº 214/2025, arts. 127 e 130 e Anexo III — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
-   "fonte2": "Radar da Reforma Tributária — Reforma tributária para psicólogos — https://radardareformatributaria.com/reforma-tributaria-para-psicologos/",
-   "conferir": "Segunda fonte é secundária. Conferir na regulamentação se a redução vale para optantes do Simples dentro do DAS antes de afirmar.",
-   "gancho": "Psicólogo, advogado, contador: *seu imposto pode ser menor* em 2027",
-   "numero": "até 60%",
+   "texto": "A reforma tributária dá descontos no IBS e na CBS para alguns serviços. Em 2027, estas são as alíquotas:\n\n## Sem desconto\n- CBS *10,4%* + IBS *0,1%*\n\n## Saúde: desconto de 60%\n- CBS *4,16%* + IBS *0,04%*\n- Vale para os serviços da lista da lei\n- Exemplos: psicologia, fisioterapia, fonoaudiologia, nutrição\n\n## Profissões regulamentadas: desconto de 30%\n- CBS *7,28%* + IBS *0,07%*\n- Exemplos: contabilistas, administradores, advogados, economistas, engenheiros, arquitetos\n- Na empresa, todos os sócios precisam ser habilitados\n- Sem sócio que seja empresa, e a empresa não pode ser sócia de outra\n- Só a atividade da profissão, com o serviço feito pelos sócios\n\n## No Simples Nacional\n- Quem paga tudo no DAS segue as alíquotas do Simples, sem esse desconto\n- O desconto só vale para quem escolhe pagar IBS e CBS fora do DAS\n\n! Os descontos entram na conta de qual regime fica mais barato em 2027. Peça a sua simulação à Aquarela.",
+   "fonte1": "Lei Complementar nº 214/2025, arts. 41, 127, 130, 344 e 347 e Anexo III — https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+   "fonte2": "Receita Federal — Simples Nacional 2027: novos prazos e opção pelo regime regular do IBS e da CBS (29/09/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/simples-nacional-2027-entenda-os-novos-prazos-e-faca-sua-escolha-com-consciencia-e-tranquilidade",
+   "conferir": "As alíquotas dependem da referência de 10,5% aprovada pelo Senado em 09/12/2026: conferir a publicação antes de divulgar. Cálculo: 10,5% − 0,1 = 10,4%; × 0,4 = 4,16%; × 0,7 = 7,28%; IBS 0,1% × 0,4 = 0,04% e × 0,7 = 0,07% (LC 214, arts. 344, par. único, I, e 347, §1º, I). Simples: a lei manda seguir as regras do Simples dentro do DAS (art. 41, §2º); confirmar com a regulamentação do CGSN.",
+   "gancho": "Psicólogo, advogado, contador: *CBS de 4,16%* em vez de 10,4% em 2027",
+   "numero": "4,16%",
    "selo": "REFORMA TRIBUTÁRIA · 2027"
   },
   {
