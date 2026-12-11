@@ -361,6 +361,15 @@ const BASE_LEGAL=[
 ];
 function aliqSN(anexo,rbt){if(rbt<=0)return 0;const f=SN[anexo].find(f=>rbt<=f[0]);if(!f)return null;return Math.max(0,(rbt*f[1]-f[2])/rbt)}
 function simDefault(){return {clienteId:"",ativ:"servV",receita:1200000,folha:300000,rat:2,terceiros:5.8,local:"",margem:15,credito:30,despesas:"",cresc:10,cbs:"",red:"",lc224:true,limite224:5000000,dist:0}}
+// Despesas estimadas item a item (para clientes ainda sem balancete): [descrição, dá crédito de PIS/Cofins não cumulativo?]
+const DESP_TIPOS=[["Aluguel de imóvel (pago a empresa)",1],["Energia elétrica",1],["Insumos e materiais usados no serviço",1],["Mercadorias para revenda",1],["Depreciação de máquinas e equipamentos",1],["Água",0],["Condomínio e IPTU",0],["Telefone e internet",0],["Honorários contábeis",0],["Sistemas e softwares",0],["Material de escritório e limpeza",0],["Marketing e publicidade",0],["Combustível e viagens",0],["Seguros",0],["Tarifas bancárias",0]];
+const despAno=x=>(+String(x.v??"").replace(",",".")||0)*(x.per==="ano"?1:12);
+function despItens(p){
+  let tot=0,cred=0,n=0;
+  for(const x of p.despItens||[]){const v=despAno(x);if(v<=0)continue;n++;tot+=v;if(x.cr)cred+=v}
+  return {tot,cred,n};
+}
+const despResumo=di=>di.n?`${di.n} ${di.n>1?"itens":"item"} · ${brl(di.tot)} no ano · ${brl(di.cred)} com crédito`:"para clientes ainda sem balancete salvo";
 // Redução da reforma (LC 214): automático pela atividade do cliente; "" = automático
 function reducaoAuto(c){
   const t=[c?.atividades,c?.cnae,c?.obs,c?.fantasia,c?.razao,c?.fiscal?.anexoNota,...(c?.fiscal?.notas||[])].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -382,7 +391,10 @@ function calcular(p,receita,folha,ano2027){
   const local=(+p.local||0)/100,rat=(+p.rat||0)/100,terc=(+p.terceiros||0)/100;
   const cppCheia=folha*(.20+rat+terc);
   // despesas informadas (sem folha e encargos): o Lucro Real passa a calcular o lucro em vez de usar a margem estimada
-  const desp=p.despesas===""||p.despesas==null||isNaN(+p.despesas)?null:Math.max(0,+p.despesas);
+  const di=despItens(p);
+  const desp=di.n?di.tot:p.despesas===""||p.despesas==null||isNaN(+p.despesas)?null:Math.max(0,+p.despesas);
+  // compras que dão crédito: com itens, só os marcados; com o total, todo o valor (teto); sem nada, o % estimado
+  const compCred=di.n?di.cred:desp;
   const res=[];
   // Simples
   {
@@ -410,7 +422,7 @@ function calcular(p,receita,folha,ano2027){
     if(ano2027){
       const al=aliq2027(p);
       if(!al){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}
-      else{pis=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100))*((al.cbs+al.ibs)/100);obs.push(`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)}${al.red?` (redução de ${al.red}% da reforma)`:""}, sobre a receita menos compras com crédito`)}
+      else{pis=Math.max(0,compCred!=null?receita-compCred:receita*(1-(+p.credito||0)/100))*((al.cbs+al.ibs)/100);obs.push(`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)}${al.red?` (redução de ${al.red}% da reforma)`:""}, sobre a receita menos compras com crédito`)}
     }else pis=receita*(.0065+.03);
     if(p.lc224&&receita>lim)obs.push("Inclui acréscimo de 10% da LC 224/2025 (conferir liminares e vigência)");
     if(receita>78000000)obs.push("Receita acima de R$ 78 mi: obrigado ao Lucro Real");
@@ -420,14 +432,14 @@ function calcular(p,receita,folha,ano2027){
   // Lucro Real
   {
     const obs=[],loc=receita*local;
-    const baseCred=Math.max(0,desp!=null?receita-desp:receita*(1-(+p.credito||0)/100));
+    const baseCred=Math.max(0,compCred!=null?receita-compCred:receita*(1-(+p.credito||0)/100));
     let pis;
     if(ano2027){const al=aliq2027(p);if(!al){pis=null;obs.push("Informe a alíquota da CBS 2027 para calcular")}else{pis=baseCred*((al.cbs+al.ibs)/100);obs.push(`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)}${al.red?` (redução de ${al.red}% da reforma)`:""}`)}}
     else pis=baseCred*.0925;
     let lucro;
     if(desp!=null){
       lucro=receita-folha-cppCheia-loc-(pis||0)-desp;
-      obs.push(`Lucro tributável calculado: ${brl(lucro)} (${pct(receita?lucro/receita:0,1)} da receita) = receita − folha e encargos − ISS/ICMS − PIS/Cofins − despesas de ${brl(desp)}${desp?" (crédito de PIS/Cofins sobre todas as despesas: teto)":""}`);
+      obs.push(`Lucro tributável calculado: ${brl(lucro)} (${pct(receita?lucro/receita:0,1)} da receita) = receita − folha e encargos − ISS/ICMS − PIS/Cofins − despesas de ${brl(desp)}${di.n?` (estimadas em ${di.n} ${di.n>1?"itens":"item"}; crédito sobre ${brl(di.cred)})`:desp?" (crédito de PIS/Cofins sobre todas as despesas: teto)":""}`);
     }else{lucro=receita*((+p.margem||0)/100);obs.push(`Lucro tributável estimado: ${brl(lucro)} (margem de ${esc(p.margem)}%, sem despesas informadas)`)}
     const irpj=Math.max(0,lucro)*.15+Math.max(0,lucro-240000)*.10,csll=Math.max(0,lucro)*.09;
     res.push({k:"LR",nome:"Lucro Real",irpj,csll,pis,cpp:cppCheia,local:loc,total:pis==null?null:irpj+csll+pis+cppCheia+loc,obs});
@@ -638,14 +650,15 @@ function vTributacao(){
   const selAtiv=`<label>Atividade (anexo do Simples)<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>`;
   const ra=reducaoAuto(cli);
   const selRed=`<label>2027: redução da reforma<select data-sim="red"><option value="" ${p.red===""||p.red==null?"selected":""}>Automática (${ra.v?ra.v+"% — "+esc(ra.mot):"sem redução"})</option><option value="0" ${p.red==="0"?"selected":""}>Sem redução</option><option value="30" ${p.red==="30"?"selected":""}>30% — profissão regulamentada (art. 127)</option><option value="60" ${p.red==="60"?"selected":""}>60% — saúde, Anexo III (art. 130)</option></select></label>`;
-  const essenciais=`${inp("receita","Receita bruta 12 meses (R$)",'placeholder="obrigatório"')}${inp("folha","Folha 12 meses, com pró-labore (R$)")}${selAtiv}${inp("local","ISS/ICMS fora do Simples (% receita)",'placeholder="ex.: 5"')}${inp("despesas","Outras despesas 12 meses, sem folha (R$)",'placeholder="em branco = margem estimada"')}`;
+  const essenciais=`${inp("receita","Receita bruta 12 meses (R$)",'placeholder="obrigatório"')}${inp("folha","Folha 12 meses, com pró-labore (R$)")}${selAtiv}${inp("local","ISS/ICMS fora do Simples (% receita)",'placeholder="ex.: 5"')}${despItens(p).n?`<label>Outras despesas 12 meses, sem folha (R$)<input value="${esc(brl(despItens(p).tot))} (itens abaixo)" disabled></label>`:inp("despesas","Outras despesas 12 meses, sem folha (R$)",'placeholder="em branco = margem estimada"')}`;
+  const despBloco=despTabela(p,cli);
   const avancados=`<div class="form c4">${inp("rat","RAT × FAP (%)")}${inp("terceiros","Terceiros (%) — FPAS")}${inp("margem","Lucro Real: lucro estimado (% receita), sem despesas informadas")}${inp("credito","Compras com crédito (% receita), sem despesas informadas")}${inp("cresc","2027: crescimento da receita (%)")}${inp("cbs","2027: alíquota da CBS sem redução (%)",'placeholder="ex.: 10,4 — em branco não calcula"')}${selRed}${inp("dist","Lucro distribuído/mês a um sócio (R$)")}${inp("limite224","Limite anual LC 224 (R$)")}<label class="ck"><input type="checkbox" data-sim="lc224" ${p.lc224?"checked":""}> Acréscimo LC 224/2025 no Presumido</label></div>`;
   const legal=`<details class="card small"><summary><b>Base legal e premissas</b></summary><ul class="legal">${BASE_LEGAL.map(([t,f,c])=>`<li>${esc(t)}. <span class="muted">${esc(f)}</span>${c?` <span class="chip c-proxima">conferir</span>`:""}</li>`).join("")}</ul>
     <div class="muted">Estimativa anual simplificada: usa a receita dos 12 meses como RBT12; não considera ST/monofásicos, exportação, retenções, incentivos nem créditos específicos. Não substitui o planejamento tributário formal.</div></details>`;
 
   if(S.simModo==="livre")return `<h1>Comparativo livre</h1>
   <div class="bar"><button class="btn" data-act="simModo" data-m="cliente">← Voltar aos clientes</button><span class="small muted">Para novos clientes e consultas. Nada é gravado em cliente.</span><span class="grow"></span><button class="btn" data-act="simPdf">PDF</button><button class="btn" data-act="simReset">Limpar</button></div>
-  <div class="card"><div class="form c4">${essenciais}</div>
+  <div class="card"><div class="form c4">${essenciais}</div>${despBloco}
    <details style="margin-top:10px"><summary class="small"><b>Mais parâmetros</b> (encargos, Lucro Real, 2027, dividendos)</summary><div style="margin-top:8px">${avancados}</div></details></div>
   <div id="simRes">${simResultados()}</div>${legal}`;
 
@@ -662,12 +675,42 @@ function vTributacao(){
    <div style="margin-bottom:8px"><b style="font-size:1.05rem">${esc(nomeCli(cli))}</b> <span class="chip c-pendente">${esc(REGIMES[cli.regime]||"")}</span>
     <div class="small muted">${cnae?esc(cnae)+" · ":""}${cli.ativ?esc(ATIV[cli.ativ]?.nome||""):cli.fiscal?.anexo?`atividade sugerida pelos recibos: Anexo ${esc(cli.fiscal.anexo)} (salve para gravar no cliente)`:`<span style="color:var(--warn)">atividade do simulador não cadastrada no cliente: confira abaixo</span>`}${ult?` · última simulação salva por ${esc(primeiro(ult.criadoPor))} em ${fData(ult.criadoEm)}`:""}</div></div>
    <div id="simDados">${dadosComparativo(cli)}</div>
-   <div class="form c4">${essenciais}</div>
+   <div class="form c4">${essenciais}</div>${despBloco}
    <div id="simRes" style="margin-top:12px">${simResumo()}</div>
    <div class="bar" style="margin:10px 0 0"><button class="btn pri" data-act="simSalvar">Salvar no cliente</button><button class="btn" data-act="simPdf">PDF para o cliente</button></div>
   </div>
   <details class="card"><summary><b>Detalhes do cálculo</b> <span class="small muted">parâmetros, valores por tributo, 2027 e base legal</span></summary>
    <div style="margin-top:10px">${avancados}</div><div id="simDet" style="margin-top:10px">${simResultados()}</div>${legal}</details>`;
+}
+// Lançamento de despesas estimadas (Lucro Real) para quem ainda não tem balancete salvo
+function despTabela(p,cli){
+  const it=p.despItens||[],di=despItens(p),bal=cli?.fiscal?.despesas12!=null;
+  const usados=new Set(it.map(x=>x.d));
+  const rows=it.map((x,i)=>`<tr><td><input data-di="${i}:d" value="${esc(x.d)}" list="dlDesp" placeholder="Descrição" style="width:100%;min-width:280px"></td>
+    <td><input data-di="${i}:v" type="number" step="any" min="0" value="${esc(x.v??"")}" placeholder="0,00" style="width:120px"></td>
+    <td><select data-di="${i}:per"><option value="mes" ${x.per!=="ano"?"selected":""}>por mês</option><option value="ano" ${x.per==="ano"?"selected":""}>no ano</option></select></td>
+    <td style="text-align:center"><input type="checkbox" data-di="${i}:cr" ${x.cr?"checked":""} title="Gera crédito de PIS/Cofins (e de CBS em 2027)"></td>
+    <td class="num" data-dian="${i}">${brl(despAno(x))}</td>
+    <td><button class="btn sm" data-act="despDel" data-i="${i}" title="Remover">×</button></td></tr>`).join("");
+  const chips=DESP_TIPOS.filter(([d])=>!usados.has(d)).map(([d,cr])=>`<button class="btn sm" data-act="despAdd" data-d="${esc(d)}" data-cr="${cr}">+ ${esc(d)}</button>`).join(" ");
+  return `<details class="card" style="margin-top:10px;background:var(--bg)" ${it.length?"open":""}><summary><b>Despesas estimadas para o Lucro Real</b> <span class="small muted" id="despRes">${despResumo(di)}</span></summary>
+   <div class="small muted" style="margin:6px 0">Lance as despesas que o cliente informar ou que forem esperadas (sem folha e encargos, que já entram pela folha). Com itens lançados, o Lucro Real calcula o lucro com estas despesas e o crédito só sobre as marcadas.${bal?` <b>Este cliente já tem despesas lidas do balancete (${brl(cli.fiscal.despesas12)}): os itens substituem esse valor enquanto estiverem preenchidos.</b>`:""}</div>
+   ${it.length?`<div class="tw"><table class="simt"><tr><th>Despesa</th><th>Valor (R$)</th><th>Período</th><th>Crédito</th><th class="num">No ano</th><th></th></tr>${rows}
+    <tr><td colspan="4"><b>Total</b></td><td class="num"><b id="despTot">${brl(di.tot)}</b></td><td></td></tr></table></div>`:""}
+   <datalist id="dlDesp">${DESP_TIPOS.map(([d])=>`<option value="${esc(d)}"></option>`).join("")}</datalist>
+   <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px"><button class="btn sm pri" data-act="despAdd" data-d="" data-cr="0">+ Outra despesa</button> ${chips}</div>
+   <div class="small muted" style="margin-top:6px">Crédito marcado pela regra atual do PIS/Cofins não cumulativo (Leis 10.637/2002 e 10.833/2003, art. 3º: aluguel pago a empresa, energia, insumos, mercadorias, depreciação). Em 2027 o crédito da CBS é mais amplo (LC 214, art. 47): conferir caso a caso.</div></details>`;
+}
+function despInput(t){
+  S.sim.despItens=(S.sim.despItens||[]).map(y=>({...y}));// cópia: não altera a simulação salva em memória
+  const [i,k]=t.dataset.di.split(":"),x=S.sim.despItens[+i];if(!x)return;
+  x[k]=t.type==="checkbox"?t.checked:t.value;
+  const di=despItens(S.sim),c=$(`[data-dian="${i}"]`);if(c)c.textContent=brl(despAno(x));
+  const tt=$("#despTot");if(tt)tt.textContent=brl(di.tot);
+  const rs=$("#despRes");if(rs)rs.textContent=despResumo(di);
+  const a=$("#simRes");if(a)a.innerHTML=S.simModo==="livre"?simResultados():simResumo();
+  const dd=$("#simDados");if(dd&&S.d.clientes[S.sim.clienteId]){const h=dadosComparativo(S.d.clientes[S.sim.clienteId]);if(h!==dd.dataset.h){dd.innerHTML=h;dd.dataset.h=h}}
+  const b=$("#simDet");if(b)b.innerHTML=simResultados();
 }
 // Resumo curto do cliente: total por regime, a conclusão e o reflexo em 2027.
 function simResumo(){
@@ -775,7 +818,9 @@ function dadosComparativo(c){
   else add("fal","ISS do município (%)"+mun,f.issNota?esc(f.issNota):"precisa para comparar Presumido e Real. Fonte: lei do ISS do município ou NFS-e emitida.");
   // 6. encargos e Lucro Real
   if(fol>0)add("par","RAT × FAP e terceiros",`usando ${esc(p.rat)}% e ${esc(p.terceiros)}% (padrão): confira no eSocial ou na DCTFWeb.`);
-  if(p.despesas!==""&&p.despesas!=null&&!isNaN(+p.despesas))add("ok","Despesas 12 meses (Lucro Real)",`${brl(+p.despesas)}: o Lucro Real calcula o lucro com a receita, a folha, os tributos e as despesas.${f.despesasNota?" "+esc(f.despesasNota):""}`);
+  const dIt=despItens(p);
+  if(dIt.n)add("par","Despesas estimadas (Lucro Real)",`${brl(dIt.tot)} em ${dIt.n} ${dIt.n>1?"itens":"item"}, ${brl(dIt.cred)} com crédito: estimativa sem balancete; substituir pelo balancete quando chegar.`);
+  else if(p.despesas!==""&&p.despesas!=null&&!isNaN(+p.despesas))add("ok","Despesas 12 meses (Lucro Real)",`${brl(+p.despesas)}: o Lucro Real calcula o lucro com a receita, a folha, os tributos e as despesas.${f.despesasNota?" "+esc(f.despesasNota):""}`);
   else add("par","Lucro Real: margem e compras com crédito",`estimativas (${esc(p.margem)}% e ${esc(p.credito)}%): informe as despesas dos 12 meses (DRE ou balancete) para calcular o lucro.`);
   const nFal=it.filter(x=>x.startsWith('<li class="fal"')).length+(f.faltam||[]).length;
   const dif=(f.receita12>0&&Math.abs(rec-Math.round(f.receita12))>1)||(f.folha12>0&&Math.abs(fol-Math.round(f.folha12))>1)||(f.despesas12!=null&&String(p.despesas)!==String(Math.round(f.despesas12)))||(f.issAliq>0&&+p.local!==+f.issAliq);
@@ -1459,6 +1504,8 @@ const ACT={
     if(!c.ativ)await salvar(()=>DB.save("clientes",c.id,{ativ:p.ativ},`definiu a atividade de ${nomeCli(c)} no simulador: ${ATIV[p.ativ]?.nome}`,{clienteId:c.id}));
     toast("Simulação salva no cliente.");
   },
+  despAdd(d){S.sim.despItens=[...(S.sim.despItens||[]),{d:d.d||"",v:"",per:"mes",cr:d.cr==="1"}];render();const k=S.sim.despItens.length-1;document.querySelector(`[data-di="${k}:${d.d?"v":"d"}"]`)?.focus()},
+  despDel(d){S.sim.despItens=(S.sim.despItens||[]).filter((_,i)=>i!==+d.i);render()},
   simCarregar(d){const s=S.d.simulacoes[d.id];fecharDlg();S.sim={...simDefault(),...s.entradas};S.simModo=s.entradas?.clienteId?"cliente":"livre";S.view="tributacao";render()},
   simPdf(){
     const p=S.sim,c=S.d.clientes[p.clienteId];
@@ -1989,11 +2036,13 @@ document.addEventListener("change",e=>{
   if(f==="mes"){if(t.value)S.mes=t.value;render();return}
   if(f&&f in S){S[f]=t.value;render();return}
   if(t.dataset.sim!==undefined)simInput(t);
+  if(t.dataset.di)despInput(t);
 });
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.f==="busca"){S.busca=t.value;clearTimeout(S.tb);S.tb=setTimeout(()=>{const pos=t.selectionStart;render();const n=$("[data-f=busca]");n.focus();n.setSelectionRange(pos,pos)},250);return}
   if(t.dataset.sim!==undefined&&t.type!=="checkbox"&&t.tagName!=="SELECT")simInput(t);
+  if(t.dataset.di&&t.type!=="checkbox"&&t.tagName!=="SELECT")despInput(t);
 });
 function simInput(t){
   const k=t.dataset.sim;
