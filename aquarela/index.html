@@ -1850,12 +1850,14 @@ function briDividir(etapas){
 function briResumoGrupo(a){
   const et=Object.entries(a.etapas||{}).sort((x,y)=>x[1].ordem-y[1].ordem);
   const ab=et.filter(([,e])=>!e.feitoEm);
-  const env=briPessoas().map(p=>a.envios?.[p.id]||{}).filter(e=>e.incluir!==false);
+  const env=briIncluidas(a).map(p=>a.envios?.[p.id]||{});
   const linhas=ab.map(([,e])=>`${briSt(e)==="atrasada"?"🔴":briSt(e)==="hoje"||briSt(e)==="proxima"?"🟡":"⚪"} ${e.nome} — *${briNome(e.resp)}* até ${fData(e.prazo)}`);
   const pa=briPendAbertas(a).map(([,x])=>`${briPendSt(x)==="atrasada"?"🔴":"❓"} ${x.tipo==="info"?"Informação":"Decisão"}: ${x.texto} — *${briNome(x.resp)}*${x.prazo?" até "+fData(x.prazo):""}`);
   const inc=briIncluidas(a).map(p=>[p,briFaltas(p)]).filter(([,f])=>f.length).map(([p,f])=>`📍 ${p.nome||"(sem nome)"}${briEmpresa(p)?" ("+briEmpresa(p)+")":""}: falta ${f.join(", ")}`);
   if(pa.length)linhas.push("","*Decisões e informações:*",...pa);
   if(inc.length)linhas.push("","*Cadastros incompletos:*",...inc);
+  const empDec=clientesAtivos().filter(c=>!briEmpDec(a,c.id)).length;if(empDec)linhas.push("",`🏢 ${empDec} empresa(s) ainda sem decisão se ganham brinde`);
+  const u=briUnit(a),q=briIncluidas(a).length;if(u.brinde||u.envio)linhas.push("",`💰 Previsto: ${q} brinde(s) × ${brl(u.brinde+u.envio)} = ${brl(q*(u.brinde+u.envio))}${a.orcamento?` (orçamento ${brl(+a.orcamento)})`:""}`);
   return `🎁 *${a.nome}* — entregar até ${fData(a.entregaAte)} (${briDias(a.entregaAte)} dias)\n\n${linhas.length?"*Pendências:*\n"+linhas.join("\n"):"Todas as etapas concluídas ✅"}\n\nDestinatários: ${env.length} · endereços confirmados: ${env.filter(e=>e.endOk).length} · enviados: ${env.filter(e=>e.enviadoEm).length}\nGasto até agora: ${brl(briGastos(a).reduce((s,g)=>s+(+g.valor||0),0))} de ${brl(+a.orcamento||0)}\n\nDetalhes no painel, aba Brindes.`;
 }
 // o que falta no cadastro de quem vai receber (nome a confirmar, rua, número, cidade, UF, CEP)
@@ -1866,7 +1868,11 @@ function briFaltas(p){
   if(!/^\d{8}$/.test(String(p.cep||"").replace(/\D/g,"")))f.push("CEP");
   return f;
 }
-const briIncluidas=a=>{const env=a.envios||{};return briPessoas().filter(p=>env[p.id]?.incluir!==false&&(env[p.id]||a.todos!==false))};
+const briEmpDec=(a,cid)=>a?.empresas?.[cid]?.ganha||"";
+function briInclui(a,p){const e=a.envios?.[p.id];if(p.clienteId&&briEmpDec(a,p.clienteId)==="nao")return false;return e?.incluir!==false&&(!!e||a.todos!==false)}
+const briIncluidas=a=>briPessoas().filter(p=>briInclui(a,p));
+// custo previsto por brinde: cotação escolhida ou valor estimado da ação, mais envio estimado por pessoa
+const briUnit=a=>{const e=a.escolha&&a.opcoes?.[a.escolha];return {brinde:+(e?.valor||a.valorEstimado||0),envio:+(a.envioEstimado||0),fonte:e?"cotação escolhida":a.valorEstimado?"valor estimado":""}};
 const briPendAbertas=a=>Object.entries(a.pend||{}).filter(([,x])=>!x.resolvidoEm&&!x.excluida).sort((x,y)=>(x[1].prazo||"9").localeCompare(y[1].prazo||"9"));
 const briPendSt=x=>x.resolvidoEm?"feita":!x.prazo?"semdata":briSt({prazo:x.prazo});
 const briGastos=a=>bri("gasto").filter(g=>g.acaoId===a.id).sort((x,y)=>(y.data||"").localeCompare(x.data||""));
@@ -1882,7 +1888,7 @@ function vBrindes(){
   const et=Object.entries(a.etapas||{}).sort((x,y)=>x[1].ordem-y[1].ordem);
   const feitas=et.filter(([,e])=>e.feitoEm).length,atras=et.filter(([,e])=>briSt(e)==="atrasada").length;
   const pes=briPessoas(),env=a.envios||{};
-  const inc=pes.filter(p=>env[p.id]?.incluir!==false&&(env[p.id]||a.todos!==false));
+  const inc=briIncluidas(a);
   const nOk=inc.filter(p=>env[p.id]?.endOk).length,nEnv=inc.filter(p=>env[p.id]?.enviadoEm).length,nEnt=inc.filter(p=>env[p.id]?.entregueEm).length;
   const gs=briGastos(a),gasto=gs.reduce((s,g)=>s+(+g.valor||0),0),orc=+a.orcamento||0;
   const ops=Object.entries(a.opcoes||{}),escolhida=a.escolha&&a.opcoes?.[a.escolha];
@@ -1919,18 +1925,20 @@ function vBrindes(){
    <div class="bar" style="margin-top:8px"><button class="btn" data-act="briOpcao">+ Registrar cotação</button>${escolhida?`<span class="small">Previsão com a escolhida: <b>${brl(prev)}</b> ${orc?`(${prev+0>orc?"acima":"dentro"} do orçamento de ${brl(orc)})`:""}</span>`:""}</div>
   </div>
 
-  <h2>3. Destinatários e envio</h2>
+  ${briSecEmpresas(a)}
+
+  <h2>4. Destinatários e envio</h2>
   <div class="bar"><button class="btn pri" data-act="briPessoa">+ Destinatário</button><button class="btn" data-act="briColar">Colar lista</button><button class="btn" data-act="briCsv">Baixar lista (CSV para etiquetas)</button><span class="grow"></span><span class="small muted">Endereço fica guardado de um ano para o outro; a cada ação só se pede a confirmação.</span></div>
   ${pes.length?`<div class="tw"><table><tr><th>Recebe</th><th>Pessoa / empresa</th><th>Endereço</th><th>Confirmação</th><th>Envio</th></tr>
-  ${pes.map(p=>{const e=env[p.id]||{},on=e.incluir!==false&&(env[p.id]||a.todos!==false);return `<tr style="${on?"":"opacity:.55"}">
-   <td><input type="checkbox" data-bri="incluir" data-p="${p.id}" ${on?"checked":""}></td>
+  ${pes.map(p=>{const e=env[p.id]||{},on=briInclui(a,p);return `<tr style="${on?"":"opacity:.55"}">
+   <td>${p.clienteId&&briEmpDec(a,p.clienteId)==="nao"?`<span class="small muted" title="Empresa marcada como não ganha">empresa: não</span>`:`<input type="checkbox" data-bri="incluir" data-p="${p.id}" ${on?"checked":""}>`}</td>
    <td><b>${esc_(p.nome)}</b><div class="small muted">${esc_(briEmpresa(p))}${p.telefone?" · "+esc_(p.telefone):""}</div><a href="#" class="small" data-act="briPessoa" data-p="${p.id}">editar</a></td>
    <td class="small">${esc_(briEnd(p))||`<span style="color:var(--bad)">sem endereço</span>`}${p.confirmadoEm?`<div class="muted">confirmado em ${fData(p.confirmadoEm)}</div>`:""}</td>
    <td class="small">${!on?"":e.endOk?`<span class="chip c-entregue">Confirmado</span><div class="muted">${esc_(primeiro(e.endOkPor))} em ${fData(e.endOkEm)}</div>`:`${e.pedidoEm?`<span class="chip c-proxima">Pedido em ${fData(e.pedidoEm)}</span><br>`:""}<button class="btn sm" data-act="briPedir" data-p="${p.id}">${p.telefone?"Pedir no WhatsApp":"Copiar pedido"}</button> <button class="btn sm" data-act="briConfirmar" data-p="${p.id}">Confirmado</button>`}</td>
    <td class="small">${!on?"":`<select data-bri="metodo" data-p="${p.id}">${Object.entries(BRI_MET).map(([k,v])=>`<option value="${k}" ${(e.metodo||"correios")===k?"selected":""}>${v}</option>`).join("")}</select>
     ${e.enviadoEm?`<div><span class="chip c-entregue">Enviado ${fData(e.enviadoEm)}</span> ${esc_(primeiro(e.enviadoPor))}${e.rastreio?`<div class="muted">rastreio ${esc_(e.rastreio)}</div>`:""}</div>${e.entregueEm?`<div><span class="chip c-entregue">Entregue ${fData(e.entregueEm)}</span></div>`:`<button class="btn sm" data-act="briEntregue" data-p="${p.id}">Entregue</button>`}`:`<button class="btn sm" data-act="briEnviado" data-p="${p.id}">Enviado</button>`}`}</td></tr>`}).join("")}</table></div>`:`<div class="empty">Cadastre quem recebe: sócios das empresas clientes e parceiros. Dá para colar a lista do ano passado de uma vez em “Colar lista”.</div>`}
 
-  <h2>4. Orçamento e gastos</h2>
+  <h2>5. Orçamento e gastos</h2>
   <div class="grid2"><div class="card">
    <div class="tw"><table><tr><th>Categoria</th><th class="num">Previsto</th><th class="num">Gasto</th><th class="num">Saldo</th></tr>${porCat||`<tr><td colspan="4" class="muted">Defina o orçamento em “Editar ação”.</td></tr>`}
    <tr><td><b>Total</b></td><td class="num"><b>${orc?brl(orc):"—"}</b></td><td class="num"><b>${brl(gasto)}</b></td><td class="num" style="color:${orc&&gasto>orc?"var(--bad)":"inherit"}"><b>${orc?brl(orc-gasto):""}</b></td></tr></table></div>
@@ -1942,18 +1950,57 @@ function vBrindes(){
   </div></div>`;
 }
 const esc_=esc;
+function briSecEmpresas(a){
+  const q=(S.briEmpBusca||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),filtro=S.briEmpFiltro||"todas";
+  const pes=briPessoas(),porCli={};for(const p of pes)if(p.clienteId)(porCli[p.clienteId]=porCli[p.clienteId]||[]).push(p);
+  const cls=clientesAtivos().slice().sort((x,y)=>nomeCli(x).localeCompare(nomeCli(y)));
+  const dec=c=>briEmpDec(a,c.id);
+  const nSim=cls.filter(c=>dec(c)==="sim").length,nNao=cls.filter(c=>dec(c)==="nao").length,nDec=cls.length-nSim-nNao;
+  const recebem=c=>(porCli[c.id]||[]).filter(p=>briInclui(a,p));
+  const parceiros=pes.filter(p=>!p.clienteId);
+  const qtd=briIncluidas(a).length,u=briUnit(a),prev=qtd*(u.brinde+u.envio),orc=+a.orcamento||0;
+  const incs=briIncluidas(a),qProv=incs.filter(p=>p.clienteId&&!briEmpDec(a,p.clienteId)).length,semSocioDec=cls.filter(c=>!dec(c)&&!(porCli[c.id]||[]).length).length;
+  const vis=cls.filter(c=>(!q||[c.razao,c.fantasia,c.cnpj].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(q))&&(filtro==="todas"||(filtro==="decidir"?!dec(c):dec(c)===filtro)));
+  const selDec=c=>`<select data-bri="empGanha" data-c="${c.id}">${[["","a decidir"],["sim","ganha"],["nao","não ganha"]].map(([k,v])=>`<option value="${k}" ${dec(c)===k?"selected":""}>${v}</option>`).join("")}</select>`;
+  const pessoaChip=p=>{const on=briInclui(a,p),f=briFaltas(p).length;return `<label class="chip ${on?"c-entregue":"c-pendente"}" style="cursor:pointer;margin:2px" title="${on?"recebe":"não recebe"}${f?" · cadastro incompleto":""}"><input type="checkbox" data-bri="incluir" data-p="${p.id}" ${on?"checked":""} style="margin:0 4px 0 0">${esc(p.nome)}${f?" ⚠":""}</label>`};
+  return `<h2>3. Empresas e sócios: quem ganha brinde</h2>
+  <div class="card">
+   <div class="kpis" style="margin-top:0">
+    <div class="kpi ok"><b>${nSim}</b><span>empresas ganham</span></div>
+    <div class="kpi ${nDec?"warn":""}"><b>${nDec}</b><span>a decidir${semSocioDec?` (${semSocioDec} sem sócio cadastrado)`:""}</span></div>
+    <div class="kpi"><b>${nNao}</b><span>não ganham</span></div>
+    <div class="kpi"><b>${qtd}</b><span>brindes${qProv?` · ${qProv} de empresas a decidir`:""}</span></div>
+    <div class="kpi ${orc&&prev>orc?"bad":""}"><b>${u.brinde||u.envio?brl(prev):"—"}</b><span>${u.brinde||u.envio?`previsto: ${qtd} × ${brl(u.brinde)}${u.envio?" + "+brl(u.envio)+" envio":""}${orc?` · orçamento ${brl(orc)}`:""}`:"informe o valor estimado por brinde em “Editar ação” ou escolha uma cotação"}</span></div>
+   </div>
+   <div class="bar"><input class="grow" placeholder="Buscar empresa ou CNPJ" value="${esc(S.briEmpBusca||"")}" data-bri="empBusca">
+    <select data-bri="empFiltro">${[["todas","Todas"],["decidir","A decidir"],["sim","Ganham"],["nao","Não ganham"]].map(([k,v])=>`<option value="${k}" ${filtro===k?"selected":""}>${v}</option>`).join("")}</select>
+    ${nDec?`<button class="btn sm" data-act="briEmpTodas" data-v="sim">Marcar as ${nDec} a decidir como “ganha”</button>`:""}</div>
+   <div class="tw"><table><tr><th>Empresa</th><th>Ganha?</th><th>Sócios / contatos que recebem</th><th class="num">Brindes</th><th class="num">Previsto</th><th></th></tr>
+   ${vis.map(c=>{const ps=porCli[c.id]||[],rc=recebem(c).length;return `<tr style="${dec(c)==="nao"?"opacity:.55":""}"><td><b>${esc(nomeCli(c))}</b><div class="small muted">${esc(REGIMES[c.regime]||"")}${c.cnpj?" · "+esc(c.cnpj):""}</div></td>
+    <td>${selDec(c)}${a.empresas?.[c.id]?.por?`<div class="small muted">${esc(primeiro(a.empresas[c.id].por))}</div>`:""}</td>
+    <td>${ps.length?ps.map(pessoaChip).join(""):`<span class="small" style="color:var(--warn)">nenhum sócio cadastrado</span>`}</td>
+    <td class="num">${dec(c)==="nao"?"—":rc}</td><td class="num">${dec(c)==="nao"||!(u.brinde||u.envio)?"":brl(rc*(u.brinde+u.envio))}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-act="briPessoa" data-cli="${c.id}">+ sócio</button>${String(c.cnpj||"").replace(/\D/g,"").length===14?` <button class="btn sm" data-act="briQsa" data-c="${c.id}" title="Busca os nomes dos sócios no cadastro público do CNPJ (BrasilAPI)">Sócios na Receita</button>`:""}</td></tr>`}).join("")||`<tr><td colspan="6" class="muted">Nenhuma empresa com esse filtro.</td></tr>`}
+   ${parceiros.length&&filtro==="todas"&&!q?`<tr><td><b>Parceiros e outras empresas</b><div class="small muted">não são clientes do painel</div></td><td></td><td>${parceiros.map(pessoaChip).join("")}</td><td class="num">${parceiros.filter(p=>briInclui(a,p)).length}</td><td class="num">${u.brinde||u.envio?brl(parceiros.filter(p=>briInclui(a,p)).length*(u.brinde+u.envio)):""}</td><td><button class="btn sm" data-act="briPessoa">+ pessoa</button></td></tr>`:""}
+   </table></div>
+   <div class="small muted" style="margin-top:6px">Marque cada sócio que recebe (✓) e se a empresa ganha. Empresa “não ganha” tira todos os sócios dela da lista de envio. ⚠ = cadastro incompleto (endereço ou CEP). “Sócios na Receita” traz os nomes do quadro societário público do CNPJ, sem CPF; o endereço é pedido depois.</div>
+  </div>`;
+}
 function briSecPend(a){
   const pa=briPendAbertas(a),feitas=Object.entries(a.pend||{}).filter(([,x])=>x.resolvidoEm&&!x.excluida).sort((x,y)=>y[1].resolvidoEm.localeCompare(x[1].resolvidoEm));
   const inc=briIncluidas(a).map(p=>[p,briFaltas(p)]).filter(([,f])=>f.length);
   const respEnd=a.etapas?.enderecos?.resp;
+  const empDec=clientesAtivos().filter(c=>!briEmpDec(a,c.id)).length,empSemSocio=clientesAtivos().filter(c=>briEmpDec(a,c.id)==="sim"&&!briPessoas().some(p=>p.clienteId===c.id)).length;
   const selS=(v,attrs)=>`<select ${attrs}><option value="">— sem responsável —</option>${briEquipe().map(s=>`<option value="${esc(s.id)}" ${v===s.id?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`;
-  return `<h2>Pendências e decisões ${pa.length+inc.length?`<span class="chip c-atrasada">${pa.length+inc.length} em aberto</span>`:`<span class="chip c-entregue">nada em aberto</span>`}</h2>
+  const nAb=pa.length+inc.length+(empDec?1:0)+(empSemSocio?1:0);
+  return `<h2>Pendências e decisões ${nAb?`<span class="chip c-atrasada">${nAb} em aberto</span>`:`<span class="chip c-entregue">nada em aberto</span>`}</h2>
   <div class="card">
    <div class="bar" style="margin:0 0 6px"><span class="small muted">O que precisa de resposta ou decisão fica aqui, com quem responde e até quando, em vez de se perder no WhatsApp.</span><span class="grow"></span><button class="btn sm pri" data-act="briPendNova">+ Decisão ou informação</button></div>
    ${pa.length?`<div class="tw"><table><tr><th>O que decidir ou informar</th><th>Quem responde</th><th>Até</th><th>Situação</th><th></th></tr>
    ${pa.map(([k,x])=>`<tr><td><span class="chip ${x.tipo==="info"?"c-pendente":"c-proxima"}">${x.tipo==="info"?"Informação":"Decisão"}</span> <b>${esc(x.texto)}</b>${x.obs?`<div class="small muted">${esc(x.obs)}</div>`:""}<div class="small muted">aberta por ${esc(primeiro(x.criadoPor))} em ${fData(x.criadoEm)}</div></td>
     <td>${selS(x.resp,`data-bri="pendResp" data-k="${k}"`)}</td><td><input type="date" value="${esc(x.prazo||"")}" data-bri="pendPrazo" data-k="${k}"></td><td>${briChip(briPendSt(x))}</td>
     <td><button class="btn sm pri" data-act="briPendResolver" data-k="${k}">Registrar resposta</button> <button class="btn sm" data-act="briPendExcluir" data-k="${k}" title="Não é mais necessária">×</button></td></tr>`).join("")}</table></div>`:`<div class="small muted">Nenhuma decisão ou informação em aberto.</div>`}
+   ${empDec||empSemSocio?`<ul class="chk" style="margin-top:8px">${empDec?`<li class="fal"><b>${empDec} empresa(s) sem decisão</b> se ganham brinde — decidir na seção 3 (Empresas e sócios).</li>`:""}${empSemSocio?`<li class="fal"><b>${empSemSocio} empresa(s) marcadas como “ganha” sem sócio cadastrado</b> — use “+ sócio” ou “Sócios na Receita”.</li>`:""}</ul>`:""}
    ${inc.length?`<div style="margin-top:10px"><b>Cadastros incompletos (${inc.length})</b> <span class="small muted">— a resposta vem pelo pedido de confirmação de endereço${respEnd?`, etapa de ${esc(briNome(respEnd))}`:""}</span>
     <ul class="chk">${inc.map(([p,f])=>`<li class="fal"><b>${esc(p.nome||"(sem nome)")}</b>${briEmpresa(p)?` · ${esc(briEmpresa(p))}`:""}: falta ${esc(f.join(", "))} <a href="#" class="small" data-act="briPessoa" data-p="${p.id}">completar</a>${p.telefone?` · <a href="#" class="small" data-act="briPedir" data-p="${p.id}">pedir no WhatsApp</a>`:""}</li>`).join("")}</ul></div>`:""}
    ${feitas.length?`<details style="margin-top:8px"><summary class="small"><b>Respondidas (${feitas.length})</b></summary><ul class="chk">${feitas.map(([,x])=>`<li class="ok"><b>${esc(x.texto)}</b> → ${esc(x.resposta||"")} <span class="small muted">${esc(primeiro(x.resolvidoPor))} em ${fData(x.resolvidoEm)}</span></li>`).join("")}</ul></details>`:""}
@@ -1980,6 +2027,8 @@ function briFormAcao(a){
    <label class="full">Nome da ação<input name="nome" value="${esc(a.nome)}" required></label>
    <label>Entregar até<input type="date" name="entregaAte" value="${esc(a.entregaAte)}" required></label>
    <label>Orçamento total (R$)<input type="number" step="0.01" min="0" name="orcamento" value="${esc(a.orcamento??"")}"></label>
+   <label>Valor estimado por brinde (R$)<input type="number" step="0.01" min="0" name="valorEstimado" value="${esc(a.valorEstimado??"")}" placeholder="até escolher a cotação"></label>
+   <label>Envio estimado por pessoa (R$)<input type="number" step="0.01" min="0" name="envioEstimado" value="${esc(a.envioEstimado??"")}"></label>
    ${Object.entries(BRI_CAT).map(([k,v])=>`<label>Previsto: ${v}<input type="number" step="0.01" min="0" name="cat_${k}" value="${esc(a.categorias?.[k]??"")}"></label>`).join("")}
    <label class="full">Mensagem do cartão (opcional)<textarea name="mensagem" rows="3">${esc(a.mensagem)}</textarea></label>
    ${a.id?"":`<div class="full small muted">Ao criar, o painel monta o cronograma contando para trás a partir da data de entrega (se já estiver em cima da hora, ele comprime as etapas até hoje) e divide as etapas igualmente entre as sócias. Tudo pode ser ajustado depois.</div>`}
@@ -2008,12 +2057,12 @@ Object.assign(ACT,{
     if(!f.nome||!f.entregaAte){toast("Informe nome e data de entrega.");return}
     const etapas=briCronograma(f.entregaAte),div=briDividir(etapas);for(const k in div)etapas[k].resp=div[k].resp;
     const cats=Object.fromEntries(Object.keys(BRI_CAT).map(k=>[k,+f["cat_"+k]||0]));
-    const id=await DB.add("brindes",{tipo:"acao",nome:f.nome,entregaAte:f.entregaAte,orcamento:+f.orcamento||0,categorias:cats,mensagem:f.mensagem||"",etapas,envios:{}},`criou a ação de brindes “${f.nome}” (entrega até ${fData(f.entregaAte)}) e dividiu as etapas entre as sócias`).catch(erroDB);
+    const id=await DB.add("brindes",{tipo:"acao",nome:f.nome,entregaAte:f.entregaAte,orcamento:+f.orcamento||0,valorEstimado:+f.valorEstimado||0,envioEstimado:+f.envioEstimado||0,categorias:cats,mensagem:f.mensagem||"",etapas,envios:{},empresas:{}},`criou a ação de brindes “${f.nome}” (entrega até ${fData(f.entregaAte)}) e dividiu as etapas entre as sócias`).catch(erroDB);
     S.briAcao=id;fecharDlg();S.view="brindes";render();
   }})},
   briEditar(){const a=briAcao();if(!a)return;abrirDlg("Editar ação",briFormAcao(a),{salvar:async f=>{
     const cats=Object.fromEntries(Object.keys(BRI_CAT).map(k=>[k,+f["cat_"+k]||0]));
-    await salvar(()=>DB.save("brindes",a.id,{nome:f.nome,entregaAte:f.entregaAte,orcamento:+f.orcamento||0,categorias:cats,mensagem:f.mensagem||""},`alterou a ação de brindes “${f.nome}”`));fecharDlg();
+    await salvar(()=>DB.save("brindes",a.id,{nome:f.nome,entregaAte:f.entregaAte,orcamento:+f.orcamento||0,valorEstimado:+f.valorEstimado||0,envioEstimado:+f.envioEstimado||0,categorias:cats,mensagem:f.mensagem||""},`alterou a ação de brindes “${f.nome}”`));fecharDlg();
   },botoes:`<button class="btn" data-act="briRefazer">Refazer cronograma pela data</button><button class="btn danger" data-act="briArquivar">Arquivar ação</button>`})},
   async briRefazer(){const a=briAcao();if(!a||!confirm("Recalcular os prazos das etapas não concluídas a partir da data de entrega?"))return;
     const c=briCronograma(a.entregaAte),up={};for(const k in c)if(!a.etapas?.[k]?.feitoEm)up[k]={prazo:c[k].prazo};
@@ -2023,6 +2072,23 @@ Object.assign(ACT,{
     const div=briDividir(ab);await salvar(()=>DB.save("brindes",a.id,{etapas:div},`dividiu igualmente as etapas da ação “${a.nome}”: ${Object.values(div).map(x=>briNome(x.resp)).join(", ")}`))},
   async briEtapa(d){const a=briAcao(),e=a?.etapas?.[d.k];if(!e)return;const on=d.v==="1";
     await salvar(()=>DB.save("brindes",a.id,{etapas:{[d.k]:on?{feitoEm:agora(),feitoPor:S.me.email}:{feitoEm:null,feitoPor:null}}},`${on?"concluiu":"reabriu"} a etapa “${e.nome}” (${a.nome})`))},
+  async briEmpTodas(d){const a=briAcao();if(!a)return;const cs=clientesAtivos().filter(c=>!briEmpDec(a,c.id));if(!cs.length||!confirm(`Marcar ${cs.length} empresa(s) a decidir como “ganha”?`))return;
+    await salvar(()=>DB.save("brindes",a.id,{empresas:Object.fromEntries(cs.map(c=>[c.id,{ganha:d.v,por:S.me.email,em:agora()}]))},`marcou ${cs.length} empresa(s) como “ganha brinde” (${a.nome})`))},
+  async briQsa(d,b){const c=S.d.clientes[d.c];if(!c)return;const dig=String(c.cnpj||"").replace(/\D/g,"");
+    b.disabled=true;let j;try{const r=await fetch(`https://brasilapi.com.br/api/cnpj/v1/${dig}`);if(!r.ok)throw new Error(r.status===404?"CNPJ não encontrado na base da Receita.":`A BrasilAPI respondeu ${r.status}. Tente de novo em instantes.`);j=await r.json()}catch(e){toast(e.message||"Sem conexão com a BrasilAPI.");b.disabled=false;return}
+    b.disabled=false;
+    const t=x=>String(x||"").toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+    const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+    const ja=new Set(briPessoas().filter(p=>p.clienteId===c.id).map(p=>norm(p.nome)));
+    const qs=(j.qsa||[]).filter(x=>x.nome_socio).map(x=>({nome:t(x.nome_socio),qual:x.qualificacao_socio||""}));
+    if(!qs.length){toast("A Receita não traz sócios para este CNPJ (ex.: empresário individual). Use “+ sócio”.");return}
+    abrirDlg(`Sócios de ${nomeCli(c)} na Receita`,`<div class="small muted" style="margin-bottom:6px">Quadro societário público do CNPJ (BrasilAPI). Só o nome e a qualificação são guardados; o endereço é pedido depois.</div>
+     ${qs.map((x,i)=>`<label style="display:block;margin:4px 0"><input type="checkbox" name="q${i}" ${ja.has(norm(x.nome))?"disabled":"checked"}> <b>${esc(x.nome)}</b> <span class="small muted">${esc(x.qual)}${ja.has(norm(x.nome))?" · já cadastrado":""}</span></label>`).join("")}`,{txtSalvar:"Cadastrar marcados",salvar:async()=>{
+      const sel=qs.filter((x,i)=>$(`#dlg [name=q${i}]`)?.checked&&!ja.has(norm(x.nome)));if(!sel.length){fecharDlg();return}
+      for(const x of sel)await DB.add("brindes",{tipo:"pessoa",ativo:true,nome:x.nome,clienteId:c.id,empresa:"",telefone:"",endereco:"",numero:"",compl:"",bairro:"",cidade:"",uf:"",cep:"",obs:x.qual,confirmadoEm:"",confirmadoPor:""}).catch(erroDB);
+      await DB.log(`cadastrou ${sel.length} sócio(s) de ${nomeCli(c)} nos brindes pelo quadro societário da Receita`,{clienteId:c.id});fecharDlg();toast(`${sel.length} sócio(s) cadastrados. Falta pedir o endereço.`);
+    }});
+  },
   briPendNova(){const a=briAcao();if(!a)return;abrirDlg("Nova decisão ou informação",`<div class="form">
    <label class="full">O que precisa ser decidido ou informado<input name="texto" required placeholder="ex.: incluir mais alguém na lista? / nome e CEP do sócio de tal empresa"></label>
    <label>Tipo<select name="tipo"><option value="decisao">Decisão</option><option value="info">Informação que falta</option></select></label>
@@ -2044,7 +2110,7 @@ Object.assign(ACT,{
     <label>Entrega<select name="entrega"><option>Entrega no endereço</option><option>Só retirada na loja</option><option>Entrega no escritório</option></select></label><label class="full">Link<input name="link" placeholder="https://..."></label><label class="full">Observação<input name="obs" placeholder="prazo de entrega, quantidade mínima, promoção até..."></label></div>`,
     {salvar:async f=>{if(!f.desc||!f.valor){toast("Informe o brinde e o valor.");return}const k=novoId();await salvar(()=>DB.save("brindes",a.id,{opcoes:{[k]:{desc:f.desc,loja:f.loja,valor:+f.valor,entrega:f.entrega,link:linkOk(f.link)?f.link:"",obs:f.obs,por:S.me.email,em:agora()}}},`registrou a cotação “${f.desc}” (${brl(+f.valor)}) na ação “${a.nome}”`));fecharDlg()}})},
   async briEscolher(d){const a=briAcao(),o=a?.opcoes?.[d.k];if(!o)return;await salvar(()=>DB.save("brindes",a.id,{escolha:d.k},`escolheu o brinde “${o.desc}” para a ação “${a.nome}”`))},
-  briPessoa(d){const p=d.p?S.d.brindes[d.p]:null;abrirDlg(p?"Editar destinatário":"Novo destinatário",briFormPessoa(p),{salvar:async f=>{
+  briPessoa(d){const p=d.p?S.d.brindes[d.p]:null;abrirDlg(p?"Editar destinatário":"Novo destinatário"+(d.cli?" — "+nomeCli(S.d.clientes[d.cli]):""),briFormPessoa(p||(d.cli?{clienteId:d.cli}:null)),{salvar:async f=>{
     if(!f.nome){toast("Informe o nome.");return}
     const mudouEnd=p&&["cep","endereco","numero","compl","bairro","cidade","uf"].some(k=>(p[k]||"")!==(f[k]||""));
     const dados={tipo:"pessoa",...f,uf:(f.uf||"").toUpperCase(),...(mudouEnd||!p?{confirmadoEm:mudouEnd?agora():"",confirmadoPor:mudouEnd?S.me.email:""}:{})};
@@ -2061,7 +2127,7 @@ Object.assign(ACT,{
       await DB.add("brindes",{tipo:"pessoa",ativo:true,nome:c[0],clienteId:cli?.id||"",empresa:cli?"":c[1]||"",telefone:c[2]||"",endereco:c[3]||"",numero:c[4]||"",compl:c[5]||"",bairro:c[6]||"",cidade:c[7]||"",uf:(c[8]||"").toUpperCase(),cep:c[9]||"",obs:c[10]||"",confirmadoEm:"",confirmadoPor:""}).catch(erroDB)}
     await DB.log(`cadastrou ${ls.length} destinatário(s) de brindes colando uma lista`);fecharDlg();toast(`${ls.length} destinatário(s) cadastrados.`);
   }})},
-  briCsv(){const a=briAcao(),env=a?.envios||{};const ps=briPessoas().filter(p=>env[p.id]?.incluir!==false);
+  briCsv(){const a=briAcao(),env=a?.envios||{};const ps=a?briIncluidas(a):[];
     const cab=["Nome","Empresa","Telefone","Rua","Número","Complemento","Bairro","Cidade","UF","CEP","Endereço confirmado","Envio"];
     const csv="﻿"+[cab,...ps.map(p=>[p.nome,briEmpresa(p),p.telefone,p.endereco,p.numero,p.compl,p.bairro,p.cidade,p.uf,p.cep,env[p.id]?.endOk?"sim":"não",BRI_MET[env[p.id]?.metodo||"correios"]])].map(l=>l.map(briCsvLinha).join(";")).join("\r\n");
     const u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const l=document.createElement("a");l.href=u;l.download=`destinatarios-${(a?.nome||"brindes").replace(/\W+/g,"-")}.csv`;l.click();setTimeout(()=>URL.revokeObjectURL(u),3000);
@@ -2091,6 +2157,9 @@ function briChange(t){
   if(k==="acao"){S.briAcao=t.value;render();return}
   if(!a)return;
   if(k==="resp"){const e=a.etapas[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{etapas:{[t.dataset.k]:{resp:t.value}}},`passou a etapa “${e.nome}” para ${t.value?briNome(t.value):"ninguém"} (${a.nome})`));return}
+  if(k==="empGanha"){const c=S.d.clientes[t.dataset.c];salvar(()=>DB.save("brindes",a.id,{empresas:{[t.dataset.c]:{ganha:t.value,por:S.me.email,em:agora()}}},`marcou ${nomeCli(c)} como ${t.value==="sim"?"“ganha brinde”":t.value==="nao"?"“não ganha brinde”":"“a decidir”"} (${a.nome})`));return}
+  if(k==="empBusca"){S.briEmpBusca=t.value;render();return}
+  if(k==="empFiltro"){S.briEmpFiltro=t.value;render();return}
   if(k==="pendResp"){const x=a.pend[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{pend:{[t.dataset.k]:{resp:t.value}}},`passou “${x.texto}” para ${t.value?briNome(t.value):"ninguém"} (brindes)`));return}
   if(k==="pendPrazo"){const x=a.pend[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{pend:{[t.dataset.k]:{prazo:t.value}}},`mudou o prazo de “${x.texto}” para ${fData(t.value)} (brindes)`));return}
   if(k==="prazo"){const e=a.etapas[t.dataset.k];salvar(()=>DB.save("brindes",a.id,{etapas:{[t.dataset.k]:{prazo:t.value}}},`mudou o prazo de “${e.nome}” para ${fData(t.value)} (${a.nome})`));return}
