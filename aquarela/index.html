@@ -233,11 +233,35 @@ function regraTxt(o){
 
 /* ---------------- obrigações por cliente e instâncias do mês ---------------- */
 function autoAplica(o,regime,temFolha){return (o.regimes||[]).includes(regime)&&(!o.temFolha||!!temFolha)}
-function obrigsDo(c){
-  return Object.values(S.d.obrigacoes).filter(o=>{
-    const ov=c.obrig?.[o.id];if(ov===true)return true;if(ov===false)return false;
-    return autoAplica(o,c.regime,c.temFolha);
-  }).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+// Mudança de regime programada (ex.: Presumido → Simples em 01/2027). Só muda as obrigações quando confirmada.
+const temProx=c=>!!(c?.proxRegime&&c.proxRegime!==c.regime&&c.proxDesde);
+const proxConfirmada=c=>temProx(c)&&c.proxStatus==="confirmada";
+function regimeEm(c,comp){
+  if(!proxConfirmada(c))return c.regime;
+  const ym=/^\d{4}$/.test(comp)?comp+"-12":comp;
+  return ym>=c.proxDesde?c.proxRegime:c.regime;
+}
+function aplicaObrig(c,o,regime){const ov=c.obrig?.[o.id];if(ov===true)return true;if(ov===false)return false;return autoAplica(o,regime,c.temFolha)}
+function obrigsDo(c,regime){
+  const regs=regime?[regime]:[...new Set([c.regime,proxConfirmada(c)?c.proxRegime:null].filter(Boolean))];
+  return Object.values(S.d.obrigacoes).filter(o=>regs.some(r=>aplicaObrig(c,o,r))).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+}
+function proxTxt(c){return temProx(c)?`${REGIMES[c.proxRegime]||c.proxRegime} a partir de ${ymTxt(c.proxDesde)}`:""}
+function proxChip(c){if(!temProx(c))return "";const ok=c.proxStatus==="confirmada";return `<span class="chip ${ok?"c-entregue":"c-atrasada"}" title="${ok?"Opção confirmada":"Opção ainda não confirmada"}">→ ${esc(REGIMES[c.proxRegime]||c.proxRegime)} em ${esc(ymTxt(c.proxDesde))}${ok?"":" (a confirmar)"}</span>`}
+// aviso da mudança: o que muda e o que conferir
+function proxAviso(c,curto){
+  if(!temProx(c))return "";
+  const ok=c.proxStatus==="confirmada",paraSN=c.proxRegime==="SN";
+  const ano=+c.proxDesde.slice(0,4);
+  const prazo=paraSN&&c.proxDesde.slice(5)==="01"?(ano===2027?"A opção pelo Simples para 2027 era de 01/09 a 15/10/2026 (pendências até 30/10/2026; Res. CGSN 194/2026).":`A opção pelo Simples para ${ano} é feita em setembro de ${ano-1} (LC 123, art. 16, §2º, red. LC 227/2026).`):"";
+  const itens=[
+    ok?`<b>Opção confirmada</b>${c.proxComprovante?` — ${lnk(c.proxComprovante,"comprovante ↗")}`:""}. A partir de ${esc(ymTxt(c.proxDesde))} o painel passa a cobrar as obrigações de ${esc(REGIMES[c.proxRegime])}.`:`<b>Opção ainda não confirmada.</b> ${esc(prazo)} Confirme no Portal do Simples Nacional; sem a opção deferida, o cliente continua no ${esc(REGIMES[c.regime])}.`,
+    paraSN?"Até dezembro seguem as obrigações do regime atual (inclusive as anuais do último ano, como ECD/ECF quando exigidas). A partir de janeiro: PGDAS-D/DAS mensal e DEFIS; o Fator R define o anexo dos serviços.":"",
+    paraSN?"Em 2027 IBS e CBS ficam dentro do DAS no 1º semestre; a opção pela guia separada para julho é em março/2027.":"",
+    c.proxObs?esc(c.proxObs):""
+  ].filter(Boolean);
+  if(curto)return `<div class="small"><b>${esc(nomeCli(c))}</b>: ${proxChip(c)} ${ok?"":`<span style="color:var(--bad)">confirmar no Portal do Simples</span>`}</div>`;
+  return `<div class="alert ${ok?"info":"warn"} destaque" style="margin:8px 0"><b>⚑ Mudança de regime: ${esc(REGIMES[c.regime])} → ${esc(proxTxt(c))}</b><ul style="margin:6px 0 0 18px;padding:0">${itens.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
 }
 function compsCandidatas(o,ym){
   const [Y]=ym.split("-").map(Number);
@@ -269,6 +293,7 @@ function instancias(ym,cli){
     for(const o of obrigsDo(c)){
       for(const comp of compsCandidatas(o,ym)){
         if(iniComp&&(o.periodicidade==="anual"?comp<iniComp.slice(0,4):comp<iniComp))continue;
+        if(proxConfirmada(c)&&!aplicaObrig(c,o,regimeEm(c,comp)))continue;
         const v=vencimento(o,comp);
         const id=chave(c.id,o.id,comp);
         const e=S.d.entregas[id];
@@ -506,6 +531,7 @@ function vPainel(){
       ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
     </div>
     <div>
+      ${(()=>{const cs=clientesAtivos().filter(temProx);return cs.length?`<h2>Mudanças de regime</h2><div class="card">${cs.map(c=>proxAviso(c,true)).join("")}<div class="small muted" style="margin-top:4px">Abra o cliente para ver o que muda. Mudança confirmada já ajusta as obrigações a partir da competência indicada.</div></div>`:""})()}
       ${briAvisos()}
       <h2>Informativos</h2>
       <div class="card">
@@ -532,7 +558,7 @@ function vClientes(){
   ${lista.length?`<div class="tw"><table><tr><th>Cliente</th><th>Regime</th><th>Responsável</th><th>Obrigações no mês</th><th>Pasta</th><th>Backup ${ymTxt(comp)}</th><th></th></tr>
   ${lista.map(c=>{const ii=instancias(S.mes,c);const at=ii.filter(i=>i.st==="atrasada").length;return `<tr>
     <td><a href="#" data-act="cliAbrir" data-id="${c.id}"><b>${esc(nomeCli(c))}</b></a><div class="small muted">${esc(c.cnpj||"")} ${c.fantasia&&c.razao?"· "+esc(c.razao):""}</div></td>
-    <td>${esc(REGIMES[c.regime]||"")}</td><td>${esc(primeiro(c.responsavel))}</td>
+    <td>${esc(REGIMES[c.regime]||"")}${temProx(c)?`<div>${proxChip(c)}</div>`:""}</td><td>${esc(primeiro(c.responsavel))}</td>
     <td>${ii.filter(i=>i.st==="entregue").length}/${ii.length} entregues ${at?`<span class="chip c-atrasada">${at} atrasada(s)</span>`:""}</td>
     <td>${lnk(c.pasta,"Abrir")||`<span class="muted small">sem link</span>`}</td>
     <td>${c.backups?.[comp]?lnk(c.backups[comp],"Ver backup"):`<button class="btn sm" data-act="backup" data-id="${c.id}" data-ym="${comp}">Anexar link</button>`}</td>
@@ -560,6 +586,12 @@ function formCliente(c){
     <label>Honorário mensal (R$)<input name="mensalidade" type="number" step="0.01" min="0" value="${esc(c.mensalidade??"")}"></label>
     <label class="full">Pasta do cliente (link do OneDrive ou do Google Drive)<input name="pasta" value="${esc(c.pasta)}" placeholder="https://1drv.ms/... ou https://drive.google.com/drive/folders/..."></label>
     <label class="ck full"><input type="checkbox" name="temFolha" data-f="cliReg" ${c.temFolha?"checked":""}> Tem folha (empregados ou pró-labore)</label>
+    <div class="full small" style="margin-top:6px"><b>Mudança de regime programada</b> <span class="muted">(ex.: sai do Presumido e entra no Simples em janeiro)</span></div>
+    <label>Novo regime<select name="proxRegime"><option value="">— nenhuma —</option>${Object.entries(REGIMES).map(([k,v])=>`<option value="${k}" ${c.proxRegime===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>A partir de (competência)<input type="month" name="proxDesde" value="${esc(c.proxDesde||"")}"></label>
+    <label>Situação da opção<select name="proxStatus"><option value="a confirmar" ${c.proxStatus!=="confirmada"?"selected":""}>a confirmar</option><option value="confirmada" ${c.proxStatus==="confirmada"?"selected":""}>confirmada (deferida)</option></select></label>
+    <label>Comprovante (termo de deferimento — link)<input name="proxComprovante" value="${esc(c.proxComprovante)}" placeholder="https://drive.google.com/..."></label>
+    <label class="full">Observação da mudança<input name="proxObs" value="${esc(c.proxObs)}"></label>
     <div class="full"><div class="small muted" style="margin-bottom:4px">Obrigações acompanhadas (marcadas automaticamente pelo regime; desmarque ou marque exceções)</div><div class="checks" id="obChecks"></div></div>
     <label class="full">Observações<textarea name="obs" style="min-height:70px">${esc(c.obs)}</textarea></label>
   </div>`;
@@ -582,6 +614,7 @@ async function abrirCliente(id){
     ${c.atividades?`<div class="small">Atividades: ${esc(c.atividades)}</div>`:""}
     ${c.contato||c.mensalidade||c.clienteDesde?`<div class="small">${[c.clienteDesde?"Cliente desde "+ymTxt(c.clienteDesde):"",c.contato?"Contato: "+esc(c.contato):"",c.mensalidade?"Honorário: "+brl(+c.mensalidade):"",c.inicio?"obrigações acompanhadas no painel desde "+ymTxt(c.inicio):""].filter(Boolean).join(" · ")}</div>`:""}
     ${c.obs?`<div class="small muted">${esc(c.obs)}</div>`:""}
+    ${proxAviso(c)}
     <div class="bar" style="margin-top:10px">${lnk(c.pasta,"📁 Pasta do cliente")}${c.whatsapp?`<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${fone(c.whatsapp)}">WhatsApp</a>`:""}${c.emailCli?`<a class="btn sm" href="mailto:${esc(c.emailCli)}">E-mail</a>`:""}
       <button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="img">Aviso do mês (imagem)</button><button class="btn sm" data-act="avisoCli" data-id="${id}" data-modo="pdf">Relatório do mês (PDF)</button><button class="btn sm" data-act="simCliente" data-id="${id}">Simular tributação</button></div>
     <h3>Obrigações — ${ymTxt(S.mes)}</h3>
@@ -732,9 +765,9 @@ function despInput(t){
    A opção para jul–dez/2027 é feita em março/2027 (LC 123, art. 13, §10, red. LC 227/2026; conferir a regulamentação do CGSN). */
 const SN_DEC={das:"Fica no DAS",separada:"Guia separada (regime regular)"};
 const snDecisao=c=>c?.ibsCbs2027s2||{};
-function snSemDecisao(){return clientesAtivos().filter(c=>c.regime==="SN"&&!snDecisao(c).decisao)}
+function snSemDecisao(){return clientesAtivos().filter(c=>(c.regime==="SN"||(temProx(c)&&c.proxRegime==="SN"))&&!snDecisao(c).decisao)}
 function blocoSN2027(c,p,pdf){
-  if(c?.regime!=="SN")return "";
+  if(c?.regime!=="SN"&&!(temProx(c)&&c.proxRegime==="SN"))return "";
   const rd=reducaoDe(p),al=aliq2027(p),d=snDecisao(c);
   const cheia=+p.cbs>0?`CBS ${pct(+p.cbs/100,2)} + IBS 0,1%`:"CBS e IBS pela alíquota cheia";
   const fora=rd.v?(al?`CBS ${pct(al.cbs/100,2)} + IBS ${pct(al.ibs/100,2)} (redução de ${rd.v}%)`:`CBS e IBS com redução de ${rd.v}%`):cheia;
@@ -771,7 +804,7 @@ function simResumo(){
   const fr=dicaFatorR(p,rec,fol,c,min);
   const pf=dist>50000?`<div class="alert warn small">Distribuição de ${brl(dist)}/mês ao mesmo sócio: retenção de 10% (${brl(dist*.1)}/mês), Lei 15.270/2025.</div>`:"";
   return `<div class="tw"><table class="simt"><tr><th>Regime</th><th class="num">Imposto no ano</th><th class="num">% da receita</th><th class="num">vs. atual</th></tr>${linhas}</table></div>
-   ${blocoSN2027(c,p)}${concl}${r.res.find(x=>x.k==="LR")?.revisar?`<div class="alert warn small"><b>Lucro Real a revisar:</b> despesas não encontradas nas pastas nem nas demonstrações contábeis. Lance as despesas estimadas (quadro acima) ou a margem aproximada em Detalhes para incluir o Lucro Real no comparativo.</div>`:""}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
+   ${proxAviso(c)}${blocoSN2027(c,p)}${concl}${r.res.find(x=>x.k==="LR")?.revisar?`<div class="alert warn small"><b>Lucro Real a revisar:</b> despesas não encontradas nas pastas nem nas demonstrações contábeis. Lance as despesas estimadas (quadro acima) ou a margem aproximada em Detalhes para incluir o Lucro Real no comparativo.</div>`:""}${fr}${l27}${lRed}${r.obsG.map(o=>`<div class="small muted">⚠ ${esc(o)}</div>`).join("")}${pf}`;
 }
 function escolherCliTrib(id){
   const c=S.d.clientes[id];if(!c)return;
@@ -900,7 +933,7 @@ function stInf(i){return i.conferidoPor?`<span class="chip c-entregue">Conferido
 function lidos(i){return sociasAtivas().map(s=>`<span class="lido ${i.lidoPor?.[s.id]?"s":"n"}" title="${i.lidoPor?.[s.id]?"leu em "+fDH(i.lidoPor[s.id]):"não leu"}">${i.lidoPor?.[s.id]?"✓":"○"} ${esc(primeiro(s.id))}</span>`).join("")}
 function destinatarios(i){
   const pub=i.publico||{tipo:"todos"};
-  return clientesAtivos().filter(c=>pub.tipo==="regime"?(pub.regimes||[]).includes(c.regime):pub.tipo==="clientes"?(pub.clientes||[]).includes(c.id):true);
+  return clientesAtivos().filter(c=>pub.tipo==="regime"?(pub.regimes||[]).some(r=>r===c.regime||(temProx(c)&&r===c.proxRegime)):pub.tipo==="clientes"?(pub.clientes||[]).includes(c.id):true);
 }
 /* ---------- Sugestões da semana (geradas por pesquisa automática, sempre a conferir) ---------- */
 const SUG_URL="https://raw.githubusercontent.com/amendoncagabriela-png/primeiro-pr/informativos-sugestoes/aquarela/sugestoes.json";
@@ -918,7 +951,7 @@ function clientesAlvo(x){
   const a=x.alvo||{},reg=(a.regimes||x.regimes||[]).filter(r=>REGIMES[r]);
   if(!reg.length&&!a.folha&&!a.receitaMin&&!(a.palavras||[]).length)return null;
   return clientesAtivos().filter(c=>{
-    if(reg.length&&!reg.includes(c.regime))return false;
+    if(reg.length&&!reg.includes(c.regime)&&!(temProx(c)&&reg.includes(c.proxRegime)))return false;
     if(a.folha&&!temFolhaCli(c))return false;
     if(a.receitaMin&&!(+c.fiscal?.receita12>=a.receitaMin))return false;
     if((a.palavras||[]).length){const sa=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),t=sa([c.atividades,c.ativ,c.obs,c.fiscal?.anexoNota,...(c.fiscal?.notas||[])].join(" "));if(!a.palavras.some(w=>t.includes(sa(w))))return false}
@@ -1666,7 +1699,7 @@ function idPorCNPJ(cnpj){
   const c=Object.values(S.d.clientes).find(c=>String(c.cnpj||"").replace(/\D/g,"")===dig);
   return c?c.id:dig;
 }
-const IMP_CAMPOS=["responsavelIni","clienteDesde","razao","fantasia","regime","ativ","atividades","uf","municipio","inicio","whatsapp","emailCli","pasta","contato","mensalidade","obs"];
+const IMP_CAMPOS=["responsavelIni","clienteDesde","razao","fantasia","regime","ativ","atividades","uf","municipio","inicio","whatsapp","emailCli","pasta","contato","mensalidade","obs","proxRegime","proxDesde","proxStatus","proxComprovante","proxObs"];
 function planoImportacao(j){
   const clientes=[],entregas=[];let pulas=0;
   for(const c of j.clientes){
@@ -1738,6 +1771,8 @@ function salvarCliente(id){return async f=>{
   const obrig={};
   for(const o of Object.values(S.d.obrigacoes)){const ov=DLG.ov[o.id];if(ov!==undefined&&ov!==autoAplica(o,f.regime,f.temFolha))obrig[o.id]=ov}
   if(f.pasta&&!linkOk(f.pasta)){toast("O link da pasta precisa começar com https://");return}
+  if(f.proxComprovante&&!linkOk(f.proxComprovante)){toast("O link do comprovante precisa começar com https://");return}
+  if(f.proxRegime&&!f.proxDesde){toast("Informe a partir de quando vale o novo regime.");return}
   const dados={...f,obrig};
   if(id){
     // substitui o mapa de exceções inteiro (merge profundo não apagaria chaves antigas)
@@ -1746,6 +1781,7 @@ function salvarCliente(id){return async f=>{
     const antes=S.d.clientes[id],mud=[];
     if(antes.responsavel!==f.responsavel)mud.push(`responsável ${primeiro(antes.responsavel)} → ${primeiro(f.responsavel)}`);
     if(antes.regime!==f.regime)mud.push(`regime ${antes.regime} → ${f.regime}`);
+    if((antes.proxRegime||"")!==(f.proxRegime||"")||(antes.proxStatus||"")!==(f.proxStatus||"")||(antes.proxDesde||"")!==(f.proxDesde||""))mud.push(f.proxRegime?`mudança de regime: ${f.proxRegime} a partir de ${f.proxDesde} (${f.proxStatus})`:"retirou a mudança de regime");
     await salvar(()=>DB.save("clientes",id,dados,`editou o cadastro de ${f.fantasia||f.razao}${mud.length?" ("+mud.join("; ")+")":""}`,{clienteId:id}));
   }else{
     const nid=novoId();

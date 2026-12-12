@@ -130,6 +130,14 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Mudança de regime programada
+
+No cadastro do cliente, **Mudança de regime programada** guarda o novo regime, a partir de quando, se a opção
+está *confirmada* (com o link do termo de deferimento) ou *a confirmar*. O cliente ganha um selo na lista,
+um quadro em destaque na ficha e na Tributação, e entra no aviso "Mudanças de regime" do Painel. Quando a
+opção está confirmada, as obrigações passam a seguir o novo regime a partir da competência indicada (as do
+regime atual continuam até lá). Informativos dirigidos ao regime novo também passam a incluir esse cliente.
+
 ## Brindes de fim de ano
 
 Aba **Brindes**: cada ação (ex.: Natal 2026) tem data de entrega, orçamento por categoria (brinde,
