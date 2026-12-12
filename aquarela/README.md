@@ -146,6 +146,16 @@ Cotações, escolha do brinde, envio (Correios, motoboy, em mãos), rastreio e g
 registrados com quem fez; gasto pago do bolso de uma sócia aparece como reembolso pendente.
 Os endereços ficam só no banco do painel (Firestore), nunca no repositório.
 
+**Empresas e sócios: quem ganha brinde**: lista todos os clientes ativos; em cada um se marca se ganha
+(a decidir / ganha / não ganha) e quais sócios recebem. “Sócios na Receita” traz os nomes do quadro societário
+público do CNPJ (BrasilAPI, sem CPF). Empresa “não ganha” tira os sócios dela do envio. Com o valor estimado por
+brinde e o envio estimado por pessoa (em “Editar ação”, até escolher a cotação), o painel mostra a quantidade de
+brindes e a previsão de custo por empresa e no total, comparada ao orçamento.
+
+**Tudo pode ser alterado depois**, sempre com registro no histórico de quem mudou e o valor anterior:
+decisão de cada empresa, escolha do brinde (trocar ou desfazer), cotações, gastos (editar ou excluir),
+confirmação de endereço, envio e entrega (desfazer), e as pendências (editar, alterar a resposta ou reabrir).
+
 **Pendências e decisões**: no topo da ação ficam as perguntas em aberto (decisão ou informação que falta),
 cada uma com quem responde, prazo e a resposta registrada. Destinatários com cadastro incompleto (nome “a confirmar”,
 sem rua, número, cidade, UF ou CEP) aparecem sozinhos em “Cadastros incompletos”. Tudo isso vai no resumo para o
