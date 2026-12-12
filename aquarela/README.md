@@ -152,6 +152,10 @@ público do CNPJ (BrasilAPI, sem CPF). Empresa “não ganha” tira os sócios 
 brinde e o envio estimado por pessoa (em “Editar ação”, até escolher a cotação), o painel mostra a quantidade de
 brindes e a previsão de custo por empresa e no total, comparada ao orçamento.
 
+**Tudo pode ser alterado depois**, sempre com registro no histórico de quem mudou e o valor anterior:
+decisão de cada empresa, escolha do brinde (trocar ou desfazer), cotações, gastos (editar ou excluir),
+confirmação de endereço, envio e entrega (desfazer), e as pendências (editar, alterar a resposta ou reabrir).
+
 **Pendências e decisões**: no topo da ação ficam as perguntas em aberto (decisão ou informação que falta),
 cada uma com quem responde, prazo e a resposta registrada. Destinatários com cadastro incompleto (nome “a confirmar”,
 sem rua, número, cidade, UF ou CEP) aparecem sozinhos em “Cadastros incompletos”. Tudo isso vai no resumo para o
