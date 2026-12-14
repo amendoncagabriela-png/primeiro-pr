@@ -531,6 +531,7 @@ function vPainel(){
       ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
     </div>
     <div>
+      ${drvAvisoPainel()}
       ${(()=>{const cs=clientesAtivos().filter(temProx);return cs.length?`<h2>Mudanças de regime</h2><div class="card">${cs.map(c=>proxAviso(c,true)).join("")}<div class="small muted" style="margin-top:4px">Abra o cliente para ver o que muda. Mudança confirmada já ajusta as obrigações a partir da competência indicada.</div></div>`:""})()}
       ${briAvisos()}
       <h2>Informativos</h2>
@@ -654,6 +655,7 @@ function vObrigacoes(){
     <select data-f="fObrig"><option value="">Todas as obrigações</option>${obs.map(o=>`<option value="${o.id}" ${S.fObrig===o.id?"selected":""}>${esc(o.nome)}</option>`).join("")}</select>
     <button class="btn" data-act="pdfObr">PDF da lista</button></div>
   <p class="small muted">Mostra o que vence em ${ymTxt(S.mes)} e o que venceu antes (desde o início do acompanhamento de cada cliente) e ainda não foi entregue. Vencimentos consideram fins de semana e feriados nacionais; feriados estaduais e municipais não.</p>
+  ${drvCard()}
   ${tabelaInst(ii)}
   <h2 id="catalogo">Catálogo de obrigações</h2>
   <p class="small muted">Cada prazo só fica <b>conferido</b> quando tem duas fontes (ex.: norma oficial + agenda tributária da Receita) e foi conferido por uma sócia diferente de quem cadastrou a regra. Mudou a regra, a conferência cai.</p>
@@ -1081,6 +1083,14 @@ function vEquipe(){
    <h2>Divisão das tarefas</h2>
    <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Para um cliente diferente, abra a ficha dele → “Quem faz cada obrigação deste cliente”. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
    <div class="tw" style="margin-top:8px"><table>${Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(c.respObrig?.[o.id])}</select></td></tr>`).join("")}</table></div></div>
+   <h2>Conferência do Google Drive</h2>
+   <div class="card small">O botão <b>Conferir pastas no Drive</b> (em Obrigações) lê as pastas dos clientes e sugere a baixa dos recibos e guias novos; a baixa só acontece com a confirmação de uma sócia. Configuração, uma vez só:
+    <ol style="margin:6px 0 0 18px;padding:0">
+     <li>No <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com?project=${esc(firebaseConfig?.projectId||"")}" target="_blank" rel="noopener">Google Cloud, projeto ${esc(firebaseConfig?.projectId||"do painel")}</a>: <b>Google Drive API → Ativar</b>.</li>
+     <li>Na primeira conferência, o Google pede autorização para <b>ver e baixar</b> os arquivos do Drive (só leitura). Se aparecer “O Google não verificou este app”, clique em <b>Avançado → Acessar</b>.</li>
+     <li>Se aparecer “Acesso bloqueado”, no Google Cloud abra <b>Google Auth Platform → Público-alvo</b> e inclua o e-mail de cada sócia em <b>Usuários de teste</b>.</li>
+    </ol>
+    <div style="margin-top:6px">Cada sócia confere com o próprio Google, então precisa ter acesso à pasta dos clientes. Cada cliente precisa do <b>link da pasta do Google Drive</b> no cadastro. O acesso vale só enquanto a aba está aberta (até 50 minutos); nenhuma senha ou chave fica guardada.</div></div>
    <h2>Importar dados (planilha e pastas)</h2>
    <div class="card small">Carregue o arquivo <b>.json</b> de importação (clientes, recibos encontrados nas pastas e o controle de obrigações da planilha). Você vê o resumo antes de gravar. Nada que já foi registrado no painel é sobrescrito: clientes existentes só têm os campos <b>vazios</b> completados.
    <div class="bar" style="margin-top:8px"><input type="file" id="impArq" accept=".json,application/json"><button class="btn pri" data-act="impLer">Ver o que será importado</button></div>
@@ -2309,6 +2319,338 @@ const CATALOGO=[
 ];
 
 /* =====================================================================
+   CONFERÊNCIA DO GOOGLE DRIVE
+   Lê (somente leitura) as pastas dos clientes, reconhece recibos e guias
+   e sugere a baixa. Nada é gravado sem a confirmação de uma sócia.
+   O acesso ao Drive é pedido ao Google na hora (janela do Google) e fica
+   só na memória desta aba por até 50 minutos: nada de senha ou chave guardada.
+   ===================================================================== */
+const DRV={token:null,exp:0,rodando:false,prog:""};
+const DRIVE_API="https://www.googleapis.com/drive/v3/";
+const DRIVE_ESCOPO="https://www.googleapis.com/auth/drive.readonly";
+function drvCfg(){return S.d.parametros.drive||{}}
+function pastaId(u){u=String(u||"");if(!/drive\.google\.com/.test(u))return "";const m=u.match(/\/folders\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/);return m?m[1]:""}
+const soDig=s=>String(s||"").replace(/\D/g,"");
+function cliPorCnpj(d){d=soDig(d);if(d.length!==14&&d.length!==8)return null;return clientesAtivos().find(c=>{const x=soDig(c.cnpj);return x&&(d.length===14?x===d:x.slice(0,8)===d)})||null}
+const drvYm=(y,m)=>y+"-"+String(+m).padStart(2,"0");
+const drvNorm=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ");
+const MESES_EXT=["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function compsPorExtenso(t){return [...new Set([...t.matchAll(/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\/(\d{4})\b/g)].map(m=>drvYm(m[2],MESES_EXT.indexOf(m[1])+1)))]}
+const fimTrimestre=c=>{const [y,m]=c.split("-").map(Number);return drvYm(y,Math.ceil(m/3)*3)};
+
+// Nomes que já dizem tudo (não precisa abrir o PDF) e nomes que valem abrir.
+const DRV_NOME_FORTE=/^(PGDASD-(RECIBO|DECLARACAO|DAS)-\d{15}|(Recibo|Declaracao)DEFIS-\d{15}|DASNSIMEI-Recibo-\d{15}|Recibo_\d{14}_\d{4,6}_4\d_|RelatorioExtratoProcessamento\d{14}_\d{2}_\d{4}_4\d_)/i;
+const DRV_NOME_TALVEZ=/recibo|guia|\bdas\b|das[-_ ]|darf|dctf|efd|edf|reinf|\becf\b|\becd\b|sped|defis|dasn|simei|pgdas|pgmei|deferimento|simples|\bpis\b|cofins|irpj|csll|\biss\b|\bdam|exibirdas|pagamento|termo|op[cç][aã]o|comprovante|declara/i;
+const DRV_NOME_NAO=/contracheque|holerite|vale[ _-]?transporte|^nf[ _-]|nota fiscal|balancete|raz[aã]o|cnh|rg[ _-]|certid|contrato|proposta|mem[oó]ria/i;
+
+/* ---- reconhecimento: nome do arquivo + texto do PDF → obrigação e competência ---- */
+// Devolve {tipo:"regime",...} | {itens:[{oid,comp}],prova,peso,desc} | {ignorar:"motivo"} | null (não reconhecido)
+function drvReconhecer(nome,txt){
+  nome=String(nome||"");const t=drvNorm(txt);
+  const cnpjs=[...new Set([...String(txt||"").matchAll(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g),...nome.matchAll(/(?<!\d)\d{14}(?!\d)/g)].map(m=>soDig(m[0])))];
+  const transm=t.match(/recebid[ao] via internet.{0,160}?em (\d{2})\/(\d{2})\/(\d{4})/);
+  const base={cnpjs,data:transm?`${transm[3]}-${transm[2]}-${transm[1]}`:""};
+  const R=o=>({...base,...o});
+  let m;
+  // Termo de deferimento da opção pelo Simples Nacional
+  if(/termo de deferimento da opcao pelo simples nacional/.test(t)){
+    m=t.match(/efeitos a partir de\D{0,5}(\d{2})\/(\d{2})\/(\d{4})/);
+    if(!m)return null;
+    return R({tipo:"regime",proxRegime:"SN",proxDesde:drvYm(m[3],m[2]),prova:"termo",peso:3,desc:`Termo de deferimento da opção pelo Simples Nacional (efeitos a partir de ${m[1]}/${m[2]}/${m[3]})`});
+  }
+  // PGDAS-D: recibo, declaração ou DAS (o DAS só é gerado depois da transmissão)
+  if((m=nome.match(/^PGDASD-(RECIBO|DECLARACAO|DAS)-(\d{8})(\d{4})(\d{2})\d{3}/i))){
+    const k=m[1].toUpperCase();
+    return R({cnpj8:m[2],itens:[{oid:"pgdas",comp:drvYm(m[3],m[4])}],prova:k==="RECIBO"?"recibo":k==="DAS"?"guia":"declaração",peso:k==="RECIBO"?3:k==="DAS"?1:2,desc:k==="RECIBO"?"Recibo do PGDAS-D":k==="DAS"?"DAS gerado no PGDAS-D":"Declaração do PGDAS-D"});
+  }
+  // DEFIS (o ano no nome é o ano-calendário)
+  if((m=nome.match(/^(Recibo|Declaracao)DEFIS-(\d{8})(\d{4})\d{3}/i)))
+    return R({cnpj8:m[2],itens:[{oid:"defis",comp:m[3]}],prova:/recibo/i.test(m[1])?"recibo":"declaração",peso:/recibo/i.test(m[1])?3:2,desc:/recibo/i.test(m[1])?"Recibo da DEFIS":"Declaração da DEFIS"});
+  // DASN-SIMEI
+  if((m=nome.match(/^DASNSIMEI-Recibo-(\d{8})(\d{4})\d{3}/i)))
+    return R({cnpj8:m[1],itens:[{oid:"dasnsimei",comp:m[2]}],prova:"recibo",peso:3,desc:"Recibo da DASN-SIMEI"});
+  // DCTFWeb (recibo ou relatório de processamento). Anual (13º) fica de fora.
+  if(/^Recibo_\d{14}_\d{4}_41_/i.test(nome))return {ignorar:"DCTFWeb anual (13º salário)"};
+  if((m=nome.match(/^Recibo_(\d{14})_(\d{2})(\d{4})_4\d_/i))||(m=nome.match(/^RelatorioExtratoProcessamento(\d{14})_(\d{2})_(\d{4})_4\d_/i))||(/recibo de entrega da declaracao de debitos e creditos tributarios federais - dctfweb/.test(t)&&(m=t.match(/periodo de apuracao:? ?()(\d{2})\/(\d{4})/)))){
+    if(m[2]==="13")return {ignorar:"DCTFWeb anual (13º salário)"};
+    const rel=/^Relatorio/i.test(nome);
+    return R({itens:[{oid:"dctfweb",comp:drvYm(m[3],m[2])}],prova:rel?"relatório":"recibo",peso:rel?2:3,desc:rel?"Relatório de processamento da DCTFWeb":"Recibo da DCTFWeb"+(/\/ ?mit\b/.test(t)?" (com MIT)":"")});
+  }
+  // EFD-Contribuições
+  if(/recibo/.test(t)&&/escrituracao fiscal digital ?- ?contribuicoes|efd-contribuicoes/.test(t)){
+    m=t.match(/periodo de apuracao:? ?\d{2}\/(\d{2})\/(\d{4})/);
+    if(m)return R({itens:[{oid:"efdcontrib",comp:drvYm(m[2],m[1])}],prova:"recibo",peso:3,desc:"Recibo da EFD-Contribuições"});
+  }
+  // EFD-Reinf
+  if(/recibo/.test(t)&&/efd[- ]reinf/.test(t)){
+    m=t.match(/periodo de apuracao:? ?(\d{2})\/(\d{4})/)||t.match(/periodo:? ?(\d{2})\/(\d{4})/);
+    if(m)return R({itens:[{oid:"reinf",comp:drvYm(m[2],m[1])}],prova:"recibo",peso:3,desc:"Recibo da EFD-Reinf"});
+  }
+  // ECF / ECD
+  if(/recibo de entrega/.test(t)&&/escrituracao contabil (fiscal|digital)/.test(t)){
+    const ob=/escrituracao contabil fiscal/.test(t)?"ecf":"ecd";
+    m=t.match(/\d{2}\/\d{2}\/\d{4} a \d{2}\/\d{2}\/(\d{4})/);
+    if(m)return R({itens:[{oid:ob,comp:m[1]}],prova:"recibo",peso:3,desc:"Recibo da "+ob.toUpperCase()});
+  }
+  // DAS-MEI (PGMEI)
+  if(/pgmei/.test(t)||/das-pgmei/i.test(nome)){
+    let cs=compsPorExtenso(t);
+    if(!cs.length&&(m=nome.match(/^(\d{2})_(\d{4})\s*-\s*DAS-PGMEI/i)))cs=[drvYm(m[2],m[1])];
+    if(cs.length)return R({itens:cs.map(c=>({oid:"dasmei",comp:c})),prova:"guia",peso:1,desc:"Guia DAS-MEI (PGMEI)"});
+  }
+  // DAS do Simples Nacional gerado fora do PGDAS-D (ex.: "ExibirDAS")
+  if(/documento de arrecadacao do simples nacional/.test(t)){
+    const cs=compsPorExtenso(t);
+    if(cs.length)return R({itens:[{oid:"pgdas",comp:cs[0]}],prova:"guia",peso:1,desc:"Guia DAS do Simples Nacional"});
+  }
+  // DARF (PIS/Cofins, IRPJ/CSLL, retenções, previdência)
+  if(/documento de arrecadacao de receitas federais/.test(t)){
+    const pas=[...t.matchAll(/\bpa:? ?(?:\d{2}\/)?(\d{2})\/(\d{4})/g)].map(x=>drvYm(x[2],x[1]));
+    const comp=pas[0]||compsPorExtenso(t)[0];
+    if(!comp)return null;
+    const tem=re=>re.test(t),itens=[];
+    if(tem(/\b(8109|2172|6912|5856)\b/))itens.push({oid:"piscofins",comp});
+    if(tem(/\b(2089|2372|0220|6012|2362|2484|3373|3317)\b/))itens.push({oid:"irpjcsll",comp:fimTrimestre(comp)});
+    if(tem(/\b(5952|5979|5960|5987|1708|3280)\b/))itens.push({oid:"pccirrf",comp});
+    if(tem(/previdenci|\bcp (patronal|segurados|descontada)/))itens.push({oid:"darfprev",comp});
+    if(itens.length)return R({itens,prova:"guia",peso:1,desc:"DARF emitido"});
+  }
+  // ISS municipal (DAM / DAMSP)
+  if(/\biss\b/.test(t)&&/arrecadacao do municipio|damsp|\bdam\b|guia de recolhimento/.test(t)){
+    m=t.match(/incidencia\D{0,30}?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\/(\d{4})/)||t.match(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\/(\d{4})\b/);
+    let comp=m?drvYm(m[2],["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"].indexOf(m[1])+1):"";
+    if(!comp&&(m=nome.match(/DAM_\d+_(\d{4})(\d{2})/i)))comp=drvYm(m[1],m[2]);
+    if(comp)return R({itens:[{oid:"issmun",comp}],prova:"guia",peso:1,desc:"Guia do ISS municipal"});
+  }
+  return null;
+}
+
+/* ---- acesso ao Google: janela do Google na hora do clique ---- */
+function drvToken(){
+  if(DRV.token&&Date.now()<DRV.exp)return Promise.resolve(DRV.token);
+  if(DEMO){DRV.token="demo";DRV.exp=Date.now()+50*60e3;return Promise.resolve(DRV.token)}
+  if(!F.driveAuth){F.driveAuth=F.getAuth(F.initializeApp(firebaseConfig,"drive"));F.driveAuth.languageCode="pt-BR"}
+  const p=new F.GoogleAuthProvider();p.addScope(DRIVE_ESCOPO);p.setCustomParameters({login_hint:S.me.email});
+  return F.signInWithPopup(F.driveAuth,p).then(r=>{
+    const c=F.GoogleAuthProvider.credentialFromResult(r);F.signOut(F.driveAuth).catch(()=>{});
+    if(!c?.accessToken)throw new Error("sem-token");
+    DRV.token=c.accessToken;DRV.exp=Date.now()+50*60e3;return DRV.token;
+  });
+}
+async function drvGet(path,params={},bin=false){
+  const u=new URL(DRIVE_API+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
+  for(let t=0;t<5;t++){
+    const r=await fetch(u,{headers:{Authorization:"Bearer "+DRV.token}});
+    if(r.ok)return bin?r.arrayBuffer():r.json();
+    const j=await r.json().catch(()=>({})),txt=JSON.stringify(j);
+    if(r.status===401){DRV.token=null;throw new Error("token")}
+    if(/accessNotConfigured|SERVICE_DISABLED|has not been used/i.test(txt))throw new Error("api-desativada");
+    if(r.status===429||/rateLimit|userRateLimit|backendError/i.test(txt)||r.status>=500){await new Promise(z=>setTimeout(z,700*(t+1)));continue}
+    if(r.status===403||r.status===404)throw new Error("sem-acesso");
+    throw new Error("http "+r.status);
+  }
+  throw new Error("limite");
+}
+async function drvFilhos(id){
+  const out=[];let pt="";
+  do{
+    const j=await drvGet("files",{q:`'${id}' in parents and trashed=false and (mimeType='application/vnd.google-apps.folder' or mimeType='application/pdf')`,fields:"nextPageToken,files(id,name,mimeType,createdTime,modifiedTime,size,webViewLink)",pageSize:"1000",supportsAllDrives:"true",includeItemsFromAllDrives:"true",...(pt?{pageToken:pt}:{})});
+    out.push(...(j.files||[]));pt=j.nextPageToken||"";
+  }while(pt);
+  return out;
+}
+async function emLotes(itens,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,itens.length)},async()=>{while(i<itens.length){const k=i++;await fn(itens[k],k)}}))}
+let PDFJS=null;
+async function pdfTexto(buf){
+  if(!PDFJS){PDFJS=await import("./vendor/pdfjs/pdf.min.mjs");PDFJS.GlobalWorkerOptions.workerSrc=new URL("vendor/pdfjs/pdf.worker.min.mjs",location.href).href}
+  const doc=await PDFJS.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+  let s="";
+  for(let i=1;i<=Math.min(doc.numPages,3);i++){const p=await doc.getPage(i);const c=await p.getTextContent();s+=c.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join("")+"\n"}
+  doc.destroy();return s;
+}
+function drvProg(){const e=$("#drvProg");if(e)e.textContent=DRV.prog}
+
+/* ---- varredura ---- */
+function drvDesdeCli(c){return [c.inicio,cfg().desde].filter(Boolean).sort().pop()||ymAdd(ymHoje(),-12)}
+async function drvVarrer(){
+  const cs=clientesAtivos().filter(c=>pastaId(c.pasta)),arq=new Map(),visto=new Set();
+  let fila=cs.map(c=>({id:pastaId(c.pasta),cli:c,prof:0})),nP=0;
+  while(fila.length){
+    const prox=[];
+    await emLotes(fila,6,async f=>{
+      if(visto.has(f.id))return;visto.add(f.id);
+      const fs=await drvFilhos(f.id);nP++;DRV.prog=`Lendo as pastas dos clientes… ${nP} pasta(s)`;drvProg();
+      for(const x of fs){if(x.mimeType==="application/vnd.google-apps.folder"){if(f.prof<8)prox.push({id:x.id,cli:f.cli,prof:f.prof+1})}else if(!arq.has(x.id))arq.set(x.id,{...x,cli:f.cli})}
+    });
+    fila=prox;
+  }
+  return [...arq.values()];
+}
+// Transforma o que foi reconhecido em sugestões de baixa para o cliente certo.
+function drvSugestoes(a,rec){
+  if(!rec||rec.ignorar)return [];
+  let c=a.cli,alerta="";
+  const meu=(rec.cnpjs||[]).includes(soDig(c.cnpj))||(rec.cnpj8&&soDig(c.cnpj).startsWith(rec.cnpj8));
+  if(!meu){
+    const outro=[...(rec.cnpjs||[]),rec.cnpj8].filter(Boolean).map(cliPorCnpj).find(Boolean);
+    if(outro){alerta=`O documento é de ${nomeCli(outro)}, mas está na pasta de ${nomeCli(c)}. Confira e mova o arquivo para a pasta certa.`;c=outro}
+    else if(soDig(c.cnpj)&&((rec.cnpjs||[]).length||rec.cnpj8))alerta=`O CNPJ do documento não é o de ${nomeCli(c)}. Confira antes de dar baixa.`;
+  }
+  const data=rec.data||[a.createdTime,a.modifiedTime].filter(Boolean).sort()[0]?.slice(0,10)||"";
+  const link=a.webViewLink||`https://drive.google.com/file/d/${a.id}/view`;
+  const base={fileId:a.id,nome:a.name,link,cid:c.id,prova:rec.prova,peso:rec.peso||1,desc:rec.desc,data,st:"aberta",criadoEm:agora()};
+  if(rec.tipo==="regime"){
+    if(c.regime===rec.proxRegime||(proxConfirmada(c)&&c.proxRegime===rec.proxRegime&&c.proxDesde===rec.proxDesde&&c.proxComprovante))return [];
+    return [{...base,k:`${a.id}__regime`,tipo:"regime",proxRegime:rec.proxRegime,proxDesde:rec.proxDesde,alerta}];
+  }
+  const out=[],hojeYm=ymHoje(),desde=drvDesdeCli(c);
+  for(const it of rec.itens||[]){
+    const anual=/^\d{4}$/.test(it.comp);
+    if(anual?it.comp>hojeYm.slice(0,4):it.comp>hojeYm)continue;
+    if(anual?it.comp<desde.slice(0,4):it.comp<desde)continue;
+    let oid=it.oid;
+    if(oid==="dctfweb")oid=["LP","LR"].includes(regimeEm(c,it.comp))?"dctfwebmit":"dctfwebfolha";
+    const e=S.d.entregas[chave(c.id,oid,it.comp)];
+    if(e?.status==="dispensada"||(e?.status==="entregue"&&e.recibo))continue;
+    const o=S.d.obrigacoes[oid];
+    let al=alerta;
+    if(!o)al=(al?al+" ":"")+"Esta obrigação não está no catálogo do painel.";
+    else if(!aplicaObrig(c,o,regimeEm(c,it.comp)))al=(al?al+" ":"")+`${o.nome} não está marcada para ${nomeCli(c)}. Confira antes de dar baixa.`;
+    out.push({...base,k:`${a.id}__${oid}__${it.comp}`,tipo:e?.status==="entregue"?"link":"baixa",oid,comp:it.comp,alerta:al});
+  }
+  return out;
+}
+async function drvRodar(tudo){
+  DRV.rodando=true;DRV.prog="Lendo as pastas dos clientes…";agendar();
+  const dc=drvCfg(),vistosAnt=tudo?{}:(dc.vistos||{}),novosV={},sug={},naoRec=[];
+  let lidos=0,reconhecidos=0;
+  try{
+    const arquivos=await drvVarrer();
+    const desdeMin=clientesAtivos().map(drvDesdeCli).sort()[0]||ymAdd(ymHoje(),-12);
+    const novos=arquivos.filter(a=>!vistosAnt[a.id]&&((a.createdTime||"").slice(0,7)>=desdeMin||(a.modifiedTime||"").slice(0,7)>=desdeMin));
+    let feitos=0;
+    await emLotes(novos,4,async a=>{
+      const forte=DRV_NOME_FORTE.test(a.name);
+      let marca="x";
+      if(forte||(DRV_NOME_TALVEZ.test(a.name)&&!DRV_NOME_NAO.test(a.name))){
+        let txt="",erro="";
+        if(!forte){
+          if(+a.size>4e6)erro="arquivo grande demais para ler";
+          else try{txt=await pdfTexto(await drvGet("files/"+a.id,{alt:"media",supportsAllDrives:"true"},true));lidos++}catch(e){if(e.message==="token"||e.message==="api-desativada")throw e;erro="não foi possível ler o PDF"}
+        }
+        const rec=erro?null:drvReconhecer(a.name,txt);
+        if(rec&&!rec.ignorar){reconhecidos++;marca="r";for(const s of drvSugestoes(a,rec))sug[s.k]=s}
+        else{marca=rec?.ignorar?"i":"n";if(!rec)naoRec.push({nome:a.name,link:a.webViewLink||"",cliente:nomeCli(a.cli),motivo:erro||(txt.trim()?"tipo de documento não reconhecido":"PDF sem texto (digitalizado?) e nome sem padrão")})}
+      }
+      novosV[a.id]=marca;feitos++;DRV.prog=`Conferindo arquivos… ${feitos} de ${novos.length}`;drvProg();
+    });
+    const ant=dc.sug||{};for(const k of Object.keys(sug))if(ant[k]&&ant[k].st!=="aberta")delete sug[k]; // já confirmados ou ignorados continuam assim
+    const nS=new Set(Object.values(sug).map(x=>x.tipo==="regime"?"regime__"+x.cid:chave(x.cid,x.oid,x.comp))).size;
+    const semPasta=clientesAtivos().filter(c=>!pastaId(c.pasta)).map(nomeCli);
+    await DB.save("parametros","drive",{ultima:agora(),ultimaPor:S.me.email,vistos:novosV,sug,resumo:{arquivos:arquivos.length,novos:novos.length,lidos,reconhecidos,sugestoes:nS,naoRec:naoRec.slice(0,80),semPasta}},
+      `conferiu as pastas do Google Drive: ${novos.length} arquivo(s) novo(s), ${nS} comprovante(s) para confirmar`);
+    DRV.prog="";toast(nS?`${nS} comprovante(s) encontrados. Confira e dê baixa.`:"Conferência feita: nenhum comprovante novo.");
+  }catch(e){drvErro(e)}
+  finally{DRV.rodando=false;DRV.prog="";agendar()}
+}
+function drvErro(e){
+  console.error(e);DRV.rodando=false;DRV.prog="";
+  const c=e?.code||e?.message||"";
+  const msg=/popup-closed|cancelled-popup|user-cancelled/.test(c)?"Conferência cancelada (a janela do Google foi fechada)."
+    :/popup-blocked/.test(c)?"O navegador bloqueou a janela do Google. Libere pop-ups para o painel e clique de novo."
+    :c==="api-desativada"?"A API do Google Drive ainda não foi ativada no projeto do painel. Veja o passo a passo em Equipe → Conferência do Drive."
+    :c==="token"?"A autorização do Google venceu. Clique de novo em Conferir."
+    :c==="sem-acesso"?"O Google não liberou alguma pasta para o seu e-mail. Confira se você tem acesso à pasta dos clientes."
+    :/account-exists-with-different-credential/.test(c)?"Este e-mail entrou no painel por link. Saia e entre uma vez com “Entrar com Google”, depois confira de novo."
+    :/operation-not-allowed/.test(c)?"O login com Google não está ativado no Firebase."
+    :/unauthorized-domain/.test(c)?"Este endereço não está autorizado no Firebase (Authentication → Settings → Authorized domains)."
+    :"Não foi possível conferir o Drive ("+c+").";
+  toast(msg);agendar();
+}
+
+/* ---- sugestões em aberto (agrupadas por obrigação/competência) ---- */
+function drvGrupos(){
+  const g=new Map();
+  for(const s of Object.values(drvCfg().sug||{})){
+    if(s.st!=="aberta")continue;
+    const c=S.d.clientes[s.cid];if(!c||c.ativo===false)continue;
+    let gk;
+    if(s.tipo==="regime"){if(c.regime===s.proxRegime||(proxConfirmada(c)&&c.proxRegime===s.proxRegime&&c.proxComprovante))continue;gk="regime__"+s.cid}
+    else{gk=chave(s.cid,s.oid,s.comp);const e=S.d.entregas[gk];if(e?.status==="dispensada"||(e?.status==="entregue"&&(e.recibo||s.tipo==="baixa")))continue}
+    if(!g.has(gk))g.set(gk,[]);g.get(gk).push(s);
+  }
+  return [...g.entries()].map(([gk,ss])=>{ss.sort((a,b)=>(b.peso||0)-(a.peso||0)||(a.data||"").localeCompare(b.data||""));return {gk,s:ss[0],todos:ss,c:S.d.clientes[ss[0].cid]}})
+    .sort((a,b)=>nomeCli(a.c).localeCompare(nomeCli(b.c))||(a.s.comp||"").localeCompare(b.s.comp||""));
+}
+function drvQuando(){const u=drvCfg().ultima;return u?`${fDH(u)} por ${esc(primeiro(drvCfg().ultimaPor))}`:""}
+function drvDiasSem(){const u=drvCfg().ultima;return u?Math.floor((Date.now()-new Date(u))/864e5):null}
+function drvCard(){
+  const dc=drvCfg(),gs=drvGrupos(),r=dc.resumo||{};
+  const linha=x=>{
+    const s=x.s,c=x.c,o=S.d.obrigacoes[s.oid],marcado=!s.alerta;
+    const oque=s.tipo==="regime"?`<b>Mudança para ${esc(REGIMES[s.proxRegime]||s.proxRegime)}</b> a partir de ${ymTxt(s.proxDesde)}`:`${esc(o?.nome||s.oid)} <span class="muted">· ${ymTxt(s.comp)}</span>${s.tipo==="link"?` <span class="chip c-entregue">já entregue: anexar comprovante</span>`:""}`;
+    const outros=x.todos.length>1?`<div class="small muted">+ ${x.todos.length-1} outro(s): ${x.todos.slice(1).map(o=>`<a href="${esc(o.link)}" target="_blank" rel="noopener">${esc(o.nome)}</a>`).join(", ")}</div>`:"";
+    return `<tr><td><input type="checkbox" data-drv-chk value="${esc(x.gk)}" ${marcado?"checked":""}></td>
+      <td>${esc(nomeCli(c))}</td><td>${oque}</td>
+      <td><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.nome)}</a><div class="small muted">${esc(s.desc||"")}${s.data?" · "+fData(s.data):""}</div>${outros}${s.alerta?`<div class="small" style="color:var(--bad)">⚠ ${esc(s.alerta)}</div>`:""}</td>
+      <td><button class="btn sm" data-act="drvIgnorar" data-g="${esc(x.gk)}">Ignorar</button></td></tr>`;
+  };
+  return `<div class="card" id="drvCard"><div class="bar" style="margin:0"><b>Conferência do Google Drive</b>
+    <span class="small muted">${dc.ultima?"Última: "+drvQuando():"Ainda não foi feita."}</span><span class="grow"></span>
+    <span class="small muted" id="drvProg">${esc(DRV.prog)}</span>
+    <button class="btn ${gs.length?"":"pri"}" data-act="drvConferir" ${DRV.rodando?"disabled":""}>${DRV.rodando?"Conferindo…":"Conferir pastas no Drive"}</button></div>
+    <div class="small muted" style="margin-top:4px">Procura nas pastas dos clientes (link do Google Drive no cadastro) os recibos e guias novos: PGDAS-D, DAS, DAS-MEI, DCTFWeb, EFD-Contribuições, EFD-Reinf, DEFIS, DASN-SIMEI, ECD, ECF, DARF, ISS e termo de opção pelo Simples. <b>Nada é baixado sem a sua confirmação.</b> Só lê, não altera nada no Drive.</div>
+    ${(r.semPasta||[]).length?`<div class="small" style="margin-top:4px;color:var(--warn,#a60)">Sem pasta do Google Drive no cadastro (não entram na conferência): ${r.semPasta.map(esc).join(", ")}.</div>`:""}
+    ${gs.length?`<div class="tw" style="margin-top:8px"><table><tr><th></th><th>Cliente</th><th>Obrigação</th><th>Comprovante encontrado</th><th></th></tr>${gs.map(linha).join("")}</table></div>
+      <div class="bar" style="margin-top:8px"><button class="btn pri" data-act="drvBaixa">Dar baixa nas marcadas</button><span class="small muted">A baixa fica em seu nome, com o link do arquivo. Itens com ⚠ vêm desmarcados.</span></div>`
+      :dc.ultima?`<div class="small" style="margin-top:6px">Nenhum comprovante novo esperando confirmação.</div>`:""}
+    ${(r.naoRec||[]).length?`<details style="margin-top:6px"><summary class="small">Arquivos com cara de comprovante que o painel não reconheceu (${r.naoRec.length})</summary><ul class="small">${r.naoRec.map(n=>`<li>${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.nome)}</a>`:esc(n.nome)} <span class="muted">— ${esc(n.cliente)}: ${esc(n.motivo)}</span></li>`).join("")}</ul></details>`:""}
+    ${dc.ultima?`<div class="small" style="margin-top:6px"><a href="#" data-act="drvConferir" data-tudo="1">Conferir de novo todos os arquivos</a> <span class="muted">(também os que já foram lidos antes)</span></div>`:""}
+  </div>`;
+}
+function drvAvisoPainel(){
+  const n=drvGrupos().length,d=drvDiasSem();
+  if(n)return `<div class="alert info"><b>${n} comprovante(s) encontrados no Google Drive</b> aguardando a confirmação de baixa. <a href="#" data-act="drvIr">Conferir</a></div>`;
+  if(d===null)return `<div class="alert info">A conferência automática do Google Drive ainda não foi feita. <a href="#" data-act="drvIr">Abrir</a></div>`;
+  if(d>=3)return `<div class="alert warn">A última conferência do Google Drive foi há ${d} dias. <a href="#" data-act="drvIr">Conferir agora</a></div>`;
+  return "";
+}
+Object.assign(ACT,{
+  drvIr(){S.view="obrigacoes";render();setTimeout(()=>$("#drvCard")?.scrollIntoView({behavior:"smooth"}),50)},
+  drvConferir(d){
+    if(DRV.rodando)return;
+    if(!clientesAtivos().some(c=>pastaId(c.pasta))){toast("Nenhum cliente tem o link da pasta do Google Drive no cadastro.");return}
+    // o pedido de acesso ao Google precisa sair direto do clique (senão o navegador bloqueia a janela)
+    drvToken().then(()=>drvRodar(!!d.tudo)).catch(drvErro);
+  },
+  async drvBaixa(){
+    const ks=[...document.querySelectorAll("[data-drv-chk]:checked")].map(x=>x.value);
+    if(!ks.length){toast("Marque pelo menos um item.");return}
+    const gs=drvGrupos().filter(x=>ks.includes(x.gk)),me=S.me.email;let n=0;
+    try{
+      for(const x of gs){
+        const s=x.s,c=x.c;
+        if(s.tipo==="regime"){
+          await DB.save("clientes",c.id,{proxRegime:s.proxRegime,proxDesde:s.proxDesde,proxStatus:"confirmada",proxComprovante:s.link,proxObs:[c.proxObs,`${s.desc} — conferência do Drive em ${fData(new Date())}.`].filter(Boolean).join(" ")},`confirmou a mudança de ${nomeCli(c)} para ${REGIMES[s.proxRegime]} a partir de ${ymTxt(s.proxDesde)} (termo encontrado no Drive)`,{clienteId:c.id});
+        }else{
+          const o=S.d.obrigacoes[s.oid],id=chave(c.id,s.oid,s.comp);
+          if(s.tipo==="link")await DB.save("entregas",id,{recibo:s.link},`anexou o comprovante de ${o?.nome||s.oid} (${ymTxt(s.comp)}) de ${nomeCli(c)} achado no Drive`,{clienteId:c.id});
+          else await DB.save("entregas",id,{clienteId:c.id,obrigId:s.oid,comp:s.comp,status:"entregue",entreguePor:me,entregueEm:s.data||isoData(new Date()),recibo:s.link,obs:`${s.desc||"Comprovante"} encontrado na conferência do Drive: ${s.nome}`,origem:"conferência do Drive"},`deu baixa em ${o?.nome||s.oid} (${ymTxt(s.comp)}) de ${nomeCli(c)} com o comprovante achado no Drive`,{clienteId:c.id});
+        }
+        await DB.save("parametros","drive",{sug:Object.fromEntries(x.todos.map(t=>[t.k,{st:"ok",por:me,em:agora()}]))});
+        n++;
+      }
+      toast(`${n} baixa(s) registrada(s).`);
+    }catch(e){erroDB(e)}
+  },
+  async drvIgnorar(d){
+    const x=drvGrupos().find(g=>g.gk===d.g);if(!x)return;
+    const m=prompt("Por que ignorar este comprovante? (opcional)","");if(m===null)return;
+    await salvar(()=>DB.save("parametros","drive",{sug:Object.fromEntries(x.todos.map(t=>[t.k,{st:"ignorada",por:S.me.email,em:agora(),motivo:m}]))},`ignorou o comprovante ${x.s.nome} da conferência do Drive${m?": "+m:""}`,{clienteId:x.s.cid}));
+  }
+});
+
+/* =====================================================================
    LOGIN E INÍCIO
    ===================================================================== */
 function telaLogin(html){$("#app").hidden=true;const l=$("#login");l.hidden=false;l.innerHTML=html}
@@ -2344,7 +2686,7 @@ async function iniciarDemo(){
 async function iniciarFirebase(){
   const [app,auth,fs]=await Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-auth.js"),import(SDK+"firebase-firestore.js")]);
   const a=app.initializeApp(firebaseConfig);
-  F={...auth,...fs,auth:auth.getAuth(a),db:fs.initializeFirestore(a,{ignoreUndefinedProperties:true})};
+  F={...auth,...fs,initializeApp:app.initializeApp,auth:auth.getAuth(a),db:fs.initializeFirestore(a,{ignoreUndefinedProperties:true})};
   F.auth.languageCode="pt-BR";
   if(F.isSignInWithEmailLink(F.auth,location.href)){
     let em=localStorage.getItem("aquarela-email")||prompt("Confirme o e-mail em que você recebeu o link:");
