@@ -1,0 +1,3 @@
+pdf.js 4.10.38 (Mozilla, licença Apache 2.0), versão "legacy" para navegadores mais antigos.
+Usado só na conferência do Google Drive, para ler o texto dos recibos e guias em PDF dentro do navegador.
+Origem: pacote npm pdfjs-dist@4.10.38 (legacy/build).

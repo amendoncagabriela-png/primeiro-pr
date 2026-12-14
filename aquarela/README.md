@@ -130,6 +130,47 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Conferência do Google Drive
+
+Em **Obrigações**, o botão **Conferir pastas no Drive** lê as pastas dos clientes (o link da pasta do Google Drive
+no cadastro, com todas as subpastas) e procura recibos e guias novos em PDF:
+
+| Documento | Como é reconhecido | Obrigação |
+|---|---|---|
+| `PGDASD-RECIBO/DECLARACAO/DAS-{CNPJ8}{AAAAMM}…` | nome | PGDAS-D e DAS |
+| DAS do Simples (ex.: `ExibirDAS…`) | texto “Documento de Arrecadação do Simples Nacional” | PGDAS-D e DAS (guia) |
+| DAS-MEI (PGMEI) | texto/nome | DAS-MEI |
+| `Recibo_{CNPJ}_{MMAAAA}_40_…` e `RelatorioExtratoProcessamento…` | nome ou texto do recibo | DCTFWeb (com MIT no Presumido/Real, folha no Simples/MEI) |
+| Recibo da EFD-Contribuições | texto (período de apuração) | EFD-Contribuições |
+| Recibo da EFD-Reinf, ECD e ECF | texto | EFD-Reinf, ECD, ECF |
+| `ReciboDEFIS-…`, `DASNSIMEI-Recibo-…` | nome | DEFIS, DASN-SIMEI |
+| DARF | códigos e período (8109/2172/6912/5856; 2089/2372/0220/6012; 5952/1708; previdência) | PIS/Cofins, IRPJ/CSLL, PCC/IRRF, DARF previdenciário |
+| Guia do ISS (DAM/DAMSP) | texto (incidência) | ISS municipal |
+| Termo de deferimento da opção pelo Simples | texto | mudança de regime confirmada |
+
+O que for reconhecido vira **sugestão de baixa** (cliente, obrigação, competência e link do arquivo). Uma sócia
+confere e clica em **Dar baixa nas marcadas**: a entrega fica em nome dela, com o link do comprovante e a origem
+“conferência do Drive”. Se a obrigação já estava entregue sem link, a sugestão é só **anexar o comprovante**.
+Itens com alerta vêm desmarcados: documento de outro cliente na pasta errada, CNPJ diferente, ou obrigação
+que não está marcada para o cliente. **Ignorar** guarda o motivo e o item não volta. O DCTFWeb anual (13º)
+e arquivos que não são comprovantes (balancete, contracheque, nota fiscal, contrato…) ficam de fora; PDFs com
+cara de comprovante que não foram reconhecidos aparecem numa lista à parte para conferência manual.
+
+Cada arquivo é lido uma vez (fica marcado em `parametros/drive`); **Conferir de novo todos os arquivos** relê
+tudo sem reabrir o que já foi confirmado ou ignorado. O Painel avisa quando há comprovantes esperando
+confirmação ou quando a última conferência tem 3 dias ou mais.
+
+**Como o acesso funciona.** O painel pede ao Google, na hora do clique, permissão **só de leitura** do Drive
+da sócia que está conferindo (janela do Google). O acesso fica só na memória da aba, por até 50 minutos;
+nenhuma senha ou chave é guardada, e nada sai do navegador além das consultas ao próprio Google. A leitura do
+texto dos PDFs é feita no navegador pelo pdf.js (em `vendor/pdfjs`, Apache 2.0). Por isso a conferência
+precisa de um clique: o navegador só abre a janela do Google a partir de um clique.
+
+**Configuração (uma vez)**: no Google Cloud, projeto `aquarela-painel`, ative a **Google Drive API**
+(APIs e serviços → Biblioteca). Na primeira conferência o Google pode mostrar “O Google não verificou este
+app”: clique em **Avançado → Acessar**. Se aparecer “Acesso bloqueado”, inclua o e-mail de cada sócia em
+**Google Auth Platform → Público-alvo → Usuários de teste**. Cada sócia precisa ter acesso à pasta dos clientes.
+
 ## Mudança de regime programada
 
 No cadastro do cliente, **Mudança de regime programada** guarda o novo regime, a partir de quando, se a opção
