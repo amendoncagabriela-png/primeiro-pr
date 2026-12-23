@@ -130,6 +130,24 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Divisão programada (nova divisão das tarefas com data)
+
+Em **Equipe e histórico → Divisão das tarefas → Programar nova divisão com data**:
+
+- Escolha a **data** em que a nova divisão começa e quem fica com cada obrigação a partir dela. A coluna "Hoje" mostra a divisão atual.
+- Se uma sócia **sai**, escolha as iniciais dela. O botão **Passar** troca de uma vez todas as obrigações dela para outra sócia (dá para ajustar uma a uma depois).
+- Escolha para quem passam os **clientes** e as **demandas abertas** de quem sai, e se o **acesso** dela ao painel deve ser bloqueado na data.
+
+Até a data, nada muda: o card em Equipe e o aviso no Painel mostram o que vai mudar. Na data, a primeira sócia que abrir o painel aplica a divisão automaticamente; a sócia que sai não dispara a mudança. Também é possível **Aplicar agora**, **Editar** ou **Cancelar**.
+
+Ao aplicar, o painel:
+1. grava a nova divisão geral;
+2. devolve para a divisão geral as obrigações que estavam com quem sai só em clientes específicos;
+3. passa os clientes e as demandas abertas de quem sai para a sócia escolhida;
+4. bloqueia o acesso de quem sai, se marcado.
+
+Tudo fica no histórico, com a indicação de que veio da divisão programada.
+
 ## Conferência do Google Drive
 
 Em **Obrigações**, o botão **Conferir pastas no Drive** lê as pastas dos clientes (o link da pasta do Google Drive
