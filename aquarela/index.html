@@ -967,15 +967,24 @@ const QUANDO=new Proxy({},{get:(_,k)=>{const n=+k,ano=new Date().getFullYear();r
 function sugStatus(id){const st=S.d.parametros.sugestoes?.itens?.[id];return st&&st.st?st:null}
 function sugItem(id){return S.d.parametros.sugestoes?.itens?.[id]||null}
 // sugestões da pesquisa + rascunhos criados no painel que voltaram da revisão
-function sugLista(){return [...(S.sug?.sugestoes||[]),...Object.values(S.d.parametros.sugestoes?.locais||{}).filter(x=>x&&x.id)]}
+function sugLista(){
+  const arq=S.sug?.sugestoes||[],loc=Object.values(S.d.parametros.sugestoes?.locais||{}).filter(x=>x&&x.id),ids=new Set([...arq,...loc].map(x=>x.id));
+  // cópias guardadas no painel: a pesquisa semanal apaga as semanas antigas, mas descartadas e rascunhos continuam aqui
+  const cop=Object.entries(S.d.parametros.sugestoes?.itens||{}).filter(([id,v])=>v?.copia&&!ids.has(id)).map(([id,v])=>({...v.copia,id,arquivada:true}));
+  return [...arq,...loc,...cop];
+}
+// estado efetivo: rascunho cujo informativo foi apagado (versões antigas do painel) conta como devolvido
+function sugEstado(x){const st=sugStatus(x.id);if(st?.st==="rascunho"&&!Object.values(S.d.informativos).some(i=>i.sugId===x.id||i.id===st.infId||i.titulo===x.titulo))return null;return st}
+const SUG_CAMPOS=["titulo","area","resumo","texto","gancho","numero","selo","fonte1","fonte2","semana","prioridade","quando","vigencia","conferir","porque","afeta","alvo","regimes","origem"];
+const sugCopia=x=>Object.fromEntries(SUG_CAMPOS.filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
 function segundaDe(d){d=new Date(d);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return isoData(d)}
 function vSugestoes(){
   if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
   const l=sugLista().sort((a,b)=>(b.semana||"").localeCompare(a.semana||"")||({alta:0,media:1,baixa:2}[a.prioridade]??3)-({alta:0,media:1,baixa:2}[b.prioridade]??3));
-  const novas=l.filter(x=>!sugStatus(x.id)),viraram=l.filter(x=>sugStatus(x.id)?.st==="rascunho"),descartadas=l.filter(x=>sugStatus(x.id)?.st==="descartada");
-  const item=x=>{const st=sugStatus(x.id),it=sugItem(x.id),cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
+  const novas=l.filter(x=>!sugEstado(x)),viraram=l.filter(x=>sugEstado(x)?.st==="rascunho"),descartadas=l.filter(x=>sugEstado(x)?.st==="descartada");
+  const item=x=>{const st=sugEstado(x),it=sugItem(x.id),orfao=!st&&sugStatus(x.id)?.st==="rascunho",cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
     <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span>${qd?`<span class="chip ${qd[1]}">${qd[0]}</span>`:""}<b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
-     ${st?.st==="rascunho"?`<span class="small muted">virou rascunho por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:st?.st==="descartada"?`<span class="small muted">descartada por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:`${it?.voltouEm?`<span class="chip c-proxima" title="O rascunho foi tirado da revisão e voltou com as edições">voltou da revisão · ${fData(it.voltouEm)}</span>`:""}${x.origem==="painel"?`<span class="chip c-pendente">criado no painel</span>`:""}<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">${it?.rascunho?"Retomar rascunho":"Criar rascunho"}</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
+     ${st?.st==="rascunho"?`<span class="small muted">virou rascunho por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:st?.st==="descartada"?`<span class="small muted">descartada por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugAtualizar" data-id="${esc(x.id)}">🔎 Buscar atualização</button><button class="btn sm pri" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:`${orfao?`<span class="chip c-proxima" title="O rascunho tinha sido excluído numa versão anterior do painel">voltou da revisão</span>`:""}${it?.voltouEm?`<span class="chip c-proxima" title="O rascunho foi tirado da revisão e voltou com as edições">voltou da revisão · ${fData(it.voltouEm)}</span>`:""}${x.origem==="painel"?`<span class="chip c-pendente">criado no painel</span>`:""}${it?.voltouEm||orfao||x.arquivada?`<button class="btn sm" data-act="sugAtualizar" data-id="${esc(x.id)}">🔎 Buscar atualização</button>`:""}<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">${it?.rascunho?"Retomar rascunho":"Criar rascunho"}</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
     <div class="small">${esc(x.resumo||"")}</div>
     ${x.porque?`<div class="small"><b>Por que importa:</b> ${esc(x.porque)}</div>`:""}
     ${x.afeta?`<div class="small"><b>Afeta:</b> ${esc(x.afeta)}</div>`:""}
@@ -987,7 +996,7 @@ function vSugestoes(){
    ${S.sugErro?`<div class="alert warn small">${esc(S.sugErro)}</div>`:""}
    ${novas.length?novas.map(item).join(""):`<div class="small muted">Nenhuma sugestão nova para avaliar.</div>`}
    ${viraram.length?`<details style="margin-top:8px"><summary class="small"><b>Viraram rascunho (${viraram.length})</b></summary>${viraram.map(item).join("")}</details>`:""}
-   ${descartadas.length?`<details style="margin-top:4px"><summary class="small muted">Descartadas (${descartadas.length})</summary><div class="small muted" style="margin:4px 0">Ficam guardadas aqui e podem ser restauradas.</div>${descartadas.map(item).join("")}</details>`:""}</div>`;
+   ${descartadas.length?`<details style="margin-top:6px"><summary class="small"><b>🗂 Descartadas (${descartadas.length})</b> <span class="muted">— clique para ver, restaurar ou buscar atualização</span></summary><div class="small muted" style="margin:4px 0">Ficam guardadas no painel, mesmo depois que a pesquisa semanal tira a semana do arquivo.</div>${descartadas.map(item).join("")}</details>`:""}</div>`;
 }
 function vInformativos(){
   const l=Object.values(S.d.informativos).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
@@ -1533,19 +1542,35 @@ const ACT={
     const so=x.alvo&&(x.alvo.folha||x.alvo.receitaMin||(x.alvo.palavras||[]).length);
     abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",gancho:x.gancho||"",numero:x.numero||"",selo:x.selo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:so&&cl?{tipo:"clientes",clientes:cl.map(c=>c.id)}:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}${so&&cl?`<div class="small muted">Público pré-selecionado: ${cl.length} cliente(s) ligados ao tema pelos dados do painel. Revise a lista antes de salvar.</div>`:""}`,{wide:true,salvar:async f=>{
       const ok=await salvarInf(null,{sugId:x.id})(f);
-      if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora(),infId:typeof ok==="string"?ok:""}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
+      if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora(),infId:typeof ok==="string"?ok:"",copia:sugCopia(x0)}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
     }});
   },
   async sugDescartar(d){
     const x=sugLista().find(x=>x.id===d.id);if(!x)return;
     if(!confirm(`Descartar “${x.titulo}”? Ela vai para a lista de descartadas e pode ser restaurada.`))return;
-    await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"descartada",por:S.me.email,em:agora()}}},`descartou a sugestão de informativo “${x.titulo}”`));
+    await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"descartada",por:S.me.email,em:agora(),copia:sugCopia(x)}}},`descartou a sugestão de informativo “${x.titulo}”`));
     toast("Sugestão descartada (fica em “Descartadas”).");
+  },
+  sugAtualizar(d){
+    const x=sugLista().find(x=>x.id===d.id);if(!x)return;
+    const sa=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>3&&!["para","como","sobre","pela","pelo","mais","entre","desde","quem","cada","2026","2027"].includes(w));
+    const p=new Set(sa(x.titulo+" "+(x.resumo||"").slice(0,160)));
+    const rel=sugLista().filter(y=>y.id!==x.id&&(y.semana||"")>=(x.semana||"")).map(y=>({y,n:sa(y.titulo+" "+(y.resumo||"")).filter(w=>p.has(w)).length})).filter(r=>r.n>=2).sort((a,b)=>b.n-a.n||(b.y.semana||"").localeCompare(a.y.semana||"")).slice(0,5);
+    const q=encodeURIComponent(semMarca(x.titulo).replace(/\*/g,""));
+    carregarSugestoes(true);
+    abrirDlg("Buscar atualização",`<div class="small"><b>${esc(x.titulo)}</b><div class="muted">${esc(x.area||"")}${x.semana?" · sugestão da semana de "+fData(x.semana):""}</div></div>
+     <h3 style="margin:10px 0 4px">Sugestões mais recentes sobre o mesmo tema</h3>
+     ${rel.length?rel.map(({y})=>`<div class="sug"><b>${esc(y.titulo)}</b> <span class="small muted">semana de ${fData(y.semana||"")} · ${esc(y.vigencia||"")}</span><div class="small">${esc(y.resumo||"")}</div></div>`).join(""):`<div class="small muted">Nenhuma sugestão mais nova sobre este tema na pesquisa semanal.</div>`}
+     <h3 style="margin:10px 0 4px">Conferir nas fontes</h3>
+     <div class="small">1) ${x.fonte1?fonteHtml(x.fonte1):"—"}<br>2) ${x.fonte2?fonteHtml(x.fonte2):"—"}</div>
+     <div class="bar" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="https://news.google.com/search?q=${q}&hl=pt-BR&gl=BR&ceid=BR:pt-419">Notícias recentes</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.gov.br/pt-br/search?SearchableText=${q}">Buscar no gov.br</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+site%3Aplanalto.gov.br+OR+site%3Ain.gov.br">Planalto / Diário Oficial</a></div>
+     <div class="small muted" style="margin-top:8px">Se a informação mudou, restaure a sugestão, crie o rascunho e atualize o texto e as fontes; a conferência por outra sócia continua valendo.</div>`,
+     {botoes:sugStatus(x.id)?.st==="descartada"?`<button class="btn pri" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:""});
   },
   async sugRestaurar(d){
     const x=sugLista().find(x=>x.id===d.id);if(!x)return;
     await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:null,por:S.me.email,em:agora()}}},`restaurou a sugestão de informativo “${x.titulo}”`));
-    toast("Sugestão restaurada para as sugestões da semana.");
+    if($("#dlg").open)fecharDlg();toast("Sugestão restaurada para as sugestões da semana.");
   },
   infNovo(){abrirDlg("Novo informativo",formInf(),{wide:true,salvar:salvarInf(null)})},
   infAbrir(d){abrirInf(d.id)},

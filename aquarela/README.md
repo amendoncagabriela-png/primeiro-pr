@@ -133,7 +133,9 @@ de outra sócia, todas as imagens saem com a marca RASCUNHO.
 ## Informativos: rascunho, sugestões e descartadas
 
 - **Rascunho fora da revisão:** o botão **Tirar da revisão** não apaga o informativo. Ele volta para as **sugestões da semana** com as edições feitas, marcado como "voltou da revisão", e o botão vira **Retomar rascunho**. Um rascunho criado do zero no painel também volta, marcado como "criado no painel".
-- **Só se descarta nas sugestões:** o descarte acontece apenas nas sugestões da semana. As descartadas ficam numa lista recolhida (**Descartadas**) e podem ser restauradas.
+- **Só se descarta nas sugestões:** o descarte acontece apenas nas sugestões da semana. As descartadas ficam na lista recolhida **🗂 Descartadas**, com os botões **Restaurar** e **🔎 Buscar atualização**. O painel guarda uma cópia de cada uma, então elas continuam ali mesmo depois que a pesquisa semanal tira a semana do arquivo.
+- **Buscar atualização:** mostra as sugestões mais novas sobre o mesmo tema e os links das duas fontes, com atalhos para notícias recentes, gov.br e Planalto/Diário Oficial. O botão aparece também nas sugestões que voltaram da revisão.
+- **Rascunhos apagados em versões anteriores do painel:** voltam sozinhos para as sugestões, marcados como "voltou da revisão".
 - **Informativo conferido:** não sai da revisão. Desfaça a conferência antes.
 
 ## Diretrizes de marca e comunicação (informativos e comemorativos)
