@@ -964,14 +964,18 @@ function clientesAlvo(x){
   });
 }
 const QUANDO=new Proxy({},{get:(_,k)=>{const n=+k,ano=new Date().getFullYear();return !n?undefined:n<=ano?[`Já vale ${n<ano?"desde":"em"} ${n}`,"c-entregue"]:[`Muda em ${n}`,"c-proxima"]}});
-function sugStatus(id){return S.d.parametros.sugestoes?.itens?.[id]}
+function sugStatus(id){const st=S.d.parametros.sugestoes?.itens?.[id];return st&&st.st?st:null}
+function sugItem(id){return S.d.parametros.sugestoes?.itens?.[id]||null}
+// sugestões da pesquisa + rascunhos criados no painel que voltaram da revisão
+function sugLista(){return [...(S.sug?.sugestoes||[]),...Object.values(S.d.parametros.sugestoes?.locais||{}).filter(x=>x&&x.id)]}
+function segundaDe(d){d=new Date(d);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return isoData(d)}
 function vSugestoes(){
   if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
-  const l=[...(S.sug.sugestoes||[])].sort((a,b)=>(b.semana||"").localeCompare(a.semana||"")||({alta:0,media:1,baixa:2}[a.prioridade]??3)-({alta:0,media:1,baixa:2}[b.prioridade]??3));
-  const novas=l.filter(x=>!sugStatus(x.id)),vistas=l.filter(x=>sugStatus(x.id));
-  const item=x=>{const st=sugStatus(x.id),cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
+  const l=sugLista().sort((a,b)=>(b.semana||"").localeCompare(a.semana||"")||({alta:0,media:1,baixa:2}[a.prioridade]??3)-({alta:0,media:1,baixa:2}[b.prioridade]??3));
+  const novas=l.filter(x=>!sugStatus(x.id)),viraram=l.filter(x=>sugStatus(x.id)?.st==="rascunho"),descartadas=l.filter(x=>sugStatus(x.id)?.st==="descartada");
+  const item=x=>{const st=sugStatus(x.id),it=sugItem(x.id),cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
     <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span>${qd?`<span class="chip ${qd[1]}">${qd[0]}</span>`:""}<b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
-     ${st?`<span class="small muted">${st.st==="rascunho"?"virou rascunho":"descartada"} por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho de novo</button>`:`<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">Criar rascunho</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
+     ${st?.st==="rascunho"?`<span class="small muted">virou rascunho por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:st?.st==="descartada"?`<span class="small muted">descartada por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:`${it?.voltouEm?`<span class="chip c-proxima" title="O rascunho foi tirado da revisão e voltou com as edições">voltou da revisão · ${fData(it.voltouEm)}</span>`:""}${x.origem==="painel"?`<span class="chip c-pendente">criado no painel</span>`:""}<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">${it?.rascunho?"Retomar rascunho":"Criar rascunho"}</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
     <div class="small">${esc(x.resumo||"")}</div>
     ${x.porque?`<div class="small"><b>Por que importa:</b> ${esc(x.porque)}</div>`:""}
     ${x.afeta?`<div class="small"><b>Afeta:</b> ${esc(x.afeta)}</div>`:""}
@@ -982,7 +986,8 @@ function vSugestoes(){
    <div class="small muted" style="margin:4px 0 8px">Pesquisa automática semanal em normas, Diário Oficial e portais contábeis, trabalhistas e jurídicos. São <b>sugestões</b>: o rascunho segue a regra das duas fontes e da conferência por outra sócia.</div>
    ${S.sugErro?`<div class="alert warn small">${esc(S.sugErro)}</div>`:""}
    ${novas.length?novas.map(item).join(""):`<div class="small muted">Nenhuma sugestão nova para avaliar.</div>`}
-   ${vistas.length?`<details style="margin-top:8px"><summary class="small"><b>Já avaliadas (${vistas.length})</b></summary>${vistas.map(item).join("")}</details>`:""}</div>`;
+   ${viraram.length?`<details style="margin-top:8px"><summary class="small"><b>Viraram rascunho (${viraram.length})</b></summary>${viraram.map(item).join("")}</details>`:""}
+   ${descartadas.length?`<details style="margin-top:4px"><summary class="small muted">Descartadas (${descartadas.length})</summary><div class="small muted" style="margin:4px 0">Ficam guardadas aqui e podem ser restauradas.</div>${descartadas.map(item).join("")}</details>`:""}</div>`;
 }
 function vInformativos(){
   const l=Object.values(S.d.informativos).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
@@ -1026,7 +1031,7 @@ function abrirInf(id){
    <h3>Enviar aos clientes (${Object.keys(i.envios||{}).length}/${dest.length} enviados)</h3>
    ${i.conferidoPor?`<div class="tw"><table>${dest.map(c=>`<tr><td>${esc(nomeCli(c))}</td><td class="small">${i.envios?.[c.id]?`enviado por ${esc(primeiro(i.envios[c.id].por))} em ${fDH(i.envios[c.id].em)}`:""}</td><td>${c.whatsapp?`<button class="btn sm" data-act="infWa" data-id="${id}" data-cli="${c.id}">WhatsApp</button>`:`<span class="small muted">sem WhatsApp</span>`} <button class="btn sm" data-act="infImg" data-id="${id}" data-cli="${c.id}">Imagem</button> ${i.envios?.[c.id]?"":`<button class="btn sm" data-act="infMarca" data-id="${id}" data-cli="${c.id}">Marcar enviado</button>`}</td></tr>`).join("")||`<tr><td class="muted">Nenhum cliente no público escolhido.</td></tr>`}</table></div>
    <p class="small muted">No WhatsApp: o botão abre a conversa com o texto pronto. Anexe a imagem (no celular, “Imagem” abre o compartilhamento direto).</p>`:`<div class="muted small">Disponível depois da conferência.</div>`}
-  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="feed">Instagram: feed</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="stories">Instagram: stories</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}">Excluir</button>`}`});
+  `,{wide:true,botoes:`${podeConf?`<button class="btn pri" data-act="infConferir" data-id="${id}">Conferi as duas fontes — liberar</button>`:""}${i.conferidoPor?`<button class="btn" data-act="infDesconf" data-id="${id}">Desfazer conferência</button>`:""}<button class="btn" data-act="infImg" data-id="${id}">Imagem (WhatsApp)</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="feed">Instagram: feed</button><button class="btn" data-act="infIg" data-id="${id}" data-fmt="stories">Instagram: stories</button><button class="btn" data-act="infPdf" data-id="${id}">PDF</button><button class="btn" data-act="infEditar" data-id="${id}">Editar</button>${i.conferidoPor?"":`<button class="btn danger" data-act="infExcluir" data-id="${id}" title="Volta para as sugestões da semana, com as edições">Tirar da revisão</button>`}`});
 }
 
 /* ---------- E-mail ---------- */
@@ -1523,23 +1528,41 @@ const ACT={
 
   sugRecarregar(){carregarSugestoes(true);toast("Atualizando as sugestões…")},
   sugRascunho(d){
-    const x=(S.sug?.sugestoes||[]).find(x=>x.id===d.id);if(!x)return;
+    const x0=sugLista().find(x=>x.id===d.id);if(!x0)return;const rz=sugItem(x0.id)?.rascunho,x=rz?{...x0,...rz}:x0;
     const area=AREAS.includes(x.area)?x.area:"Tributário",reg=(x.alvo?.regimes||x.regimes||[]).filter(r=>REGIMES[r]),cl=clientesAlvo(x);
     const so=x.alvo&&(x.alvo.folha||x.alvo.receitaMin||(x.alvo.palavras||[]).length);
     abrirDlg("Novo informativo a partir da sugestão",`<div class="alert info small">Texto sugerido pela pesquisa automática: revise, abra as duas fontes e ajuste antes de salvar. Você fica como autora e outra sócia confere.</div>${formInf({titulo:String(x.titulo||"").slice(0,90),area,texto:x.texto||x.resumo||"",gancho:x.gancho||"",numero:x.numero||"",selo:x.selo||"",fonte1:x.fonte1||"",fonte2:x.fonte2||"",publico:so&&cl?{tipo:"clientes",clientes:cl.map(c=>c.id)}:reg.length?{tipo:"regime",regimes:reg}:{tipo:"todos"}})}${so&&cl?`<div class="small muted">Público pré-selecionado: ${cl.length} cliente(s) ligados ao tema pelos dados do painel. Revise a lista antes de salvar.</div>`:""}`,{wide:true,salvar:async f=>{
-      const ok=await salvarInf(null)(f);
-      if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora()}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
+      const ok=await salvarInf(null,{sugId:x.id})(f);
+      if(ok)await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"rascunho",por:S.me.email,em:agora(),infId:typeof ok==="string"?ok:""}}},`transformou a sugestão “${x.titulo}” em rascunho de informativo`));
     }});
   },
   async sugDescartar(d){
-    const x=(S.sug?.sugestoes||[]).find(x=>x.id===d.id);if(!x)return;
+    const x=sugLista().find(x=>x.id===d.id);if(!x)return;
+    if(!confirm(`Descartar “${x.titulo}”? Ela vai para a lista de descartadas e pode ser restaurada.`))return;
     await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:"descartada",por:S.me.email,em:agora()}}},`descartou a sugestão de informativo “${x.titulo}”`));
-    toast("Sugestão descartada (fica em “Já avaliadas”).");
+    toast("Sugestão descartada (fica em “Descartadas”).");
+  },
+  async sugRestaurar(d){
+    const x=sugLista().find(x=>x.id===d.id);if(!x)return;
+    await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{st:null,por:S.me.email,em:agora()}}},`restaurou a sugestão de informativo “${x.titulo}”`));
+    toast("Sugestão restaurada para as sugestões da semana.");
   },
   infNovo(){abrirDlg("Novo informativo",formInf(),{wide:true,salvar:salvarInf(null)})},
   infAbrir(d){abrirInf(d.id)},
   infEditar(d){const i=S.d.informativos[d.id];abrirDlg("Editar informativo",formInf(i)+(i.conferidoPor?`<div class="alert warn">Se mudar título, área, texto ou fontes, a conferência cai e outra sócia precisa conferir de novo.</div>`:""),{wide:true,salvar:salvarInf(d.id)})},
-  async infExcluir(d){const i=S.d.informativos[d.id];if(!confirm("Excluir este informativo?"))return;await salvar(()=>DB.del("informativos",d.id,`excluiu o informativo “${i.titulo}”`));fecharDlg()},
+  async infExcluir(d){
+    const i=S.d.informativos[d.id];if(!i)return;if(i.conferidoPor){toast("Informativo conferido não pode ser tirado da revisão. Desfaça a conferência antes.");return}
+    if(!confirm("Tirar este rascunho da revisão? Ele volta para as sugestões da semana, com as suas edições. Só lá ele pode ser descartado."))return;
+    const rz={titulo:i.titulo||"",area:i.area||"",texto:i.texto||"",gancho:i.gancho||"",numero:i.numero||"",selo:i.selo||"",fonte1:i.fonte1||"",fonte2:i.fonte2||""};
+    let sid=i.sugId||"";
+    if(!sid){const it=S.d.parametros.sugestoes?.itens||{};sid=(S.sug?.sugestoes||[]).find(x=>it[x.id]?.st==="rascunho"&&(it[x.id]?.infId===d.id||x.titulo===i.titulo))?.id||""}
+    try{
+      if(sid)await DB.save("parametros","sugestoes",{itens:{[sid]:{st:null,voltouEm:agora(),voltouPor:S.me.email,rascunho:rz}}},`tirou da revisão o rascunho “${i.titulo}”: voltou para as sugestões da semana`);
+      else{const id="painel-"+d.id;await DB.save("parametros","sugestoes",{locais:{[id]:{id,origem:"painel",semana:segundaDe(new Date()),prioridade:"media",...rz,resumo:`Rascunho criado no painel por ${primeiro(i.criadoPor||S.me.email)} e tirado da revisão em ${fData(new Date())}.`,criadoPor:i.criadoPor||S.me.email}},itens:{[id]:{st:null,voltouEm:agora(),voltouPor:S.me.email}}},`tirou da revisão o rascunho “${i.titulo}”: voltou para as sugestões da semana`)}
+      await DB.del("informativos",d.id,"");
+    }catch(e){erroDB(e);return}
+    fecharDlg();toast("Rascunho devolvido às sugestões da semana.");
+  },
   async infConferir(d){
     const i=S.d.informativos[d.id];
     if(!confirm("Você confirma que leu as DUAS fontes e que o texto está de acordo com elas?"))return;
@@ -1826,7 +1849,7 @@ function salvarObrig(id){return async f=>{
   }
   fecharDlg();toast("Obrigação salva.");
 }}
-function salvarInf(id){return async f=>{
+function salvarInf(id,extra){return async f=>{
   if(!f.titulo||!f.texto){toast("Informe título e texto.");return}
   const dados={titulo:f.titulo,area:f.area,texto:f.texto,gancho:f.gancho||"",numero:f.numero||"",selo:f.selo||"",capa:f.capa||"",fonte1:f.fonte1,fonte2:f.fonte2,publico:{tipo:f.pubTipo,regimes:f.pubRegimes,clientes:f.pubClientes}};
   if(id){
@@ -1836,8 +1859,8 @@ function salvarInf(id){return async f=>{
     await salvar(()=>DB.save("informativos",id,{...dados,...(mudou?{autorConteudo:S.me.email,conferidoPor:null,conferidoEm:null}:{})},`editou o informativo “${f.titulo}”${mudou&&a.conferidoPor?" (conferência desfeita)":""}`));
     fecharDlg();abrirInf(id);
   }else{
-    await salvar(()=>DB.add("informativos",{...dados,autorConteudo:S.me.email,conferidoPor:null,lidoPor:{[S.me.email]:agora()}},`criou o informativo “${f.titulo}”`));
-    fecharDlg();toast("Informativo criado. Peça a outra sócia para conferir.");return true;
+    let nid="";await salvar(async()=>{nid=await DB.add("informativos",{...dados,...(extra||{}),autorConteudo:S.me.email,conferidoPor:null,lidoPor:{[S.me.email]:agora()}},`criou o informativo “${f.titulo}”`)});
+    fecharDlg();toast("Informativo criado. Peça a outra sócia para conferir.");return nid||true;
   }
 }}
 function salvarDem(id){return async f=>{
