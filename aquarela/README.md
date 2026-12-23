@@ -132,7 +132,7 @@ de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
 ## Comemorativos (artes de boas festas, feriados e datas dos clientes)
 
-A aba **Comemorativos** gera artes prontas para WhatsApp e Instagram, nos formatos feed/WhatsApp (1080×1350) e Stories (1080×1920). As artes usam manchas de aquarela, decorações próprias de cada tema e o logo do escritório.
+Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para WhatsApp e Instagram, nos formatos feed/WhatsApp (1080×1350) e Stories (1080×1920). As artes usam manchas de aquarela, decorações próprias de cada tema e o logo do escritório.
 
 - **Próximas datas:**
   - Natal, Ano Novo e "Boas festas";

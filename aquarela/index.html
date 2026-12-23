@@ -486,14 +486,14 @@ function calcular(p,receita,folha,ano2027){
 /* =====================================================================
    RENDER
    ===================================================================== */
-const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["comemorativos","Comemorativos"],["brindes","Brindes"],["email","E-mail"],["equipe","Equipe e histórico"]];
+const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["brindes","Brindes"],["email","E-mail"],["equipe","Equipe e histórico"]];
 function render(){
   if(!S.me)return;
   const c=cfg();
   document.documentElement.style.setProperty("--cor",c.cor||"#5a3c6b");
   $("#brand").innerHTML=`<img src="img/simbolo.png" alt=""><span>${esc(c.nome||"Aquarela")}<small>painel de clientes</small></span>`;
   const naoLidos=participaInf()?Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length:0;
-  $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
+  $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k||(k==="informativos"&&S.view==="comemorativos")?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
   $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
   const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,comemorativos:vComemorativos,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
   $("#main").innerHTML=fn();
@@ -987,7 +987,7 @@ function vSugestoes(){
 function vInformativos(){
   const l=Object.values(S.d.informativos).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
   return `<h1>Informativos</h1>
-  <div class="bar"><button class="btn pri" data-act="infNovo">+ Novo informativo</button><span class="grow"></span></div>
+  <div class="bar"><button class="btn pri" data-act="infNovo">+ Novo informativo</button><button class="btn" data-act="nav" data-v="comemorativos">🎉 Comemorativos</button><span class="grow"></span></div>
   ${vSugestoes()}
   <div class="alert info small">Regra da casa: nenhum informativo vai para cliente sem <b>duas fontes confiáveis</b> (ex.: norma no Planalto/Receita + orientação oficial ou entidade de classe) e sem a <b>conferência de outra sócia</b>. Antes disso, a imagem e o PDF saem com a marca “RASCUNHO”.</div>
   ${l.length?`<div class="tw"><table><tr><th>Informativo</th><th>Área</th><th>Situação</th><th>Quem leu</th><th>Envios</th></tr>
@@ -2863,7 +2863,7 @@ function vComemorativos(){
   const cc=comCfg(),ev=comEventos(COM.ver==="ano"?400:120),feitos=cc.feitos||{};
   const cli=clientesAtivos().map(c=>{const a=comAreasCli(c),auto=!Array.isArray(c.comemorativos);
     return `<tr><td>${esc(nomeCli(c))}</td><td>${a.map(id=>{const p=COM_PROF.find(x=>x.id===id);return p?`<span class="chip c-proxima" title="${esc(p.fonte)}">${p.icone} ${esc(p.nome.replace(/^Dia (do|da|Internacional do) /,""))} · ${esc(p.dia.split("-").reverse().join("/"))}</span>`:""}).join(" ")||`<span class="muted small">nenhuma data da área${auto?" encontrada":""}</span>`}${auto&&a.length?` <span class="small muted">(sugerida pelo CNAE/nome)</span>`:""}</td><td><button class="btn sm" data-act="comCliEditar" data-id="${esc(c.id)}">Ajustar</button></td></tr>`}).join("");
-  return `<h1>Comemorativos</h1>
+  return `<div class="bar" style="margin-bottom:4px"><a href="#" data-act="nav" data-v="informativos">← Informativos</a></div><h1>Comemorativos</h1>
   <div class="alert info small">Artes prontas para WhatsApp e Instagram: boas festas, feriados (com aviso de recesso ou horário reduzido), dias das profissões dos clientes e agradecimentos. O texto é editável e cada arte tem variações de cor e desenho.</div>
   <div class="bar"><button class="btn pri" data-act="comNova" data-tipo="agradecimento">Arte de agradecimento</button><button class="btn" data-act="comNova" data-tipo="festas">Boas festas</button><button class="btn" data-act="comNova" data-tipo="feriado">Aviso de feriado / recesso</button>
    <span style="margin-left:auto" class="small">${COM.ver==="ano"?`<a href="#" data-act="comVer" data-v="prox">Ver só os próximos 4 meses</a>`:`<a href="#" data-act="comVer" data-v="ano">Ver o ano todo</a>`}</span></div>
