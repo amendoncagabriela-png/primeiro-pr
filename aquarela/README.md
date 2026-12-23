@@ -130,6 +130,12 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Informativos: rascunho, sugestões e descartadas
+
+- **Rascunho fora da revisão:** o botão **Tirar da revisão** não apaga o informativo. Ele volta para as **sugestões da semana** com as edições feitas, marcado como "voltou da revisão", e o botão vira **Retomar rascunho**. Um rascunho criado do zero no painel também volta, marcado como "criado no painel".
+- **Só se descarta nas sugestões:** o descarte acontece apenas nas sugestões da semana. As descartadas ficam numa lista recolhida (**Descartadas**) e podem ser restauradas.
+- **Informativo conferido:** não sai da revisão. Desfaça a conferência antes.
+
 ## Diretrizes de marca e comunicação (informativos e comemorativos)
 
 Valem para qualquer arte, legenda ou mensagem nova do painel.
