@@ -317,7 +317,7 @@ function demoEmit(){for(const c of COLS)S.d[c]=Object.fromEntries(Object.entries
 const DB={
   listen(){
     if(DEMO){demoEmit();return}
-    for(const c of COLS)F.onSnapshot(F.collection(F.db,c),snap=>{const m={};snap.forEach(x=>m[x.id]={id:x.id,...x.data()});S.d[c]=m;if(c==="brindes")S.brindesErro=null;agendar()},c==="brindes"?e=>{S.brindesErro=e?.code||"erro";agendar()}:erroDB);
+    for(const c of COLS)F.onSnapshot(F.collection(F.db,c),snap=>{const m={};snap.forEach(x=>m[x.id]={id:x.id,...x.data()});S.d[c]=m;(S.ok=S.ok||{})[c]=1;if(c==="brindes")S.brindesErro=null;agendar()},c==="brindes"?e=>{S.brindesErro=e?.code||"erro";agendar()}:erroDB);
     F.onSnapshot(F.query(F.collection(F.db,"log"),F.orderBy("em","desc"),F.limit(500)),snap=>{
       S.log=snap.docs.map(x=>{const d=x.data();return {id:x.id,...d,em:d.em?.toDate?d.em.toDate().toISOString():""}});agendar();
     },erroDB);
@@ -495,6 +495,7 @@ function render(){
   $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
   const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
   $("#main").innerHTML=fn();
+  divAuto();
 }
 function selCarteira(){return `<select data-f="carteira"><option value="">Todas as carteiras</option>${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${S.carteira===s.id?"selected":""}>Carteira: ${esc(s.nome)}</option>`).join("")}</select>`}
 function selMes(){return `<label class="small muted">Mês de trabalho <input type="month" data-f="mes" value="${S.mes}"></label>`}
@@ -531,7 +532,7 @@ function vPainel(){
       ${atencao.length?`<div class="tw"><table><tr><th>Cliente</th><th>Obrigação</th><th>Vence</th><th></th></tr>${atencao.map(i=>`<tr><td>${esc(nomeCli(i.cli))}<div class="small muted">resp. ${esc(respTxt(i))}</div></td><td>${esc(i.ob.nome)}<div class="small muted">comp. ${ymTxt(i.comp)}</div></td><td>${i.venc?fData(i.venc):"—"}<div>${chip(i.st)}</div></td><td><button class="btn sm" data-act="entregar" data-id="${i.id}">Entregar</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Nada atrasado ou vencendo nos próximos 7 dias.</div>`}
     </div>
     <div>
-      ${drvAvisoPainel()}
+      ${divAvisoPainel()}${drvAvisoPainel()}
       ${(()=>{const cs=clientesAtivos().filter(temProx);return cs.length?`<h2>Mudanças de regime</h2><div class="card">${cs.map(c=>proxAviso(c,true)).join("")}<div class="small muted" style="margin-top:4px">Abra o cliente para ver o que muda. Mudança confirmada já ajusta as obrigações a partir da competência indicada.</div></div>`:""})()}
       ${briAvisos()}
       <h2>Informativos</h2>
@@ -1080,9 +1081,10 @@ function vEquipe(){
    <h2>Sócias com acesso</h2>
    <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
    <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsIni" placeholder="Iniciais" maxlength="4" style="width:80px"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
-   <h2>Divisão das tarefas</h2>
+   <h2 id="divTit">Divisão das tarefas</h2>
    <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Para um cliente diferente, abra a ficha dele → “Quem faz cada obrigação deste cliente”. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
-   <div class="tw" style="margin-top:8px"><table>${Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(c.respObrig?.[o.id])}</select></td></tr>`).join("")}</table></div></div>
+   <div class="tw" style="margin-top:8px"><table>${Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(o=>`<tr><td>${esc(o.nome)}</td><td><select data-resp-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(c.respObrig?.[o.id])}</select></td></tr>`).join("")}</table></div>
+   ${divCard()}</div>
    <h2>Conferência do Google Drive</h2>
    <div class="card small">O botão <b>Conferir pastas no Drive</b> (em Obrigações) lê as pastas dos clientes e sugere a baixa dos recibos e guias novos; a baixa só acontece com a confirmação de uma sócia. Configuração, uma vez só:
     <ol style="margin:6px 0 0 18px;padding:0">
@@ -2648,6 +2650,126 @@ Object.assign(ACT,{
     const m=prompt("Por que ignorar este comprovante? (opcional)","");if(m===null)return;
     await salvar(()=>DB.save("parametros","drive",{sug:Object.fromEntries(x.todos.map(t=>[t.k,{st:"ignorada",por:S.me.email,em:agora(),motivo:m}]))},`ignorou o comprovante ${x.s.nome} da conferência do Drive${m?": "+m:""}`,{clienteId:x.s.cid}));
   }
+});
+
+/* =====================================================================
+   DIVISÃO PROGRAMADA: nova divisão das tarefas com data para começar
+   ---------------------------------------------------------------------
+   parametros/geral.divProx = {desde:"AAAA-MM-DD", respObrig:{obrigação: iniciais|""},
+     saiIni, passaCli (e-mail), bloquear, criadoPor, criadoEm, aplicadaEm, aplicadaPor}
+   Na data, a primeira sócia que abrir o painel (que não seja quem sai) aplica a divisão:
+   divisão geral, exceções por cliente de quem sai, clientes e demandas abertas de quem sai
+   e, se marcado, o bloqueio do acesso dela.
+   ===================================================================== */
+const DIV={rodando:false,agendado:false};
+function divProx(){const p=cfg().divProx;return p&&p.desde?p:null}
+function divPendente(){const p=divProx();return p&&!p.aplicadaEm?p:null}
+function divSaiEmail(p){return p?.saiIni?sociaPorIni(p.saiIni)?.id||"":""}
+function divMudancas(p){
+  const atual=cfg().respObrig||{};
+  return Object.values(S.d.obrigacoes).filter(o=>(p.respObrig?.[o.id]||"")!==(atual[o.id]||"")).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""))
+    .map(o=>({o,de:atual[o.id]||"",para:p.respObrig?.[o.id]||""}));
+}
+const divNomeIni=ini=>ini?nomeDeIni(ini).split(" ")[0]:"responsável do cliente";
+function divResumo(p){
+  const sai=divSaiEmail(p),ini=p.saiIni;
+  const exc=ini?clientesAtivos().filter(c=>Object.values(c.respObrig||{}).includes(ini)).length:0;
+  const cli=sai?clientesAtivos().filter(c=>c.responsavel===sai).length:0;
+  const dem=sai?Object.values(S.d.demandas).filter(d=>d.status!=="resolvida"&&d.responsavel===sai).length:0;
+  const m=divMudancas(p);
+  return `<ul style="margin:6px 0 0 18px;padding:0">${m.map(x=>`<li>${esc(x.o.nome)}: ${esc(divNomeIni(x.de))} → <b>${esc(divNomeIni(x.para))}</b></li>`).join("")||"<li>Nenhuma obrigação muda na divisão geral.</li>"}
+   ${exc?`<li>${exc} cliente(s) com obrigação definida só para ${esc(divNomeIni(ini))} voltam para a divisão geral.</li>`:""}
+   ${cli?`<li>${cli} cliente(s) de ${esc(divNomeIni(ini))} passam para <b>${esc(primeiro(p.passaCli))}</b>.</li>`:""}
+   ${dem?`<li>${dem} demanda(s) aberta(s) de ${esc(divNomeIni(ini))} passam para <b>${esc(primeiro(p.passaCli))}</b>.</li>`:""}
+   ${p.bloquear&&sai?`<li>O acesso de ${esc(nomeDe(sai))} ao painel é bloqueado.</li>`:""}</ul>`;
+}
+function divCard(){
+  const p=divProx(),pend=divPendente();
+  if(pend)return `<div class="card small" id="divCard" style="border-left:4px solid var(--cor)"><b>Nova divisão programada para ${fData(pend.desde)}</b>${pend.saiIni?` <span class="muted">· sai: ${esc(divNomeIni(pend.saiIni))}</span>`:""}
+    <div class="muted">Programada por ${esc(primeiro(pend.criadoPor))}${pend.criadoEm?" em "+fData(pend.criadoEm):""}. Na data, o painel aplica sozinho na primeira vez que uma sócia abrir.</div>
+    ${divResumo(pend)}
+    <div class="bar" style="margin-top:8px"><button class="btn" data-act="divEditar">Editar</button><button class="btn" data-act="divAplicar">Aplicar agora</button><button class="btn danger" data-act="divCancelar">Cancelar</button></div></div>`;
+  return `<div class="bar" style="margin-top:8px"><button class="btn" data-act="divEditar">Programar nova divisão com data</button>${p?.aplicadaEm?`<span class="small muted">Última divisão programada: vale desde ${fData(p.desde)} (aplicada por ${esc(primeiro(p.aplicadaPor))}).</span>`:""}</div>`;
+}
+function divAvisoPainel(){
+  const p=divPendente();
+  if(p){const dias=Math.round((new Date(p.desde+"T12:00")-new Date(isoData(new Date())+"T12:00"))/864e5);
+    return `<div class="alert info"><b>Nova divisão das tarefas a partir de ${fData(p.desde)}</b>${dias>0?` (em ${dias} dia${dias>1?"s":""})`:""}${p.saiIni?`, com a saída de ${esc(divNomeIni(p.saiIni))}`:""}. <a href="#" data-act="divVer">Ver</a></div>`}
+  const a=divProx();
+  if(a?.aplicadaEm&&(Date.now()-new Date(a.aplicadaEm))<10*864e5)return `<div class="alert ok small">A nova divisão das tarefas está valendo desde ${fData(a.desde)}. <a href="#" data-act="divVer">Ver em Equipe</a></div>`;
+  return "";
+}
+function divForm(p){
+  const atual=cfg().respObrig||{},obs=Object.values(S.d.obrigacoes).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  const d=new Date(),prox=isoData(new Date(d.getFullYear(),d.getMonth()+1,1));
+  const val=o=>p?(p.respObrig?.[o.id]||""):(atual[o.id]||"");
+  return `<div class="small muted" style="margin-bottom:8px">Até a data, continua valendo a divisão atual. Na data, a nova divisão substitui a atual: as obrigações vencidas ou em aberto passam a aparecer para quem assume.</div>
+   <div class="form"><label>Começa a valer em<input type="date" name="desde" value="${esc(p?.desde||prox)}" required></label>
+   <label>Sócia que sai (opcional)<select name="saiIni" id="divSai"><option value="">— ninguém sai —</option>${opcoesIni(p?.saiIni||"")}</select></label>
+   <label>Clientes e demandas de quem sai passam para<select name="passaCli"><option value="">— escolha —</option>${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${p?.passaCli===s.id?"selected":""}>${esc(s.nome)}</option>`).join("")}</select></label>
+   <label style="align-self:end"><span><input type="checkbox" name="bloquear" ${p?.bloquear?"checked":""}> Bloquear o acesso dela ao painel na data</span></label></div>
+   <div class="bar" style="margin:10px 0"><span class="small">Passar as obrigações de quem sai para</span><select id="divPara"><option value="">— escolha —</option>${opcoesIni("")}</select><button class="btn sm" data-act="divPassar">Passar</button></div>
+   <div class="tw"><table><tr><th>Obrigação</th><th>Hoje</th><th>A partir da data</th></tr>${obs.map(o=>`<tr><td>${esc(o.nome)}</td><td class="small muted">${esc(divNomeIni(atual[o.id]||""))}</td><td><select name="ob:${esc(o.id)}" data-div-ob="${esc(o.id)}"><option value="">— responsável do cliente —</option>${opcoesIni(val(o))}</select></td></tr>`).join("")}</table></div>`;
+}
+async function divSalvar(f){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.desde||"")){toast("Informe a data em que a nova divisão começa.");return}
+  const respObrig={};for(const [k,v] of Object.entries(f))if(k.startsWith("ob:"))respObrig[k.slice(3)]=v||"";
+  const saiIni=(f.saiIni||"").toUpperCase(),sai=saiIni?sociaPorIni(saiIni)?.id||"":"";
+  if(saiIni){
+    const ficam=Object.entries(respObrig).filter(([,v])=>v===saiIni).map(([k])=>S.d.obrigacoes[k]?.nome||k);
+    if(ficam.length&&!confirm(`Estas obrigações continuam com ${divNomeIni(saiIni)} na nova divisão: ${ficam.join(", ")}. Gravar assim mesmo?`))return;
+    const temCli=sai&&(clientesAtivos().some(c=>c.responsavel===sai)||Object.values(S.d.demandas).some(d=>d.status!=="resolvida"&&d.responsavel===sai));
+    if(temCli&&!f.passaCli){toast(`Escolha para quem passam os clientes e as demandas de ${divNomeIni(saiIni)}.`);return}
+    if(f.passaCli&&f.passaCli===sai){toast("Os clientes de quem sai precisam passar para outra sócia.");return}
+  }
+  if(f.bloquear&&saiIni&&!sai)toast(`${divNomeIni(saiIni)} não tem acesso cadastrado: não há o que bloquear.`);
+  const p={desde:f.desde,respObrig,saiIni,passaCli:f.passaCli||"",bloquear:!!f.bloquear&&!!sai,criadoPor:S.me.email,criadoEm:agora(),aplicadaEm:null,aplicadaPor:null};
+  await salvar(()=>DB.save("parametros","geral",{divProx:p},`programou uma nova divisão das tarefas a partir de ${fData(p.desde)}${saiIni?` (saída de ${divNomeIni(saiIni)})`:""}: ${divMudancas(p).map(x=>`${x.o.nome} → ${divNomeIni(x.para)}`).join("; ")||"sem mudança na divisão geral"}`));
+  fecharDlg();toast(`Nova divisão programada para ${fData(p.desde)}.`);
+}
+async function divAplicar(auto){
+  const p=divPendente();if(!p||DIV.rodando)return;
+  DIV.rodando=true;
+  try{
+    const ini=p.saiIni,sai=divSaiEmail(p),quando=fData(p.desde),pref=auto?`(divisão programada para ${quando}, aplicada ao abrir o painel) `:`(divisão programada para ${quando}) `;
+    // marca primeiro, para outra sócia que abrir ao mesmo tempo não aplicar de novo
+    await DB.save("parametros","geral",{respObrig:p.respObrig,divProx:{aplicadaEm:agora(),aplicadaPor:S.me.email}},
+      `aplicou a nova divisão das tarefas a partir de ${quando}: ${divMudancas(p).map(x=>`${x.o.nome} → ${divNomeIni(x.para)}`).join("; ")||"sem mudança na divisão geral"}`);
+    if(ini)for(const c of Object.values(S.d.clientes)){
+      const ks=Object.entries(c.respObrig||{}).filter(([,v])=>v===ini).map(([k])=>k);
+      if(ks.length)await DB.save("clientes",c.id,{respObrig:Object.fromEntries(ks.map(k=>[k,""]))},`${pref}${nomeCli(c)}: obrigações que eram de ${divNomeIni(ini)} voltaram para a divisão geral`,{clienteId:c.id});
+    }
+    if(sai&&p.passaCli&&p.passaCli!==sai){
+      for(const c of Object.values(S.d.clientes))if(c.responsavel===sai)await DB.save("clientes",c.id,{responsavel:p.passaCli},`${pref}${nomeCli(c)} passou de ${primeiro(sai)} para ${primeiro(p.passaCli)}`,{clienteId:c.id});
+      for(const d of Object.values(S.d.demandas))if(d.status!=="resolvida"&&d.responsavel===sai)await DB.save("demandas",d.id,{responsavel:p.passaCli},`${pref}demanda “${d.assunto}” passou para ${primeiro(p.passaCli)}`,{clienteId:d.clienteId||""});
+    }
+    if(p.bloquear&&sai&&sai!==S.me.email)await DB.save("socias",sai,{ativo:false},`${pref}bloqueou o acesso de ${nomeDe(sai)}`);
+    toast(`A nova divisão das tarefas está valendo (desde ${quando}).`);
+  }catch(e){erroDB(e)}
+  finally{DIV.rodando=false}
+}
+// Na data, aplica sozinho na primeira abertura (exceto pela sócia que sai), com os dados já carregados.
+function divAuto(){
+  const p=divPendente();
+  if(!p||DIV.agendado||DIV.rodando||!S.me||p.desde>isoData(new Date()))return;
+  if(divSaiEmail(p)===S.me.email)return;
+  if(!DEMO&&!COLS.every(c=>S.ok?.[c]))return;
+  DIV.agendado=true;
+  setTimeout(()=>{DIV.agendado=false;const q=divPendente();if(q&&q.desde<=isoData(new Date()))divAplicar(true)},1500);
+}
+Object.assign(ACT,{
+  divVer(){S.view="equipe";render();setTimeout(()=>$("#divCard,#divTit")?.scrollIntoView({behavior:"smooth"}),50)},
+  divEditar(){abrirDlg("Nova divisão das tarefas com data",divForm(divPendente()),{wide:true,salvar:divSalvar,txtSalvar:"Programar"})},
+  divPassar(){
+    const de=($("#divSai")?.value||"").toUpperCase(),para=$("#divPara")?.value||"";
+    if(!de){toast("Escolha primeiro a sócia que sai.");return}
+    if(!para||para===de){toast("Escolha outra sócia para receber as obrigações.");return}
+    let n=0;document.querySelectorAll("#dlg [data-div-ob]").forEach(s=>{if(s.value===de){s.value=para;n++}});
+    toast(n?`${n} obrigação(ões) passada(s) para ${divNomeIni(para)}. Confira e clique em Programar.`:`Nenhuma obrigação está com ${divNomeIni(de)} na tabela.`);
+  },
+  async divAplicar(){const p=divPendente();if(!p)return;if(!confirm(`Aplicar agora a divisão programada para ${fData(p.desde)}?`))return;await divAplicar(false)},
+  async divCancelar(){const p=divPendente();if(!p||!confirm(`Cancelar a nova divisão programada para ${fData(p.desde)}?`))return;
+    await salvar(()=>DB.save("parametros","geral",{divProx:null},`cancelou a nova divisão das tarefas programada para ${fData(p.desde)}`));toast("Divisão programada cancelada.")}
 });
 
 /* =====================================================================
