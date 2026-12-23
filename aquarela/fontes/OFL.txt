@@ -1,4 +1,6 @@
 Inter — Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter)
+Great Vibes — Copyright 2012 The Great Vibes Project Authors (https://github.com/googlefonts/great-vibes)
+Playfair Display — Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair)
 Arquivos reduzidos (subset latino, woff2) para as artes do painel. Licença: SIL Open Font License 1.1
 
 PREAMBLE
