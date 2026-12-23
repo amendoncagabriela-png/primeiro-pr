@@ -130,6 +130,27 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Diretrizes de marca e comunicação (informativos e comemorativos)
+
+Valem para qualquer arte, legenda ou mensagem nova do painel.
+
+- **Identidade:**
+  - **Cores:** azul #3c427b, roxo #643962 e vinho #b93f4f, com dourado de apoio.
+  - **Fontes:** Inter e Inter Display para informação; Great Vibes e Playfair Display só nos cartões comemorativos.
+  - **Logo:** sempre visível.
+  - **Nada de emoji como ilustração principal.**
+- **Tom:** próximo, elegante e humano. Frases curtas, com agradecimento e confiança.
+  - Nunca prometer desempenho.
+  - Nunca citar entregas, prazos, atrasos ou números do escritório.
+  - Nunca expor dados do cliente: valores só em porcentagem e só na versão individual.
+  - A assinatura é só "Com carinho".
+- **Legendas complementam a arte e não repetem o texto da imagem:**
+  - **Instagram:** gancho, contexto humano, uma chamada para interação (comentar, marcar, salvar ou compartilhar) e de 3 a 5 hashtags.
+  - **WhatsApp:** mensagem curta e pessoal, com o aviso de funcionamento quando houver.
+- **Informativos:** a regra das duas fontes e da conferência por outra sócia continua. A legenda do carrossel traz o gancho, a frase de abertura, o que tem em cada tela, o destaque de prazo e a chamada.
+- **Telas sem vazio:** nenhuma tela com um item só. Com menos de 3 itens, o painel junta telas.
+- **Revisão:** de tempos em tempos, comparar com o que o mercado usa (formatos, tipografia, tom) e atualizar os modelos, sempre com prévia aprovada pelas sócias antes de publicar.
+
 ## Comemorativos (artes de boas festas, feriados e datas dos clientes)
 
 Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para WhatsApp e Instagram, nos formatos feed/WhatsApp (1080×1350) e Stories (1080×1920). As artes usam manchas de aquarela, decorações próprias de cada tema e o logo do escritório.
@@ -148,7 +169,8 @@ Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para Wha
   - **Aquarela:** manchas suaves.
   - O último estilo usado fica escolhido no aparelho.
 - **Retrospectiva do ano** (botão em Comemorativos), com a mensagem de WhatsApp pronta.
-  - **Para:** um cliente ou "Todos os clientes". A versão genérica serve para todos e para os Stories do escritório; "O que marcou o ano" é sugerido pelos informativos conferidos do ano.
+  - **Para:** um cliente ou "Todos os clientes". A versão genérica serve para todos e para os Stories do escritório.
+  - **"Os assuntos que marcaram o ano":** até 3, tirados dos informativos conferidos do ano. Com menos de 3, essa tela se junta à de "O que vem por aí".
   - **Formato:** Stories (de 3 a 5 telas) ou imagem única (1080×1350) com Natal e Ano Novo, para enviar pelo WhatsApp. A imagem única pode ser no estilo Clássico (padrão) ou Marca.
   - Mostra só o que é do cliente:
     - crescimento do faturamento, quando os recibos do PGDAS lidos permitem comparar e o crescimento é positivo;
@@ -156,7 +178,7 @@ Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para Wha
     - novidades para o ano seguinte (editáveis);
     - agradecimento.
   - Nunca mostra entregas, prazos ou números do escritório.
-- **Criar arte:** modelo, linha de cima, título, ícone, mensagem e "Para" (ex.: "Com carinho, para Fulano"), tudo editável. "Outra variação" muda as cores e a posição dos desenhos. A legenda é montada junto e pode ser copiada.
+- **Criar arte:** modelo, linha de cima, título, ícone, mensagem e "Para" (ex.: "Com carinho, para Fulano"), tudo editável. "Outra variação" muda as cores e a posição dos desenhos. A legenda do Instagram e a mensagem do WhatsApp são montadas junto: complementam a arte, não a repetem, e têm variações ("Outra legenda").
 - **Aviso de funcionamento:** recesso/sem expediente (de–até, com a data de volta calculada no próximo dia útil), horário reduzido (período e horário) ou texto livre. O último aviso usado fica guardado para as próximas artes.
 - **Datas da área de cada cliente:** sugeridas pelo CNAE e pelo nome (psicologia, advocacia, arquitetura, publicidade, corretagem de imóveis e de seguros, dublagem, alfaiataria, games, design, contabilidade). "Ajustar" define as datas certas de cada cliente, e cada data mostra a fonte.
 

@@ -1402,9 +1402,14 @@ function slidesInstagram(i,fmt){
   return out;
 }
 function legendaInstagram(i){
-  const tags={"Tributário":"#impostos #reformatributaria","Contábil":"#contabilidade","Financeiro":"#financas","Trabalhista":"#trabalhista #folhadepagamento","Pessoa física":"#impostoderenda","Societário":"#empresas"};
+  // complementa o carrossel: gancho, por que importa, o que tem em cada tela e chamada para ação (não repete o texto inteiro)
+  const tags={"Tributário":"#Impostos #ReformaTributaria","Contábil":"#Contabilidade","Financeiro":"#Financas","Trabalhista":"#Trabalhista #FolhaDePagamento","Pessoa física":"#ImpostoDeRenda","Societário":"#Empresas"};
   const fontes=[i.fonte1,i.fonte2].filter(Boolean).map(f=>f.replace(/\s*[—–-]?\s*https?:\/\/\S+/,"").trim());
-  return `${semMarca(i.gancho||i.titulo)}\n\n${textoWhats(i.texto).replace(/\*/g,"")}\n\n🔖 Salve este post para consultar depois e compartilhe com quem precisa.\n💬 Ficou com dúvida? Comente QUERO ou fale com a ${cfg().nome||"Aquarela"}${cfg().zap?" pelo WhatsApp "+cfg().zap:""}.\n\nFontes: ${fontes.join(" · ")}\n\n${insta()} #contabilidade #empreendedorismo ${tags[i.area]||""}`.trim();
+  const bl=blocos(i.texto),lead=bl.find(b=>b.k==="p"),quadros=bl.filter(b=>b.titulo).map(b=>b.titulo),dest=bl.find(b=>b.k==="d");
+  const intro=lead?semMarca(lead.t).split(/(?<=[.!?])\s/)[0]:"";
+  return [semMarca(i.gancho||i.titulo),intro,quadros.length?`No carrossel:\n${quadros.map(q=>"✓ "+semMarca(q)).join("\n")}`:"",dest?"⚠️ "+semMarca(dest.t):"",
+    `🔖 Salve para consultar depois e envie para o seu sócio ou para quem cuida das finanças da empresa.\n💬 Ficou com dúvida? Comente QUERO que a ${cfg().nome||"Aquarela"} te explica${cfg().zap?", ou chame no WhatsApp "+cfg().zap:""}.`,
+    fontes.length?`Fontes: ${fontes.join(" · ")}`:"",`${insta()} #Contabilidade #Empreendedorismo ${tags[i.area]||""}`.trim()].filter(Boolean).join("\n\n");
 }
 async function mostrarInstagram(i,fmt){
   await FONTES_OK;
@@ -2993,10 +2998,44 @@ function comPadrao(tipo,e){
   if(tipo==="agradecimento"&&e?.prof){const p=e.prof;return {tema:"agradecimento",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg}}
   return {tema:"agradecimento",kicker:"Gratidão",titulo:"Obrigada!",icone:"💜",mensagem:`Obrigada por confiar à ${nome} a contabilidade da sua empresa. É uma alegria crescer junto com você!`};
 }
-function comLegenda(o){return `${o.icone?o.icone+" ":""}${o.titulo}\n\n${o.mensagem||""}${o.para?"\n\n"+o.para:""}${o.aviso?"\n\n🕒 "+o.aviso:""}\n\nCom carinho 💜`}
+/* ---------- Legendas: complementam a arte (não repetem o texto dela) ----------
+   Instagram: gancho + contexto humano + chamada para interação + 3 a 5 hashtags.
+   WhatsApp: mensagem curta e pessoal, como se fosse escrita para aquele cliente. */
+const COM_TAGS={natal:"#FelizNatal #BoasFestas #Gratidão",festas:"#BoasFestas #FelizNatal #FelizAnoNovo",anonovo:"#FelizAnoNovo #NovoCiclo #Gratidão",
+  feriado:"#Feriado #AvisoImportante",profissao:"#Homenagem #OrgulhoDeCaminharJunto",agradecimento:"#Gratidão #ObrigadaCliente"};
+function comAnoNovo(){const d=new Date();return d.getMonth()>=9?d.getFullYear()+1:d.getFullYear()}
+function comLegendas(o){
+  const nome=cfg().nome||"Aquarela",ano=comAnoNovo(),av=o.aviso?`\n\n📅 ${o.aviso}`:"",avZ=o.aviso?`\n\nUm lembrete importante: ${o.aviso.charAt(0).toLowerCase()+o.aviso.slice(1)}`:"";
+  const prof=(o.titulo||"").replace(/^Dia (do|da|Internacional do|Nacional do) /i,"").trim();
+  const ig={
+    natal:[`Dezembro tem esse jeito de pedir uma pausa: olhar para trás, reconhecer o caminho e agradecer. ✨\n\nCada empresa que confiou na ${nome} este ano fez parte de algo muito especial para nós. Que o seu Natal seja leve e cheio de bons encontros. 🎄${av}\n\nE você, qual é a tradição de Natal que não pode faltar aí? Conta pra gente nos comentários! 💬`,
+      `Entre planilhas, prazos e muitas conquistas, o que fica mesmo são as pessoas. 💜\n\nNeste Natal, nosso desejo é simples: que você tenha tempo para quem importa e motivos para celebrar o que construiu.${av}\n\nMarque aqui quem esteve com você nessa jornada! 🎄`],
+    festas:[`Fim de ano é tempo de fechar ciclos com gratidão e abrir espaço para o que vem. ✨\n\nObrigada por cada mensagem, cada conquista dividida e cada confiança depositada na ${nome}. Que ${ano} chegue com saúde, leveza e grandes realizações.${av}\n\nQual é o seu maior desejo para ${ano}? Deixa aqui nos comentários! 💬`,
+      `Um brinde a tudo o que construímos juntos e a tudo o que ainda vem pela frente. 🥂\n\nQue as festas sejam cheias de afeto e que ${ano} traga crescimento para você e para o seu negócio.${av}\n\nSalve este post e compartilhe com quem caminhou com você este ano! 💜`],
+    anonovo:[`Um novo ano é como uma página em branco: cheio de possibilidades. ✨\n\nQue ${ano} seja de planos bem feitos, decisões seguras e conquistas que valham a celebração. A ${nome} segue ao seu lado em cada passo.${av}\n\nQual é a sua meta número 1 para ${ano}? Conta pra gente! 💬`,
+      `${ano} chegou! 🥂\n\nComeçamos o ano com energia renovada e muitas novidades para compartilhar com você nas próximas semanas. Fique de olho por aqui!${av}\n\nMarque alguém que vai brilhar em ${ano}! ✨`],
+    feriado:[`${o.titulo||"Feriado"} chegando! 📅\n\nUm bom momento para descansar, recarregar as energias e aproveitar com quem você gosta.${av}\n\nSalve este post para não esquecer e compartilhe com a sua equipe. 💜`,
+      `Pausa merecida à vista. ✨\n\nPara você se programar: confira como fica o nosso atendimento neste ${o.titulo||"feriado"}.${av}\n\nQualquer dúvida, é só chamar a gente no direct ou no WhatsApp. 💬`],
+    profissao:[`Hoje é ${o.titulo||"dia de homenagem"}! 👏\n\nTemos muito orgulho de cuidar dos números de quem faz a diferença todos os dias nessa área. A cada cliente ${prof.toLowerCase()}, o nosso reconhecimento e a nossa admiração.\n\nMarque aqui um(a) profissional que merece essa homenagem! 💜`,
+      `Um dia para celebrar talento, dedicação e propósito. ✨\n\nFeliz ${o.titulo||"dia"} a todos os profissionais que inspiram a gente — e especialmente aos que caminham com a ${nome}.\n\nCompartilhe com quem você admira nessa profissão! 💬`],
+    agradecimento:[`Gratidão é a palavra que define a nossa relação com cada cliente. 💜\n\nPor trás de cada empresa existe uma história, um sonho e muita dedicação — e é um privilégio fazer parte disso.\n\nMarque aqui alguém que torna a sua jornada mais leve! ✨`,
+      `Hoje o post é só para dizer: obrigada! ✨\n\nObrigada por confiar, por compartilhar os seus planos e por crescer junto com a ${nome}.\n\nConta pra gente: qual foi a conquista que mais te orgulhou este ano? 💬`]
+  };
+  const zap={
+    natal:[`Oi! 💜 Passando para desejar um Natal muito especial para você e para todos que estão ao seu lado. Obrigada pela confiança de sempre!${avZ}\n\nBoas festas! 🎄\nCom carinho 💜`],
+    festas:[`Oi! 💜 Que este fim de ano seja de descanso, alegria e boas memórias. Obrigada por estar com a gente em mais um ano!${avZ}\n\nFeliz Natal e um ${ano} incrível! ✨\nCom carinho 💜`],
+    anonovo:[`Oi! ✨ Feliz ${ano}! Que este novo ano traga saúde, boas decisões e muitas conquistas para você e para o seu negócio.${avZ}\n\nCom carinho 💜`],
+    feriado:[`Oi! 😊 Passando para avisar sobre o ${o.titulo||"feriado"}.${o.aviso?` ${o.aviso}`:" Bom descanso!"}\n\nQualquer urgência, é só nos chamar por aqui.\nCom carinho 💜`],
+    profissao:[`Oi! 👏 Hoje é ${o.titulo||"o seu dia"} e não podíamos deixar passar: parabéns pela sua trajetória e por tudo o que você constrói. É um orgulho caminhar ao seu lado!\n\nCom carinho 💜`],
+    agradecimento:[`Oi! 💜 Só passando para agradecer pela confiança e pela parceria. É uma alegria fazer parte da história da sua empresa!\n\nCom carinho 💜`]
+  };
+  const t=COM_TAGS[o.tema]||"",k=o.legVar||0,lIg=ig[o.tema]||ig.agradecimento,lZ=zap[o.tema]||zap.agradecimento;
+  return {ig:`${lIg[k%lIg.length]}\n\n${t} ${insta()}`.trim(),zap:lZ[k%lZ.length]};
+}
+
 function comAbrir(tipo,e){
   const p=comPadrao(tipo,e),av=comCfg().aviso||{};
-  COM.atual={k:e?.k||`livre:${tipo}`,tipo,nome:e?.nome||COM_TIPOS[tipo],data:e?.data||""};COM.foto=null;COM.seed=1+Math.floor(Math.random()*9999);
+  COM.legVar=0;COM.atual={k:e?.k||`livre:${tipo}`,tipo,nome:e?.nome||COM_TIPOS[tipo],data:e?.data||""};COM.foto=null;COM.seed=1+Math.floor(Math.random()*9999);
   const temAviso=["natal","anonovo","festas","feriado"].includes(tipo);
   const cs=(e?.clientes||clientesAtivos());
   abrirDlg(`Arte: ${e?.nome||COM_TIPOS[tipo]}`,`<div class="grid2" id="comForm"><div class="form" style="align-content:start">
@@ -3016,8 +3055,8 @@ function comAbrir(tipo,e){
     <label>Texto livre do aviso<input name="avTexto" value="${esc(av.texto||"")}"></label>
     <div class="full small muted">O aviso fica guardado para as próximas artes. Prévia do aviso: <b id="comAvPrev"></b></div>
    </div><div><img id="comImg" class="prev" alt="Prévia da arte" style="width:100%;border-radius:10px;box-shadow:0 2px 12px #0002">
-    <label class="small" style="display:block;margin-top:8px"><b>Legenda</b><textarea id="comLeg" rows="6" style="width:100%"></textarea></label></div></div>`,
-   {wide:true,botoes:`<button class="btn" data-act="comVariar">Outra variação</button><button class="btn" data-act="comCopiar">Copiar legenda</button><button class="btn pri" data-act="comBaixar">Baixar / compartilhar</button>`});
+    <label class="small" style="display:block;margin-top:8px"><b>Legenda para o Instagram</b><textarea id="comLeg" rows="7" style="width:100%"></textarea></label><label class="small" style="display:block;margin-top:6px"><b>Mensagem para o WhatsApp</b><textarea id="comZap" rows="4" style="width:100%"></textarea></label><div class="small muted">As legendas complementam a arte: não repetem o texto da imagem.</div></div></div>`,
+   {wide:true,botoes:`<button class="btn" data-act="comVariar">Outra variação da arte</button><button class="btn" data-act="comOutraLeg">Outra legenda</button><button class="btn" data-act="comCopiar">Copiar legenda</button><button class="btn" data-act="comCopiarZap">Copiar mensagem</button><button class="btn pri" data-act="comBaixar">Baixar / compartilhar</button>`});
   if(!temAviso)$("#comForm [name=avTipo]").value="";
   comPrev();
 }
@@ -3031,7 +3070,7 @@ async function comPrev(){
   await FONTES_OK;
   const o=comLer();localStorage.setItem("aquarela-estilo",o.estilo||"classico");const c=(o.estilo==="aquarela"?comArte:o.estilo==="editorial"?arteEditorial:o.estilo==="marca"?arteMarca:arteClassica)(o);COM.ultimo={c,o};
   $("#comImg").src=c.toDataURL("image/png");$("#comAvPrev").textContent=o.aviso||"(sem aviso)";
-  const leg=$("#comLeg");if(leg&&(!leg.dataset.editada))leg.value=comLegenda(o);
+  const L=comLegendas({...o,legVar:COM.legVar||0}),leg=$("#comLeg"),zp=$("#comZap");if(leg&&!leg.dataset.editada)leg.value=L.ig;if(zp&&!zp.dataset.editada)zp.value=L.zap;
 }
 Object.assign(ACT,{
   comVer(d){COM.ver=d.v;render()},
@@ -3039,6 +3078,8 @@ Object.assign(ACT,{
   comEv(d){const e=comEventos(400).find(x=>x.k===d.k);if(!e){toast("Data não encontrada.");return}comAbrir(e.tipo,e)},
   comVariar(){COM.seed++;comPrev()},
   comCopiar(){const t=$("#comLeg")?.value||"";navigator.clipboard?.writeText(t).then(()=>toast("Legenda copiada."),()=>toast("Não foi possível copiar: selecione o texto e copie."))},
+  comCopiarZap(){const t=$("#comZap")?.value||"";navigator.clipboard?.writeText(t).then(()=>toast("Mensagem copiada."),()=>toast("Não foi possível copiar: selecione o texto e copie."))},
+  comOutraLeg(){COM.legVar=(COM.legVar||0)+1;const a=$("#comLeg"),b=$("#comZap");if(a)delete a.dataset.editada;if(b)delete b.dataset.editada;comPrev()},
   async comBaixar(){
     if(!COM.ultimo)return;const {c,o}=COM.ultimo,a=COM.atual||{};
     DLG.arte={c,nome:`${o.titulo||"arte"}-${o.fmt}`};await baixarArte();
@@ -3053,8 +3094,8 @@ Object.assign(ACT,{
   async comCliAuto(d){const c=S.d.clientes[d.id];await salvar(()=>DB.save("clientes",c.id,{comemorativos:null},`voltou as datas comemorativas de ${nomeCli(c)} para a sugestão automática`,{clienteId:c.id}));fecharDlg()}
 });
 document.addEventListener("change",e=>{if(e.target.id!=="comFoto")return;const f=e.target.files?.[0];if(!f){COM.foto=null;comPrev();return}const im=new Image();im.onload=()=>{COM.foto=im;comPrev()};im.src=URL.createObjectURL(f)});
-document.addEventListener("input",e=>{if(e.target.id==="comFoto")return;if(e.target.closest?.("#comForm")){if(e.target.id==="comLeg")return;clearTimeout(comT);comT=setTimeout(comPrev,350)}});
-document.addEventListener("input",e=>{if(e.target.id==="comLeg")e.target.dataset.editada="1"});
+document.addEventListener("input",e=>{if(e.target.id==="comFoto")return;if(e.target.closest?.("#comForm")){if(e.target.id==="comLeg"||e.target.id==="comZap")return;clearTimeout(comT);comT=setTimeout(comPrev,350)}});
+document.addEventListener("input",e=>{if(e.target.id==="comLeg"||e.target.id==="comZap")e.target.dataset.editada="1"});
 
 /* ---------- Comemorativos v2: estilos "Marca" e "Editorial" + Retrospectiva ---------- */
 const A2={roxo:"#643962",azul:"#2f3470",vinho:"#b93f4f",ouro:"#e6c36a",creme:"#f6f1ec",tinta:"#2a1f35"};
@@ -3286,8 +3327,11 @@ function retroCrescimento(c,ano){
 }
 function retroSugestao(c,ano){
   if(!c){ // genérica: para todos os clientes e para o Instagram
-    const infs=Object.values(S.d.informativos).filter(i=>i.conferidoPor&&String(i.criadoEm||"").startsWith(String(ano))).map(i=>String(i.titulo||"").trim()).filter(t=>t&&t.length<=80).slice(0,3);
-    return {cresc:null,marcos:infs.length?infs:["Um ano de parceria e confiança, lado a lado com cada cliente"],
+    // até 3 assuntos dos informativos conferidos do ano (os mais recentes primeiro); nada inventado
+    const infs=Object.values(S.d.informativos).filter(i=>i.conferidoPor&&String(i.criadoEm||i.conferidoEm||"").startsWith(String(ano))).sort((a,b)=>String(b.criadoEm||"").localeCompare(String(a.criadoEm||"")))
+      .map(i=>semMarca(String(i.gancho||i.titulo||"")).replace(/\*/g,"").trim()).filter(t=>t&&t.length<=90);
+    const uniq=[...new Set(infs)].slice(0,3);
+    return {cresc:null,marcos:uniq,
       novidades:["Atendimento ainda mais próximo, com contato direto com a sua contadora","Informativos sobre a Reforma Tributária e o que muda para a sua empresa","Novidades a partir de janeiro: fique de olho!"],
       pergunta:`Qual foi a maior conquista da sua empresa em ${ano}?`};
   }
@@ -3300,7 +3344,9 @@ function retroSugestao(c,ano){
 const retroAss=()=>sociasInf().map(s=>primeiro(s.id)).join(" e ");
 function retroSlides(c,ano,op){
   const W=1080,H=1920,M=96,larg=W-M*2,out=[],nome=c?nomeCli(c):"",ass=retroAss();
-  const telas=["capa",...(op.cresc&&op.usarCresc?["cresc"]:[]),...(op.marcos.length?["marcos"]:[]),...(op.novidades.length?["novidades"]:[]),"fim"],tot=telas.length;
+  // tela com 1 ou 2 itens parece vazia: junta "o que marcou" e "o que vem" numa tela só
+  const juntar=op.marcos.length&&op.novidades.length&&(op.marcos.length<3||op.novidades.length<3);
+  const telas=["capa",...(op.cresc&&op.usarCresc?["cresc"]:[]),...(juntar?["juntas"]:[...(op.marcos.length?["marcos"]:[]),...(op.novidades.length?["novidades"]:[])]),"fim"],tot=telas.length;
   const novo=i=>{const k=document.createElement("canvas");k.width=W;k.height=H;const x=k.getContext("2d");x.fillStyle=a2Grad(x,W,H);x.fillRect(0,0,W,H);
     for(let j=0;j<tot;j++){x.fillStyle=j<=i?"#fff":"rgba(255,255,255,.3)";x.beginPath();x.roundRect(M+j*(larg/tot),70,larg/tot-12,8,4);x.fill()}return [k,x]};
   const rod=x=>{x.font=`700 30px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(insta(),M,H-120)};
@@ -3318,7 +3364,9 @@ function retroSlides(c,ano,op){
       let s=400;const num="+"+op.cresc.pct+"%";x.font=`900 ${s}px ${FD}`;while(x.measureText(num).width>larg&&s>140){s-=10;x.font=`900 ${s}px ${FD}`}x.fillStyle="#fff";x.fillText(num,M-12,y+s*.9);y+=s*.9+60;
       x.font=`800 60px ${FD}`;x.fillText("no faturamento",M,y+20);x.font=`400 36px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(`(${op.cresc.base})`,M,y+80);y+=200;
       x.font=`400 44px ${FT}`;x.fillStyle="#fff";a2Linhas(x,"Que orgulho acompanhar esse crescimento de perto!",`400 44px ${FT}`,larg).forEach(l=>{y+=62;x.fillText(l,M,y)})}
-    if(t==="marcos"){let y=titulo(x,c?"Os marcos do seu ano":`O que marcou ${ano}`,330);y+=70;cartoes(x,op.marcos,y)}
+    if(t==="marcos"){let y=titulo(x,c?"Os marcos do seu ano":`Os assuntos que marcaram ${ano}`,330);y+=70;cartoes(x,op.marcos,y)}
+    if(t==="juntas"){let y=230;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(c?`OS MARCOS DE ${ano}`:`O QUE MARCOU ${ano}`,M,y);y+=40;y=cartoes(x,op.marcos,y);
+      y+=60;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,M,y);y+=40;cartoes(x,op.novidades,y)}
     if(t==="novidades"){let y=300;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,M,y);y=titulo(x,"O que vem por aí",y+20);y+=70;cartoes(x,op.novidades,y)}
     if(t==="fim"){logo(x,"logo-branco",M-10,130,130);let y=titulo(x,"Obrigada por crescer com a gente",500,130);y+=40;x.fillStyle=A2.ouro;x.fillRect(M,y,120,10);y+=70;
       x.font=`400 42px ${FT}`;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,c?`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`:`Que ${ano+1} venha com ainda mais conquistas para todos vocês. Seguimos juntas, cada vez mais perto.`,`400 42px ${FT}`,larg).forEach(l=>{y+=60;x.fillText(l,M,y)});
@@ -3369,7 +3417,7 @@ function retroAbrir(cid,fmt){
     <label>Formato<select name="fmt" data-retro-fmt="1"><option value="stories" ${fmt==="stories"?"selected":""}>Stories (várias telas)</option><option value="unica" ${fmt==="unica"?"selected":""}>Imagem única com Natal e Ano Novo</option></select></label>
     <label class="full">Estilo da imagem única<select name="estiloU"><option value="classico">Clássico (ilustrado, letra cursiva)</option><option value="marca">Marca (degradê cheio)</option></select></label>
     <div class="full small">${sg.cresc?`<label><span><input type="checkbox" name="usarCresc" checked> Mostrar crescimento de <b>+${sg.cresc.pct}%</b> no faturamento (${esc(sg.cresc.base)}, pelos recibos do PGDAS lidos)</span></label>`:c?`<span class="muted">Sem dados suficientes de faturamento para mostrar crescimento (o painel só mostra quando há meses comparáveis e o crescimento é positivo).</span>`:`<span class="muted">Versão genérica: serve para todos os clientes e para os Stories da ${esc(cfg().nome||"Aquarela")}.</span>`}</div>
-    <label class="full">${c?"Marcos do cliente no ano":`O que marcou ${ano}`} (um por linha)<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
+    <label class="full">${c?"Marcos do cliente no ano":`Assuntos que marcaram ${ano}`} (um por linha; com menos de 3, o painel junta com a tela de ${ano+1})<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
     <label class="full">Novidades para ${ano+1} (um por linha; nas telas de Stories)<textarea name="novidades" rows="3">${esc(sg.novidades.join("\n"))}</textarea></label>
     <label class="full">Pergunta final<input name="pergunta" value="${esc(sg.pergunta)}"></label>
     <div class="full small muted">Nada de entregas, prazos ou números do escritório. Confira tudo antes de enviar.</div>
