@@ -493,9 +493,9 @@ function render(){
   document.documentElement.style.setProperty("--cor",c.cor||"#5a3c6b");
   $("#brand").innerHTML=`<img src="img/simbolo.png" alt=""><span>${esc(c.nome||"Aquarela")}<small>painel de clientes</small></span>`;
   const naoLidos=participaInf()?Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length:0;
-  $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k||(k==="informativos"&&S.view==="comemorativos")?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
+  $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k||(k==="informativos"&&["comemorativos","snTabela"].includes(S.view))?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
   $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
-  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,comemorativos:vComemorativos,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
+  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,comemorativos:vComemorativos,snTabela:vSnTabela,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
   $("#main").innerHTML=fn();
   divAuto();
 }
@@ -691,6 +691,7 @@ function formObrig(o){
 /* ---------- Tributação ---------- */
 function vTributacao(){
   if(!S.sim)S.sim={...simDefault(),receita:"",folha:""};
+  if(S.simModo==="sn27")return vSn27();
   const p=S.sim,cli=S.d.clientes[p.clienteId];
   const inp=(k,l,extra="")=>`<label>${l}<input type="number" step="any" data-sim="${k}" value="${esc(p[k])}" ${extra}></label>`;
   const selAtiv=`<label>Atividade (anexo do Simples)<select data-sim="ativ">${Object.entries(ATIV).map(([k,v])=>`<option value="${k}" ${p.ativ===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>`;
@@ -712,7 +713,7 @@ function vTributacao(){
   const rot=c=>`${nomeCli(c)} — ${c.cnpj||"sem CNPJ"}`;
   const topo=`<h1>Tributação dos clientes</h1>
   <div class="bar"><input id="tribBusca" list="dlTrib" class="grow" placeholder="Buscar cliente por nome ou CNPJ" value="${cli?esc(rot(cli)):""}" autocomplete="off"><datalist id="dlTrib">${lista.map(c=>`<option value="${esc(rot(c))}"></option>`).join("")}</datalist>
-   ${cli?`<button class="btn" data-act="simReset">Limpar</button>`:""}<button class="btn pri" data-act="simModo" data-m="livre">Comparativo livre (novo cliente ou consulta)</button></div>`;
+   ${cli?`<button class="btn" data-act="simReset">Limpar</button>`:""}<button class="btn pri" data-act="simModo" data-m="livre">Comparativo livre (novo cliente ou consulta)</button><button class="btn" data-act="sn27Abrir">Simples 2027: dentro ou fora do DAS</button></div>`;
   const snPend=snSemDecisao();
   const avisoSN=snPend.length?`<div class="alert warn small"><b>Simples — IBS/CBS no 2º semestre de 2027:</b> ${snPend.length} cliente(s) sem decisão registrada (opção em março/2027). <details style="display:inline"><summary style="display:inline;cursor:pointer">ver</summary> ${snPend.map(c=>`<a href="#" data-act="simCliente" data-id="${c.id}">${esc(nomeCli(c))}</a>`).join(" · ")}</details></div>`:"";
   if(!cli)return topo+avisoSN+`<div class="empty">Escolha um cliente na busca acima para ver o resumo da tributação dele.</div>`;
@@ -1001,7 +1002,7 @@ function vSugestoes(){
 function vInformativos(){
   const l=Object.values(S.d.informativos).sort((a,b)=>(b.criadoEm||"").localeCompare(a.criadoEm||""));
   return `<h1>Informativos</h1>
-  <div class="bar"><button class="btn pri" data-act="infNovo">+ Novo informativo</button><button class="btn" data-act="nav" data-v="comemorativos">🎉 Comemorativos</button><span class="grow"></span></div>
+  <div class="bar"><button class="btn pri" data-act="infNovo">+ Novo informativo</button><button class="btn" data-act="nav" data-v="comemorativos">🎉 Comemorativos</button><button class="btn" data-act="nav" data-v="snTabela">📊 Simples 2027: IBS/CBS no DAS</button><span class="grow"></span></div>
   ${vSugestoes()}
   <div class="alert info small">Regra da casa: nenhum informativo vai para cliente sem <b>duas fontes confiáveis</b> (ex.: norma no Planalto/Receita + orientação oficial ou entidade de classe) e sem a <b>conferência de outra sócia</b>. Antes disso, a imagem e o PDF saem com a marca “RASCUNHO”.</div>
   ${l.length?`<div class="tw"><table><tr><th>Informativo</th><th>Área</th><th>Situação</th><th>Quem leu</th><th>Envios</th></tr>
@@ -3490,6 +3491,136 @@ Object.assign(ACT,{
   retroCopiar(){const t=$("#retroZap")?.value||"";navigator.clipboard?.writeText(t).then(()=>toast("Mensagem copiada."),()=>toast("Não foi possível copiar: selecione o texto e copie."))},
   async retroBaixar(){if(!DLG.slides)return;await baixarSlides();const cid=COM.retro.cid,c=S.d.clientes[cid];
     salvar(()=>DB.save("parametros","comemorativos",{feitos:{[`retro:${COM.retro.ano}:${cid==="*"?"geral":cid}`]:{por:S.me.email,em:agora(),titulo:`Retrospectiva ${COM.retro.ano}`}}},`gerou a retrospectiva ${COM.retro.ano} ${c?"de "+nomeCli(c):"genérica"}`,c?{clienteId:c.id}:{})).catch(()=>{})}
+});
+
+/* =====================================================================
+   SIMPLES NACIONAL 2027–2028: IBS/CBS dentro ou fora do DAS
+   Fonte: LC 214/2025, art. 519 e Anexos XVIII a XXII (redação da LC 227/2026), que dão nova
+   redação aos Anexos I a V da LC 123 para 2027 e 2028; Resolução do Senado 61/2026 (CBS de
+   referência 10,5%; em 2027–2028 cobra-se 10,4% + IBS 0,1%); LC 214, art. 41 (opção pelo
+   regime regular de IBS/CBS); acordo homologado no STF em 21/12/2026 (cobrança a partir de 01/03/2027).
+   ===================================================================== */
+const SN27_LIM=[180000,360000,720000,1800000,3600000,4800000];
+const SN27={
+  I:{nome:"Anexo I — Comércio",nom:[.04,.073,.095,.107,.143,.189],ded:[0,5940,13860,22500,87300,378000],cbs:[.1533,.1533,.1533,.1533,.1533,.3402],ibs:[.0017,.0017,.0017,.0017,.0017,0],loc:"ICMS"},
+  II:{nome:"Anexo II — Indústria",nom:[.045,.078,.10,.112,.147,.299],ded:[0,5940,13860,22500,85500,720000],cbs:[.1385,.1385,.1385,.1385,.1385,.2522],ibs:[.0015,.0015,.0015,.0015,.0015,0],loc:"ICMS"},
+  III:{nome:"Anexo III — Serviços (inclui Fator R ≥ 28%)",nom:[.06,.112,.135,.16,.21,.329],ded:[0,9360,17640,35640,125640,648000],cbs:[.1543,.1691,.1641,.1641,.1543,.1929],ibs:[.0017,.0019,.0019,.0019,.0017,0],loc:"ISS",esp:{lim:.1492537,cbs:.2320,ibs:.0026}},
+  IV:{nome:"Anexo IV — Serviços com CPP fora do DAS",nom:[.045,.09,.102,.14,.22,.329],ded:[0,8100,12420,39780,183780,828000],cbs:[.2126,.2473,.2374,.2275,.2176,.2470],ibs:[.0024,.0027,.0026,.0025,.0024,0],loc:"ISS",esp:{lim:.125,cbs:.3627,ibs:.0040}},
+  V:{nome:"Anexo V — Serviços (Fator R abaixo de 28%)",nom:[.155,.18,.195,.205,.23,.304],ded:[0,4500,9900,17100,62100,540000],cbs:[.1696,.1696,.1795,.1894,.1696,.1978],ibs:[.0019,.0019,.0020,.0021,.0019,0],loc:"ISS"}
+};
+const CBS27=.104,IBS27=.001,REF27=.105;
+const SN27_FONTES=[
+  "LC 214/2025, art. 519 e Anexos XVIII a XXII (redação da LC 227/2026): tabelas do Simples para 2027 e 2028, com CBS e IBS no lugar de PIS/Cofins — planalto.gov.br",
+  "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): CBS de referência de 10,5%; em 2027–2028 cobra-se 10,4% de CBS + 0,1% de IBS",
+  "LC 214/2025, art. 41: opção do Simples pelo regime regular de IBS/CBS (pago por fora do DAS, com créditos; reduções da reforma só valem por fora)",
+  "Acordo homologado no STF em 21/12/2026 (ADIs 8.053 e 8.071): cobrança de CBS e IBS a partir de 01/03/2027; vai a referendo do Plenário — gov.br/agu"
+];
+const brl2=v=>(v==null||isNaN(v))?"—":v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function sn27Faixa(rbt){const f=SN27_LIM.findIndex(l=>rbt<=l);return f}
+// alíquota efetiva e participação de CBS e IBS (em % da receita) para a RBT12
+function sn27Aliq(anexo,rbt){
+  const T=SN27[anexo];if(!T)return null;rbt=+rbt||0;
+  const f=rbt>0?sn27Faixa(rbt):0;if(f<0)return null;
+  const ef=rbt>0?Math.max(0,(rbt*T.nom[f]-T.ded[f])/rbt):T.nom[0];
+  let cbs=ef*T.cbs[f],ibs=ef*T.ibs[f];
+  if(T.esp&&f===4&&ef>T.esp.lim){cbs=(ef-.05)*T.esp.cbs;ibs=(ef-.05)*T.esp.ibs}
+  return {f,ef,cbs,ibs};
+}
+// mês: dentro do DAS x fora do DAS (regime regular de IBS/CBS)
+function sn27Calc(o){
+  const a=sn27Aliq(o.anexo,o.rbt);if(!a)return null;
+  const fat=+o.fat||0,red=(+o.red||0)/100,compras=+o.compras||0,cr=(o.cred===""||o.cred==null?REF27*100:+o.cred)/100;
+  const das=fat*a.ef,cbsD=fat*a.cbs,ibsD=fat*a.ibs;
+  const credT=compras*cr,credCBS=credT*(CBS27/REF27),credIBS=credT*(IBS27/REF27);
+  const debCBS=fat*CBS27*(1-red),debIBS=fat*IBS27*(1-red);
+  const cbsF=Math.max(0,debCBS-credCBS),ibsF=Math.max(0,debIBS-credIBS),saldo=Math.max(0,credT-debCBS-debIBS);
+  const dasF=das-cbsD-ibsD,totD=das,totF=dasF+cbsF+ibsF;
+  return {...a,fat,das,cbsD,ibsD,dasF,debCBS,debIBS,credCBS,credIBS,cbsF,ibsF,saldo,totD,totF,
+    credCliD:cbsD+ibsD,credCliF:debCBS+debIBS,red:red*100};
+}
+const SN27_ST={anexo:"III",rbt:"",fat:"",folha:"",compras:"",cred:"",red:"",b2b:""};
+function sn27Estado(){
+  if(!S.sn27){S.sn27={...SN27_ST};
+    const p=S.sim,c=S.d.clientes[p?.clienteId];
+    if(c||p?.receita){const rbt=+p?.receita||+c?.fiscal?.receita12||0,fol=+p?.folha||0,a=ATIV[p?.ativ]||ATIV.servIII;
+      let an=a.anexo;if(a.fatorR)an=rbt>0&&fol/rbt>=.28?"III":"V";
+      Object.assign(S.sn27,{anexo:an,rbt:rbt||"",fat:rbt?Math.round(rbt/12):"",red:String(reducaoAuto(c).v||""),cliente:c?nomeCli(c):""})}}
+  return S.sn27;
+}
+/* ---------- Tabela (Informativos) ---------- */
+function vSnTabela(){
+  const st=S.snTab||(S.snTab={anexo:"III",red:"0",fat:"10000"}),T=SN27[st.anexo],red=(+st.red||0)/100,fat=+st.fat||0;
+  const linhas=SN27_LIM.map((lim,f)=>{
+    const a=sn27Aliq(st.anexo,lim),hoje=aliqSN(st.anexo,lim),dentroIC=a.cbs+a.ibs,dasFora=a.ef-dentroIC,fora=CBS27*(1-red)+IBS27*(1-red),totF=dasFora+fora;
+    return `<tr${f===5?' class="muted"':""}><td>${f+1}ª</td><td class="num">até ${brl(lim)}</td><td class="num">${pct(T.nom[f],2)}</td><td class="num">${pct(hoje,2)}</td><td class="num"><b>${pct(a.ef,2)}</b></td><td class="num">${pct(dentroIC,2)}</td><td class="num">${pct(dasFora,2)}</td><td class="num">${pct(fora,2)}</td><td class="num"><b>${pct(totF,2)}</b></td>
+     <td class="num">${fat?brl2(fat*a.ef):"—"}</td><td class="num">${fat?brl2(fat*totF):"—"}</td></tr>`}).join("");
+  return `<div class="bar" style="margin-bottom:4px"><a href="#" data-act="nav" data-v="informativos">← Informativos</a></div>
+  <h1>Simples Nacional 2027: IBS e CBS dentro ou fora do DAS</h1>
+  <div class="alert info small">Em 2027 e 2028 o DAS continua com as mesmas alíquotas (só a 6ª faixa muda um pouco): a parte que era de PIS/Cofins passa a se chamar <b>CBS</b> e entra uma pequena parte de <b>IBS</b>. Quem optar por pagar IBS/CBS <b>por fora do DAS</b> (regime regular) tira essa parte da guia e paga <b>CBS ${pct(CBS27*(1-red),2)} + IBS ${pct(IBS27*(1-red),2)}</b> sobre o faturamento${red?` (com a redução de ${st.red}%)`:""}, descontando os créditos das compras. A cobrança começa em <b>01/03/2027</b>.</div>
+  <div class="bar"><label class="small">Anexo <select data-sntab="anexo">${Object.entries(SN27).map(([k,v])=>`<option value="${k}" ${st.anexo===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>
+   <label class="small">Redução da reforma (só por fora do DAS) <select data-sntab="red"><option value="0" ${st.red==="0"?"selected":""}>Sem redução</option><option value="30" ${st.red==="30"?"selected":""}>30% (profissões intelectuais regulamentadas)</option><option value="60" ${st.red==="60"?"selected":""}>60% (saúde, ex.: psicologia)</option></select></label>
+   <label class="small">Exemplo de faturamento no mês (R$) <input type="number" data-sntab="fat" value="${esc(st.fat)}" style="width:120px"></label>
+   <span class="grow"></span><button class="btn" data-act="snTabPdf">PDF para enviar ao cliente</button><button class="btn pri" data-act="sn27Abrir">Calculadora</button></div>
+  <div class="tw"><table class="simt"><tr><th>Faixa</th><th class="num">Receita 12 meses</th><th class="num">Alíquota nominal</th><th class="num">Efetiva hoje (2026)</th><th class="num">Efetiva 2027 — DAS</th><th class="num">CBS+IBS dentro do DAS</th><th class="num">DAS sem CBS/IBS</th><th class="num">CBS+IBS por fora</th><th class="num">Total por fora (sem créditos)</th><th class="num">${fat?"Mês: dentro":"—"}</th><th class="num">${fat?"Mês: por fora":"—"}</th></tr>${linhas}</table></div>
+  <div class="small muted">Alíquotas efetivas no teto de cada faixa (abaixo do teto, a efetiva é um pouco menor). "Por fora" sem créditos: com compras de fornecedores do regime regular, os créditos reduzem a CBS/IBS a pagar (use a calculadora). 6ª faixa: acima de R$ 3,6 milhões o ${T.loc} sai do DAS e é pago à parte.${st.anexo==="IV"?" Anexo IV: a contribuição patronal (CPP) é paga fora do DAS.":""}</div>
+  <div class="card small" style="margin-top:10px"><b>Como ler</b><ul style="margin:6px 0 0 18px;padding:0">
+   <li><b>Dentro do DAS:</b> nada muda na guia. O cliente que compra de vocês (se for empresa) pode aproveitar como crédito só a CBS/IBS que está dentro do DAS (coluna "CBS+IBS dentro do DAS").</li>
+   <li><b>Por fora do DAS:</b> a guia fica menor, mas a CBS/IBS por fora é bem maior. Costuma compensar só para quem vende para empresas que exigem crédito integral, ou para quem compra muito com crédito.</li>
+   <li><b>Quando decidir:</b> no 1º semestre de 2027 fica tudo dentro do DAS; a opção para o 2º semestre é em março de 2027.</li></ul></div>
+  <details class="card small"><summary><b>Fontes</b></summary><ul class="legal">${SN27_FONTES.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></details>`;
+}
+function snTabPdfHtml(){
+  const st=S.snTab,T=SN27[st.anexo],red=(+st.red||0)/100,fat=+st.fat||0;
+  const rows=SN27_LIM.map((lim,f)=>{const a=sn27Aliq(st.anexo,lim),dentro=a.cbs+a.ibs,fora=(CBS27+IBS27)*(1-red),totF=a.ef-dentro+fora;
+    return `<tr><td>${f+1}ª faixa — até ${brl(lim)}</td><td class="num">${pct(a.ef,2)}</td><td class="num">${pct(dentro,2)}</td><td class="num">${pct(totF,2)}</td>${fat?`<td class="num">${brl2(fat*a.ef)}</td><td class="num">${brl2(fat*totF)}</td>`:""}</tr>`}).join("");
+  return `<h1>Simples Nacional em 2027: quanto fica o imposto</h1><div class="muted">${esc(T.nome)}${red?` · redução de ${st.red}% da reforma (vale só por fora do DAS)`:""}</div>
+  <p>Em 2027 o DAS continua praticamente igual: a parte que era PIS/Cofins passa a se chamar CBS e entra uma pequena parte de IBS. Quem optar por pagar IBS/CBS por fora do DAS tira essa parte da guia e paga CBS de ${pct(CBS27*(1-red),2)} e IBS de ${pct(IBS27*(1-red),2)} sobre o faturamento, descontando os créditos das compras. A cobrança dos novos tributos começa em 01/03/2027.</p>
+  <table><tr><th>Receita dos últimos 12 meses</th><th class="num">DAS em 2027 (alíquota efetiva)</th><th class="num">Dentro do DAS, quanto é CBS+IBS</th><th class="num">Total se optar por fora (sem créditos)</th>${fat?`<th class="num">Faturamento de ${brl(fat)}: dentro</th><th class="num">por fora</th>`:""}</tr>${rows}</table>
+  <p class="muted">Alíquotas efetivas no teto de cada faixa. Para quem vende para pessoas físicas e compra pouco de fornecedores com crédito, ficar dentro do DAS tende a ser mais barato. A opção para o 2º semestre de 2027 é em março: fale com a Aquarela antes de decidir.</p>
+  <p class="muted"><b>Fontes:</b> ${SN27_FONTES.map(esc).join(" · ")}</p>`;
+}
+/* ---------- Calculadora (Tributação) ---------- */
+function vSn27(){
+  const o=sn27Estado(),r=sn27Calc(o);
+  const inp=(k,l,ph="")=>`<label>${l}<input type="number" step="any" data-sn27="${k}" value="${esc(o[k])}" placeholder="${ph}"></label>`;
+  return `<h1>Calculadora: Simples 2027 — IBS/CBS dentro ou fora do DAS</h1>
+  <div class="bar"><button class="btn" data-act="sn27Sair">← Voltar à tributação</button>${o.cliente?`<span class="small muted">Dados de ${esc(o.cliente)} (pode ajustar; nada é gravado)</span>`:`<span class="small muted">Consulta livre: nada é gravado.</span>`}<span class="grow"></span><button class="btn" data-act="nav" data-v="snTabela">Tabela por faixa</button><button class="btn" data-act="sn27Pdf">PDF</button></div>
+  <div class="card"><div class="form c4">
+   <label>Anexo<select data-sn27="anexo">${Object.entries(SN27).map(([k,v])=>`<option value="${k}" ${o.anexo===k?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></label>
+   ${inp("rbt","Receita bruta 12 meses — RBT12 (R$)","define a faixa")}${inp("fat","Faturamento do mês (R$)","ex.: 15000")}
+   <label>Redução da reforma (só por fora)<select data-sn27="red"><option value="" ${!o.red?"selected":""}>Sem redução</option><option value="30" ${o.red==="30"?"selected":""}>30% — profissões intelectuais regulamentadas</option><option value="60" ${o.red==="60"?"selected":""}>60% — saúde (ex.: psicologia)</option></select></label>
+   ${inp("compras","Compras do mês com crédito de IBS/CBS (R$)","fornecedores do regime regular")}${inp("cred","Crédito médio das compras (%)","10,5 = regime regular")}
+   ${inp("b2b","Parte do faturamento vendida a empresas (%)","para o crédito do cliente")}</div>
+   <div class="small muted" style="margin-top:6px">Anexo V com Fator R (folha ÷ receita) de 28% ou mais: use o Anexo III. A redução de 30% exige os requisitos do art. 127 da LC 214; a de 60% vale para os serviços de saúde do Anexo III da LC 214.</div></div>
+  <div id="sn27Res">${sn27Res(o,r)}</div>
+  <details class="card small"><summary><b>Fontes e premissas</b></summary><ul class="legal">${SN27_FONTES.map(f=>`<li>${esc(f)}</li>`).join("")}<li>Créditos: valor das compras × crédito médio informado, divididos entre CBS e IBS na proporção 10,4/0,1. Crédito maior que o débito vira saldo credor (não somado aqui). Fornecedores do Simples dão crédito menor (o que está dentro do DAS deles).</li><li>Não considera retenções, exportação, ST/monofásicos, ISS fixo, sublimite estadual nem regimes específicos.</li></ul></details>`;
+}
+function sn27Res(o,r){
+  if(!(+o.fat>0))return `<div class="alert info">Informe o faturamento do mês (e a receita dos 12 meses para a faixa).</div>`;
+  if(!r)return `<div class="alert warn">Receita acima de R$ 4,8 milhões: fora do Simples.</div>`;
+  const b2b=Math.min(100,Math.max(0,+o.b2b||0))/100,dif=r.totF-r.totD,melhor=dif>0?"dentro":"fora";
+  const L=(t,a,b,cl="")=>`<tr class="${cl}"><td>${t}</td><td class="num">${a}</td><td class="num">${b}</td></tr>`;
+  return `<div class="tw"><table class="simt"><tr><th>No mês</th><th class="num">Dentro do DAS</th><th class="num">Por fora do DAS</th></tr>
+   ${L(`DAS (faixa ${r.f+1}, efetiva ${pct(r.ef,2)})`,brl2(r.das),brl2(r.dasF))}
+   ${L("· dos quais CBS no DAS",brl2(r.cbsD),"—")}${L("· dos quais IBS no DAS",brl2(r.ibsD),"—")}
+   ${L(`CBS por fora (${pct(CBS27*(1-r.red/100),2)})`,"—",`${brl2(r.debCBS)}${r.credCBS?` − créditos ${brl2(r.credCBS)}`:""} = <b>${brl2(r.cbsF)}</b>`)}
+   ${L(`IBS por fora (${pct(IBS27*(1-r.red/100),2)})`,"—",`${brl2(r.debIBS)}${r.credIBS?` − créditos ${brl2(r.credIBS)}`:""} = <b>${brl2(r.ibsF)}</b>`)}
+   ${L("<b>Total a pagar</b>",`<b>${brl2(r.totD)}</b> (${pct(r.totD/r.fat,2)})`,`<b>${brl2(r.totF)}</b> (${pct(r.totF/r.fat,2)})`,"best")}
+   ${L("Crédito que o cliente-empresa aproveita",`${brl2(r.credCliD*b2b||0)}${b2b?"":" (informe % vendido a empresas)"} <div class="small muted">${pct(r.cbs+r.ibs,2)} das vendas</div>`,`${brl2(r.credCliF*b2b||0)} <div class="small muted">${pct((CBS27+IBS27)*(1-r.red/100),2)} das vendas</div>`)}</table></div>
+   <div class="alert ${melhor==="dentro"?"ok":"warn"}">${melhor==="dentro"?`<b>Dentro do DAS é ${brl2(Math.abs(dif))} mais barato neste mês</b> (${brl2(Math.abs(dif)*12)} em 12 meses no mesmo ritmo).`:`<b>Por fora do DAS fica ${brl2(Math.abs(dif))} mais barato neste mês</b>, graças aos créditos das compras.`}
+   ${b2b?` Para quem compra de vocês, por fora gera ${brl2((r.credCliF-r.credCliD)*b2b)} a mais de crédito no mês: só vale se isso pesar na negociação com clientes empresas.`:""}${r.saldo?` Créditos maiores que o débito: saldo credor de ${brl2(r.saldo)}.`:""}</div>
+   <div class="small muted">CBS e IBS por fora valem a partir de 01/03/2027 (acordo homologado no STF; vai a referendo do Plenário). No 1º semestre de 2027 nenhum cliente optou por fora; a opção para o 2º semestre é em março de 2027.${r.f===5?` Acima de R$ 3,6 milhões o ${SN27[o.anexo].loc} sai do DAS e é pago à parte (não incluído).`:""}${o.anexo==="IV"?" Anexo IV: CPP paga fora do DAS (não incluída).":""}</div>`;
+}
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.dataset.sn27){const o=sn27Estado();o[t.dataset.sn27]=t.value;const d=$("#sn27Res");if(d)d.innerHTML=sn27Res(o,sn27Calc(o));return}
+  if(t.dataset.sntab){S.snTab[t.dataset.sntab]=t.value;if(t.tagName==="SELECT")render();else{clearTimeout(S.snTabT);S.snTabT=setTimeout(()=>{const a=document.activeElement;render();const n=$(`[data-sntab="${t.dataset.sntab}"]`);if(n&&a===t){n.focus();n.setSelectionRange?.(n.value.length,n.value.length)}},500)}}
+});
+Object.assign(ACT,{
+  sn27Abrir(){S.sn27=null;S.simModo="sn27";S.view="tributacao";render();scrollTo(0,0)},
+  sn27Sair(){S.simModo=S.sim?.clienteId?"cliente":"cliente";render()},
+  snTabPdf(){imprimir("Simples Nacional 2027 — IBS e CBS",snTabPdfHtml())},
+  sn27Pdf(){const o=sn27Estado(),r=sn27Calc(o);if(!r||!(+o.fat>0)){toast("Informe o faturamento do mês.");return}
+    imprimir("Simples 2027 — dentro ou fora do DAS",`<h1>Simples Nacional 2027: IBS e CBS dentro ou fora do DAS</h1><div class="muted">${esc(o.cliente||"Simulação")} · ${esc(SN27[o.anexo].nome)} · RBT12 ${brl(+o.rbt||0)} · faturamento do mês ${brl2(r.fat)}${r.red?` · redução de ${r.red}% (só por fora)`:""}</div>${$("#sn27Res")?.innerHTML||""}<p class="muted"><b>Fontes:</b> ${SN27_FONTES.map(esc).join(" · ")}</p>`)}
 });
 
 /* =====================================================================

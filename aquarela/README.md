@@ -130,6 +130,24 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Simples Nacional 2027: IBS e CBS dentro ou fora do DAS
+
+- **Tabela** (Informativos → 📊 Simples 2027: IBS/CBS no DAS): para cada anexo (I a V) e faixa, mostra:
+  - a alíquota efetiva de hoje e a de 2027 no DAS;
+  - quanto dela é CBS e IBS;
+  - o DAS sem CBS e IBS;
+  - a CBS e o IBS por fora (10,4% + 0,1%, com a redução de 30% ou 60% quando houver);
+  - o total por fora sem créditos.
+
+  Há um exemplo em reais para o faturamento do mês e um botão de **PDF para enviar ao cliente**.
+- **Calculadora** (Tributação → Simples 2027: dentro ou fora do DAS): a partir do anexo, da RBT12, do faturamento do mês, das compras com crédito, do crédito médio e da parte vendida a empresas, compara o total a pagar dentro e fora do DAS e o crédito que o cliente-empresa aproveita. Vem preenchida com os dados do cliente escolhido e não grava nada.
+- **Fontes:**
+  - LC 214/2025, art. 519 e Anexos XVIII a XXII (redação da LC 227/2026), lidos no Planalto;
+  - Resolução do Senado 61/2026 (CBS de referência de 10,5%; 10,4% + IBS de 0,1% em 2027–2028);
+  - LC 214, art. 41 (opção pelo regime regular);
+  - acordo homologado no STF em 21/12/2026 (cobrança a partir de 01/03/2027, sujeita a referendo).
+- **Limitações:** a calculadora não considera retenções, exportação, ST/monofásicos, ISS fixo, sublimite estadual nem regimes específicos.
+
 ## Informativos: rascunho, sugestões e descartadas
 
 - **Rascunho fora da revisão:** o botão **Tirar da revisão** não apaga o informativo. Ele volta para as **sugestões da semana** com as edições feitas, marcado como "voltou da revisão", e o botão vira **Retomar rascunho**. Um rascunho criado do zero no painel também volta, marcado como "criado no painel".
