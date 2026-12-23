@@ -2993,7 +2993,7 @@ function comPadrao(tipo,e){
   if(tipo==="agradecimento"&&e?.prof){const p=e.prof;return {tema:"agradecimento",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg}}
   return {tema:"agradecimento",kicker:"Gratidão",titulo:"Obrigada!",icone:"💜",mensagem:`Obrigada por confiar à ${nome} a contabilidade da sua empresa. É uma alegria crescer junto com você!`};
 }
-function comLegenda(o){return `${o.icone?o.icone+" ":""}${o.titulo}\n\n${o.mensagem||""}${o.para?"\n\n"+o.para:""}${o.aviso?"\n\n🕒 "+o.aviso:""}\n\nCom carinho,\nEquipe ${cfg().nome||"Aquarela"}`}
+function comLegenda(o){return `${o.icone?o.icone+" ":""}${o.titulo}\n\n${o.mensagem||""}${o.para?"\n\n"+o.para:""}${o.aviso?"\n\n🕒 "+o.aviso:""}\n\nCom carinho 💜`}
 function comAbrir(tipo,e){
   const p=comPadrao(tipo,e),av=comCfg().aviso||{};
   COM.atual={k:e?.k||`livre:${tipo}`,tipo,nome:e?.nome||COM_TIPOS[tipo],data:e?.data||""};COM.foto=null;COM.seed=1+Math.floor(Math.random()*9999);
@@ -3262,7 +3262,7 @@ function arteClassica(o){
       y+=h+18}
     if(festivo){let s3=K(st?70:60);const fe=o.fecho||"Nossa gratidão por mais um ano de parceria!";x.font=`400 ${s3}px ${FS}`;while(x.measureText(fe).width>PW+40&&s3>36){s3-=3;x.font=`400 ${s3}px ${FS}`}
       if(!medir){x.fillStyle=tinta;x.fillText(fe,W/2,y+s3*.9)}y+=s3*1.15}
-    const ass=o.assinatura||(sociasInf().length?`Com carinho, ${retroAss()}`:"");
+    const ass=o.assinatura||"Com carinho";
     if(ass){x.font=`italic 600 ${K(st?32:28)}px ${FP}`;if(!medir){x.fillStyle=noite?CL.ouroClaro:CL.ouro;x.fillText(ass,W/2,y+30)}y+=44}
     x.font=`600 ${st?26:23}px ${FT}`;if(!medir){x.fillStyle=noite?"rgba(253,246,227,.8)":rgba(CL.tinta,.75);x.fillText([insta(),cfg().zap?"WhatsApp "+cfg().zap:""].filter(Boolean).join("  ·  "),W/2,y+28)}y+=36;
     return y-y0};
@@ -3323,7 +3323,7 @@ function retroSlides(c,ano,op){
     if(t==="fim"){logo(x,"logo-branco",M-10,130,130);let y=titulo(x,"Obrigada por crescer com a gente",500,130);y+=40;x.fillStyle=A2.ouro;x.fillRect(M,y,120,10);y+=70;
       x.font=`400 42px ${FT}`;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,c?`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`:`Que ${ano+1} venha com ainda mais conquistas para todos vocês. Seguimos juntas, cada vez mais perto.`,`400 42px ${FT}`,larg).forEach(l=>{y+=60;x.fillText(l,M,y)});
       if(op.pergunta){y+=80;const ls=a2Linhas(x,(c?"Responda esta mensagem: ":"Conta pra gente: ")+op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1),`800 38px ${FT}`,larg-80),h=ls.length*52+70;x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,34);x.fill();x.fillStyle=A2.roxo;x.font=`800 38px ${FT}`;ls.forEach((l,j)=>x.fillText(l,M+40,y+64+j*52))}
-      x.font=`700 36px ${FT}`;x.fillStyle="#fff";x.fillText(`Com carinho, ${ass}`,M,H-210)}
+      x.font=`700 36px ${FT}`;x.fillStyle="#fff";x.fillText("Com carinho",M,H-210)}
     rod(x);out.push(k)});
   return out;
 }
@@ -3346,7 +3346,7 @@ function retroUnica(c,ano,op){
   // cartão de boas festas
   const yc=Math.max(y+36,H-250),hc=130;x.fillStyle="#fff";x.beginPath();x.roundRect(M,yc,larg,hc,30);x.fill();
   x.textAlign="center";const fz=a2Ajuste(x,`Feliz Natal e um próspero ${ano+1}!`,900,FD,larg-80,52,34,1);x.font=`900 ${fz.s}px ${FD}`;x.fillStyle=A2.roxo;x.fillText(fz.l[0],W/2,yc+hc/2+fz.s*.35);
-  x.font=`700 26px ${FT}`;x.fillStyle="rgba(255,255,255,.9)";x.fillText(`Com carinho, ${retroAss()}  ·  ${insta()}`,W/2,H-50);x.textAlign="left";
+  x.font=`700 26px ${FT}`;x.fillStyle="rgba(255,255,255,.9)";x.fillText(`Com carinho  ·  ${insta()}`,W/2,H-50);x.textAlign="left";
   return k;
 }
 function retroClassica(c,ano,op){
@@ -3357,8 +3357,8 @@ function retroClassica(c,ano,op){
 }
 function retroZap(c,ano,op,unica){
   const ass=retroAss();
-  if(!c)return `Oi! 💜 Preparamos uma retrospectiva de ${ano} com muito carinho para agradecer por cada conquista que vivemos juntos este ano.\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨\n\nFeliz Natal e um próspero ${ano+1}!${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
-  return `Oi! 💜 Preparamos uma retrospectiva de ${ano} da ${nomeCli(c)}${op.cresc&&op.usarCresc?`: um ano de crescimento (+${op.cresc.pct}% no faturamento)`:""}. Que orgulho caminhar com vocês!\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨${unica?`\n\nFeliz Natal e um próspero ${ano+1}!`:""}${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
+  if(!c)return `Oi! 💜 Preparamos uma retrospectiva de ${ano} com muito carinho para agradecer por cada conquista que vivemos juntos este ano.\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨\n\nFeliz Natal e um próspero ${ano+1}!${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho 💜`;
+  return `Oi! 💜 Preparamos uma retrospectiva de ${ano} da ${nomeCli(c)}${op.cresc&&op.usarCresc?`: um ano de crescimento (+${op.cresc.pct}% no faturamento)`:""}. Que orgulho caminhar com vocês!\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨${unica?`\n\nFeliz Natal e um próspero ${ano+1}!`:""}${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho 💜`;
 }
 function retroAbrir(cid,fmt){
   const ano=new Date().getMonth()>=9?new Date().getFullYear():new Date().getFullYear()-1;
