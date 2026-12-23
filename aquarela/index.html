@@ -2882,7 +2882,7 @@ function comRng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;
 function rgba(hex,a){const h=hex.replace("#",""),n=parseInt(h.length===3?h.split("").map(c=>c+c).join(""):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 const COM_TEMAS={
   natal:{fundo:"#fbf7f0",manchas:["#1f6b4f","#b93f4f","#d8b25a","#2f8a63","#8c2a3c"],tit:"#1d4b39",txt:"#3b2f2f",acento:"#b93f4f",deco:"natal"},
-  festas:{fundo:"#fbf6ef",manchas:["#1f6b4f","#b93f4f","#d8b25a","#643962","#3c427b"],tit:"#4a2a55",txt:"#3b2f3f",acento:"#b0842f",deco:"brilhos"},
+  festas:{fundo:"#fbf6ef",manchas:["#1f6b4f","#b93f4f","#d8b25a","#643962","#3c427b"],tit:"#4a2a55",txt:"#3b2f3f",acento:"#b0842f",deco:"festas"},
   anonovo:{fundo:"#191b36",manchas:["#3c427b","#643962","#b93f4f","#d8b25a","#2c5d8a"],tit:"#ffffff",txt:"#efe9f7",acento:"#e6c36a",deco:"fogos",escuro:true},
   feriado:{fundo:"#fbf8f4",manchas:["#3c427b","#643962","#b93f4f","#7fa7c9","#e0a96d"],tit:"#3c2a4d",txt:"#33303a",acento:"#643962",deco:"suave"},
   profissao:{fundo:"#fbf8f4",manchas:["#643962","#b93f4f","#3c427b","#e0a96d","#6fa3a0"],tit:"#4a2a55",txt:"#33303a",acento:"#b93f4f",deco:"suave"},
@@ -2902,6 +2902,7 @@ function comMancha(x,cx,cy,r,cor,R,a){
 function comEstrela(x,cx,cy,r,pontas,cor,interno){x.beginPath();for(let i=0;i<pontas*2;i++){const a=i*Math.PI/pontas-Math.PI/2,d=i%2?r*(interno||.45):r;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.closePath();x.fillStyle=cor;x.fill()}
 function comCoracao(x,cx,cy,s,cor){x.beginPath();x.moveTo(cx,cy+s*.3);x.bezierCurveTo(cx-s,cy-s*.4,cx-s*.45,cy-s*1.05,cx,cy-s*.45);x.bezierCurveTo(cx+s*.45,cy-s*1.05,cx+s,cy-s*.4,cx,cy+s*.3);x.fillStyle=cor;x.fill()}
 function comDeco(x,T,W,H,R,zona){
+  if(T.deco==="festas"){comDeco(x,{...T,deco:"natal"},W,H,R,zona);comDeco(x,{...T,deco:"brilhos"},W,H,R,zona);return}
   const fora=(px,py)=>!(px>zona.x0&&px<zona.x1&&py>zona.y0&&py<zona.y1);
   const pontos=(n,f)=>{let k=0,t=0;while(k<n&&t<n*20){t++;const px=R()*W,py=R()*H;if(fora(px,py)){f(px,py);k++}}};
   if(T.deco==="natal"){
@@ -2986,7 +2987,7 @@ function comPadrao(tipo,e){
   const ano=new Date().getMonth()>=9?new Date().getFullYear()+1:new Date().getFullYear(),nome=cfg().nome||"Aquarela";
   if(tipo==="natal")return {tema:"natal",kicker:"Boas festas",titulo:"Feliz Natal",icone:"🎄",mensagem:`Que o Natal traga paz, saúde e encontros especiais. Obrigada pela confiança de caminhar com a gente este ano!`};
   if(tipo==="anonovo")return {tema:"anonovo",kicker:"Feliz Ano Novo",titulo:`Feliz ${e?.data?.slice(0,4)||ano}!`,icone:"🥂",mensagem:"Que o novo ano venha com projetos realizados, boas conquistas e muita prosperidade. Seguimos juntos!"};
-  if(tipo==="festas")return {tema:"festas",kicker:`Natal e ${ano}`,titulo:"Boas Festas!",icone:"✨",mensagem:`Que o Natal e o Ano Novo sejam cheios de paz, saúde e conquistas. Obrigada por estar com a ${nome} em mais um ano!`};
+  if(tipo==="festas")return {tema:"festas",kicker:`Feliz Natal · Feliz ${ano}`,titulo:"Boas Festas!",icone:"🎄🥂",mensagem:`Que o Natal e o Ano Novo sejam cheios de paz, saúde e conquistas. Obrigada por estar com a ${nome} em mais um ano!`};
   if(tipo==="feriado"){const n=e?.nome||"Feriado";return {tema:"feriado",kicker:e?`${comDM(e.data)} · ${comSemana(e.data)}`:"Aviso",titulo:n,icone:"",mensagem:e?(COM_MSG_FER[n]||"Aproveite o feriado para descansar e recarregar as energias."):"Confira nosso funcionamento nos próximos dias."}}
   if(tipo==="profissao"&&e?.prof){const p=e.prof;return {tema:"profissao",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg,para:e.clientes?.length===1?`Com carinho, para ${nomeCli(e.clientes[0])}`:""}}
   if(tipo==="agradecimento"&&e?.prof){const p=e.prof;return {tema:"agradecimento",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg}}
@@ -3070,7 +3071,23 @@ function a2Icone(x,tipo,cx,cy,s,cor){x.save();x.strokeStyle=cor;x.fillStyle=cor;
   x.restore()}
 function a2Brilho(x,cx,cy,r,cor){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,d=i%2?r*.22:r;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.closePath();x.fillStyle=cor;x.fill()}
 // peça central desenhada (sem emoji): árvore geométrica, ano/data vazados, coração em linha
+function a2Festas(x,X,Y,W,H,cor,ano,seed){
+  // Natal (árvore geométrica) + Ano Novo (ano vazado com fogos), numa peça só
+  x.save();const R=comRng(seed||4);
+  const tw=Math.min(W*.32,H*.85),cx=X+tw/2;x.strokeStyle=cor;x.lineWidth=Math.max(4,H*.025);x.lineJoin="round";x.lineCap="round";
+  for(let i=0;i<3;i++){const y0=Y+H*.12+i*H*.22,y1=y0+H*.32,w=tw*(.45+i*.27);x.beginPath();x.moveTo(cx,y0);x.lineTo(cx-w/2,y1);x.lineTo(cx+w/2,y1);x.closePath();x.stroke()}
+  x.beginPath();x.moveTo(cx,Y+H*.98);x.lineTo(cx,Y+H*.88);x.stroke();a2Brilho(x,cx,Y+H*.07,H*.1,cor);
+  for(let i=0;i<9;i++){x.beginPath();x.arc(cx+(R()-.5)*tw*.55,Y+H*.32+R()*H*.48,3+R()*4,0,7);x.fillStyle=i%2?cor:"rgba(255,255,255,.85)";x.fill()}
+  const ax=X+tw+W*.07,aw=X+W-ax,txt=String(ano);let s=H*.72;x.font=`900 ${s}px ${FD}`;while(x.measureText(txt).width>aw&&s>40){s-=4;x.font=`900 ${s}px ${FD}`}
+  const tw2=x.measureText(txt).width,base=Y+H*.95;x.lineWidth=Math.max(3,s*.025);x.strokeText(txt,ax,base);
+  const fx=ax+tw2*.78,fy=Y+H*.17,n=18;
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r0=H*.03,r1=H*(.12+R()*.04);x.lineWidth=3;x.beginPath();x.moveTo(fx+Math.cos(a)*r0,fy+Math.sin(a)*r0);x.lineTo(fx+Math.cos(a)*r1,fy+Math.sin(a)*r1);x.stroke();
+    x.beginPath();x.arc(fx+Math.cos(a)*(r1+7),fy+Math.sin(a)*(r1+7),2.5,0,7);x.fillStyle="rgba(255,246,216,.95)";x.fill()}
+  a2Brilho(x,ax-6,base-s*.86,s*.09,cor);
+  x.restore();
+}
 function a2Centro(x,o,X,Y,W,H,cor,escuro){
+  if(o.tema==="festas"){a2Festas(x,X,Y,W,H,cor,a2Grande(o)||new Date().getFullYear()+1,o.seed);return}
   x.save();
   if(o.tema==="natal"){
     const cx=X+W/2,topo=Y,base=Y+H,larg=Math.min(W,H*.8);x.strokeStyle=cor;x.lineWidth=7;x.lineJoin="round";
@@ -3155,73 +3172,108 @@ function retroCrescimento(c,ano){
   return pct!==null&&pct>=.03?{pct:Math.round(pct*100),base}:null;
 }
 function retroSugestao(c,ano){
+  if(!c){ // genérica: para todos os clientes e para o Instagram
+    const infs=Object.values(S.d.informativos).filter(i=>i.conferidoPor&&String(i.criadoEm||"").startsWith(String(ano))).map(i=>String(i.titulo||"").trim()).filter(t=>t&&t.length<=80).slice(0,3);
+    return {cresc:null,marcos:infs.length?infs:["Muitas mudanças na legislação, e a gente acompanhou cada uma de perto por você"],
+      novidades:["Atendimento ainda mais próximo, com contato direto com a sua contadora","Informativos sobre a Reforma Tributária e o que muda para a sua empresa","Novidades a partir de janeiro: fique de olho!"],
+      pergunta:`Qual foi a maior conquista da sua empresa em ${ano}?`};
+  }
   const cr=retroCrescimento(c,ano),marcos=[];
   if(temProx(c))marcos.push(`Planejou a mudança para o ${REGIMES[c.proxRegime]||c.proxRegime} a partir de ${ymTxt(c.proxDesde)}`);
   Object.values(S.d.demandas).filter(d=>d.clienteId===c.id&&d.status==="resolvida"&&String(d.recebido||d.criadoEm||"").startsWith(String(ano))).slice(0,3).forEach(d=>marcos.push(d.assunto));
   return {cresc:cr,marcos,novidades:["Atendimento ainda mais próximo, com contato direto com a sua contadora","Informativos sobre a Reforma Tributária e o que muda para a sua empresa","Novidades a partir de janeiro: fique de olho!"],
     pergunta:`Qual foi a maior conquista da sua empresa em ${ano}?`};
 }
+const retroAss=()=>sociasInf().map(s=>primeiro(s.id)).join(" e ");
 function retroSlides(c,ano,op){
-  const W=1080,H=1920,M=96,larg=W-M*2,out=[],nome=nomeCli(c),ass=sociasInf().map(s=>primeiro(s.id)).join(" e ");
+  const W=1080,H=1920,M=96,larg=W-M*2,out=[],nome=c?nomeCli(c):"",ass=retroAss();
   const telas=["capa",...(op.cresc&&op.usarCresc?["cresc"]:[]),...(op.marcos.length?["marcos"]:[]),...(op.novidades.length?["novidades"]:[]),"fim"],tot=telas.length;
   const novo=i=>{const k=document.createElement("canvas");k.width=W;k.height=H;const x=k.getContext("2d");x.fillStyle=a2Grad(x,W,H);x.fillRect(0,0,W,H);
     for(let j=0;j<tot;j++){x.fillStyle=j<=i?"#fff":"rgba(255,255,255,.3)";x.beginPath();x.roundRect(M+j*(larg/tot),70,larg/tot-12,8,4);x.fill()}return [k,x]};
   const rod=x=>{x.font=`700 30px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(insta(),M,H-120)};
   const titulo=(x,t,y,max)=>{const r=a2Ajuste(x,t,900,FD,larg,max||110,64,4);x.font=`900 ${r.s}px ${FD}`;x.fillStyle="#fff";r.l.forEach(l=>{y+=r.s;x.fillText(l,M,y)});return y};
-  const cartoes=(x,itens,y,simb)=>{for(const t of itens){const ls=a2Linhas(x,t,`600 40px ${FT}`,larg-190),h=Math.max(150,ls.length*54+64);
+  const cartoes=(x,itens,y)=>{for(const t of itens){const ls=a2Linhas(x,t,`600 40px ${FT}`,larg-190),h=Math.max(150,ls.length*54+64);
     x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,larg,h,30);x.fill();a2Brilho(x,M+80,y+h/2,34,A2.ouro);
     x.fillStyle="#fff";x.font=`600 40px ${FT}`;ls.forEach((l,i)=>x.fillText(l,M+160,y+h/2-(ls.length-1)*27+14+i*54));y+=h+28}return y};
   telas.forEach((t,i)=>{const [k,x]=novo(i);
     if(t==="capa"){logo(x,"logo-branco",M-10,130,130);x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=80;x.beginPath();x.arc(W,700,420,0,7);x.stroke();
       let s=560;x.font=`900 ${s}px ${FD}`;while(x.measureText(String(ano)).width>larg+20){s-=10;x.font=`900 ${s}px ${FD}`}
       x.lineWidth=10;x.strokeStyle=A2.ouro;x.strokeText(String(ano),M-10,520+s*.75);a2Brilho(x,W-M-30,560,60,A2.ouro);
-      let y=titulo(x,"Um ano de conquistas",520+s*.9+40,120);y+=50;a2Pill(x,nome,M,y,{bg:"#fff",cor:A2.roxo,tam:32});
+      let y=titulo(x,c?"Um ano de conquistas":"Um ano de conquistas, juntos",520+s*.9+40,120);y+=50;a2Pill(x,c?nome:"Obrigada a cada cliente",M,y,{bg:"#fff",cor:A2.roxo,tam:32});
       x.font=`600 32px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText("toque para ver →",M,H-200)}
     if(t==="cresc"){let y=330;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano}, SUA EMPRESA CRESCEU`,M,y);
       let s=400;const num="+"+op.cresc.pct+"%";x.font=`900 ${s}px ${FD}`;while(x.measureText(num).width>larg&&s>140){s-=10;x.font=`900 ${s}px ${FD}`}x.fillStyle="#fff";x.fillText(num,M-12,y+s*.9);y+=s*.9+60;
       x.font=`800 60px ${FD}`;x.fillText("no faturamento",M,y+20);x.font=`400 36px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(`(${op.cresc.base})`,M,y+80);y+=200;
       x.font=`400 44px ${FT}`;x.fillStyle="#fff";a2Linhas(x,"Que orgulho acompanhar esse crescimento de perto!",`400 44px ${FT}`,larg).forEach(l=>{y+=62;x.fillText(l,M,y)})}
-    if(t==="marcos"){let y=titulo(x,"Os marcos do seu ano",330);y+=70;cartoes(x,op.marcos,y)}
+    if(t==="marcos"){let y=titulo(x,c?"Os marcos do seu ano":`O que marcou ${ano}`,330);y+=70;cartoes(x,op.marcos,y)}
     if(t==="novidades"){let y=300;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,M,y);y=titulo(x,"O que vem por aí",y+20);y+=70;cartoes(x,op.novidades,y)}
     if(t==="fim"){logo(x,"logo-branco",M-10,130,130);let y=titulo(x,"Obrigada por crescer com a gente",500,130);y+=40;x.fillStyle=A2.ouro;x.fillRect(M,y,120,10);y+=70;
-      x.font=`400 42px ${FT}`;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`,`400 42px ${FT}`,larg).forEach(l=>{y+=60;x.fillText(l,M,y)});
-      if(op.pergunta){y+=80;const ls=a2Linhas(x,"Responda esta mensagem: "+op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1),`800 38px ${FT}`,larg-80),h=ls.length*52+70;x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,34);x.fill();x.fillStyle=A2.roxo;x.font=`800 38px ${FT}`;ls.forEach((l,j)=>x.fillText(l,M+40,y+64+j*52))}
+      x.font=`400 42px ${FT}`;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,c?`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`:`Que ${ano+1} venha com ainda mais conquistas para todos vocês. Seguimos juntas, cada vez mais perto.`,`400 42px ${FT}`,larg).forEach(l=>{y+=60;x.fillText(l,M,y)});
+      if(op.pergunta){y+=80;const ls=a2Linhas(x,(c?"Responda esta mensagem: ":"Conta pra gente: ")+op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1),`800 38px ${FT}`,larg-80),h=ls.length*52+70;x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,34);x.fill();x.fillStyle=A2.roxo;x.font=`800 38px ${FT}`;ls.forEach((l,j)=>x.fillText(l,M+40,y+64+j*52))}
       x.font=`700 36px ${FT}`;x.fillStyle="#fff";x.fillText(`Com carinho, ${ass}`,M,H-210)}
     rod(x);out.push(k)});
-  const zap=`Oi! 💜 Preparamos uma retrospectiva de ${ano} da ${nome}${op.cresc&&op.usarCresc?`: um ano de crescimento (+${op.cresc.pct}% no faturamento)`:""}. Que orgulho caminhar com vocês!\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
-  return {slides:out,zap};
+  return out;
 }
-function retroAbrir(cid){
+// imagem única (1080×1350) para enviar aos clientes: retrospectiva + Natal e Ano Novo
+function retroUnica(c,ano,op){
+  const W=1080,H=1350,M=80,larg=W-M*2,k=document.createElement("canvas");k.width=W;k.height=H;const x=k.getContext("2d"),nome=c?nomeCli(c):"";
+  x.fillStyle=a2Grad(x,W,H);x.fillRect(0,0,W,H);
+  x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=60;x.beginPath();x.arc(W+60,260,330,0,7);x.stroke();x.fillStyle="rgba(255,255,255,.05)";x.beginPath();x.arc(-140,H-200,380,0,7);x.fill();
+  logo(x,"logo-branco",M-8,56,100);
+  {const t=`RETROSPECTIVA ${ano}`;x.font=`800 24px ${FT}`;const w=x.measureText(t).width+24*1.7+t.length*3;a2Pill(x,t,W-M-w,80,{bg:"rgba(255,255,255,.14)",cor:"#fff",tam:24})}
+  a2Festas(x,M,180,larg,230,A2.ouro,ano+1,op.seed||4);
+  const tit=c?`${ano}: um ano de conquistas da ${nome}`:`Obrigada por um ${ano} de conquistas!`;
+  const bloco=(y,medir)=>{
+    const r=a2Ajuste(x,tit,900,FD,larg,84,50,3);x.font=`900 ${r.s}px ${FD}`;x.fillStyle="#fff";r.l.forEach(l=>{y+=r.s*1.02;if(!medir)x.fillText(l,M,y)});y+=24;
+    if(op.cresc&&op.usarCresc){y+=6;if(!medir)a2Pill(x,`+${op.cresc.pct}% no faturamento em ${ano}`,M,y,{bg:A2.ouro,cor:A2.tinta,tam:26});y+=68}
+    const fI=`600 32px ${FT}`;for(const t of op.marcos.slice(0,3)){const ls=a2Linhas(x,t,fI,larg-60);if(!medir){a2Brilho(x,M+16,y+22,16,A2.ouro);x.font=fI;x.fillStyle="#fff";ls.forEach((l,i)=>x.fillText(l,M+50,y+33+i*42))}y+=ls.length*42+18}
+    y+=10;const fN=`400 31px ${FT}`;a2Linhas(x,`Em ${ano+1}, ainda mais perto de você, com novidades a partir de janeiro.`,fN,larg).forEach(l=>{y+=42;if(!medir){x.font=fN;x.fillStyle="rgba(255,255,255,.9)";x.fillText(l,M,y)}});
+    return y};
+  const topo=440,lim=H-250-30,h=bloco(0,true);let y=bloco(topo+Math.max(0,(lim-topo-h)/2),false);
+  // cartão de boas festas
+  const yc=Math.max(y+36,H-250),hc=130;x.fillStyle="#fff";x.beginPath();x.roundRect(M,yc,larg,hc,30);x.fill();
+  x.textAlign="center";const fz=a2Ajuste(x,`Feliz Natal e um próspero ${ano+1}!`,900,FD,larg-80,52,34,1);x.font=`900 ${fz.s}px ${FD}`;x.fillStyle=A2.roxo;x.fillText(fz.l[0],W/2,yc+hc/2+fz.s*.35);
+  x.font=`700 26px ${FT}`;x.fillStyle="rgba(255,255,255,.9)";x.fillText(`Com carinho, ${retroAss()}  ·  ${insta()}`,W/2,H-50);x.textAlign="left";
+  return k;
+}
+function retroZap(c,ano,op,unica){
+  const ass=retroAss();
+  if(!c)return `Oi! 💜 Preparamos uma retrospectiva de ${ano} com muito carinho para agradecer por cada conquista que vivemos juntos este ano.\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨\n\nFeliz Natal e um próspero ${ano+1}!${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
+  return `Oi! 💜 Preparamos uma retrospectiva de ${ano} da ${nomeCli(c)}${op.cresc&&op.usarCresc?`: um ano de crescimento (+${op.cresc.pct}% no faturamento)`:""}. Que orgulho caminhar com vocês!\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨${unica?`\n\nFeliz Natal e um próspero ${ano+1}!`:""}${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
+}
+function retroAbrir(cid,fmt){
   const ano=new Date().getMonth()>=9?new Date().getFullYear():new Date().getFullYear()-1;
-  const cs=clientesAtivos(),c=S.d.clientes[cid]||cs[0];if(!c){toast("Cadastre um cliente primeiro.");return}
-  const sg=retroSugestao(c,ano);COM.retro={cid:c.id,ano,sg};
+  const cs=clientesAtivos(),c=cid&&cid!=="*"?S.d.clientes[cid]:null;
+  const sg=retroSugestao(c,ano);COM.retro={cid:c?.id||"*",ano,sg};fmt=fmt||"stories";
   abrirDlg(`Retrospectiva ${ano}`,`<div class="grid2" id="retroForm"><div class="form" style="align-content:start">
-    <label class="full">Cliente<select name="cli" data-retro-cli="1">${cs.map(x=>`<option value="${esc(x.id)}" ${x.id===c.id?"selected":""}>${esc(nomeCli(x))}</option>`).join("")}</select></label>
-    <div class="full small">${sg.cresc?`<label><span><input type="checkbox" name="usarCresc" checked> Mostrar crescimento de <b>+${sg.cresc.pct}%</b> no faturamento (${esc(sg.cresc.base)}, pelos recibos do PGDAS lidos)</span></label>`:`<span class="muted">Sem dados suficientes de faturamento para mostrar crescimento (o painel só mostra quando há meses comparáveis e o crescimento é positivo).</span>`}</div>
-    <label class="full">Marcos do cliente no ano (um por linha)<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
-    <label class="full">Novidades para ${ano+1} (um por linha)<textarea name="novidades" rows="4">${esc(sg.novidades.join("\n"))}</textarea></label>
+    <label>Para<select name="cli" data-retro-cli="1"><option value="*">Todos os clientes (genérica / Instagram)</option>${cs.map(x=>`<option value="${esc(x.id)}" ${x.id===c?.id?"selected":""}>${esc(nomeCli(x))}</option>`).join("")}</select></label>
+    <label>Formato<select name="fmt" data-retro-fmt="1"><option value="stories" ${fmt==="stories"?"selected":""}>Stories (várias telas)</option><option value="unica" ${fmt==="unica"?"selected":""}>Imagem única com Natal e Ano Novo</option></select></label>
+    <div class="full small">${sg.cresc?`<label><span><input type="checkbox" name="usarCresc" checked> Mostrar crescimento de <b>+${sg.cresc.pct}%</b> no faturamento (${esc(sg.cresc.base)}, pelos recibos do PGDAS lidos)</span></label>`:c?`<span class="muted">Sem dados suficientes de faturamento para mostrar crescimento (o painel só mostra quando há meses comparáveis e o crescimento é positivo).</span>`:`<span class="muted">Versão genérica: serve para todos os clientes e para os Stories da ${esc(cfg().nome||"Aquarela")}.</span>`}</div>
+    <label class="full">${c?"Marcos do cliente no ano":`O que marcou ${ano}`} (um por linha)<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
+    <label class="full">Novidades para ${ano+1} (um por linha; nas telas de Stories)<textarea name="novidades" rows="3">${esc(sg.novidades.join("\n"))}</textarea></label>
     <label class="full">Pergunta final<input name="pergunta" value="${esc(sg.pergunta)}"></label>
-    <div class="full small muted">Nada de entregas, prazos ou números do escritório: só o que é do cliente. Confira tudo antes de enviar.</div>
+    <div class="full small muted">Nada de entregas, prazos ou números do escritório. Confira tudo antes de enviar.</div>
    </div><div><div class="slides" id="retroImgs"></div><label class="small" style="display:block;margin-top:8px"><b>Mensagem para o WhatsApp</b><textarea id="retroZap" rows="7" style="width:100%"></textarea></label></div></div>`,
-   {wide:true,botoes:`<button class="btn" data-act="retroCopiar">Copiar mensagem</button><button class="btn pri" data-act="retroBaixar">Baixar / compartilhar as imagens</button>`});
+   {wide:true,botoes:`<button class="btn" data-act="retroCopiar">Copiar mensagem</button><button class="btn pri" data-act="retroBaixar">Baixar / compartilhar</button>`});
   retroPrev();
 }
 async function retroPrev(){
   const f=$("#retroForm");if(!f)return;await FONTES_OK;
-  const v=lerForm(f),c=S.d.clientes[v.cli],sg=COM.retro.sg,lin=t=>String(t||"").split("\n").map(s=>s.trim()).filter(Boolean).slice(0,4);
-  const r=retroSlides(c,COM.retro.ano,{cresc:sg.cresc,usarCresc:!!v.usarCresc,marcos:lin(v.marcos),novidades:lin(v.novidades),pergunta:v.pergunta});
-  DLG.slides={cs:r.slides,nome:`retrospectiva-${COM.retro.ano}-${nomeCli(c)}`};
-  $("#retroImgs").innerHTML=r.slides.map((k,i)=>`<img src="${k.toDataURL("image/png")}" alt="Tela ${i+1}">`).join("");
-  const z=$("#retroZap");if(!z.dataset.editada)z.value=r.zap;
+  const v=lerForm(f),c=v.cli==="*"?null:S.d.clientes[v.cli],sg=COM.retro.sg,ano=COM.retro.ano,lin=t=>String(t||"").split("\n").map(s=>s.trim()).filter(Boolean).slice(0,4);
+  const op={cresc:sg.cresc,usarCresc:!!v.usarCresc,marcos:lin(v.marcos),novidades:lin(v.novidades),pergunta:v.pergunta},unica=v.fmt==="unica";
+  const cs=unica?[retroUnica(c,ano,op)]:retroSlides(c,ano,op);
+  DLG.slides={cs,nome:`retrospectiva-${ano}-${c?nomeCli(c):"geral"}${unica?"-imagem":""}`};
+  $("#retroImgs").innerHTML=cs.map((k,i)=>`<img src="${k.toDataURL("image/png")}" alt="Imagem ${i+1}">`).join("");
+  const z=$("#retroZap");if(!z.dataset.editada)z.value=retroZap(c,ano,op,unica);
 }
 let retroT=0;
 document.addEventListener("input",e=>{const t=e.target;if(t.id==="retroZap"){t.dataset.editada="1";return}
-  if(t.closest?.("#retroForm")){if(t.dataset.retroCli){retroAbrir(t.value);return}clearTimeout(retroT);retroT=setTimeout(retroPrev,350)}});
+  if(t.closest?.("#retroForm")){if(t.dataset.retroCli){retroAbrir(t.value,$("#retroForm [name=fmt]")?.value);return}clearTimeout(retroT);retroT=setTimeout(retroPrev,t.dataset.retroFmt?0:350)}});
 Object.assign(ACT,{
-  retroNova(){retroAbrir(null)},
+  retroNova(){retroAbrir("*")},
   retroCopiar(){const t=$("#retroZap")?.value||"";navigator.clipboard?.writeText(t).then(()=>toast("Mensagem copiada."),()=>toast("Não foi possível copiar: selecione o texto e copie."))},
-  async retroBaixar(){if(!DLG.slides)return;await baixarSlides();const c=S.d.clientes[COM.retro.cid];
-    salvar(()=>DB.save("parametros","comemorativos",{feitos:{[`retro:${COM.retro.ano}:${c.id}`]:{por:S.me.email,em:agora(),titulo:`Retrospectiva ${COM.retro.ano}`}}},`gerou a retrospectiva ${COM.retro.ano} de ${nomeCli(c)}`,{clienteId:c.id})).catch(()=>{})}
+  async retroBaixar(){if(!DLG.slides)return;await baixarSlides();const cid=COM.retro.cid,c=S.d.clientes[cid];
+    salvar(()=>DB.save("parametros","comemorativos",{feitos:{[`retro:${COM.retro.ano}:${cid==="*"?"geral":cid}`]:{por:S.me.email,em:agora(),titulo:`Retrospectiva ${COM.retro.ano}`}}},`gerou a retrospectiva ${COM.retro.ano} ${c?"de "+nomeCli(c):"genérica"}`,c?{clienteId:c.id}:{})).catch(()=>{})}
 });
 
 /* =====================================================================
