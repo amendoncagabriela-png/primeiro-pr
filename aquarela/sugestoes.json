@@ -1,9 +1,30 @@
 {
  "formato": "aquarela-sugestoes-v1",
- "semana": "2026-12-10",
- "periodo": "edição especial: o que já vale em 2026 e o que muda em 2027 (pesquisa de 10/12/2026)",
- "geradoEm": "2026-12-11T18:00:00-03:00",
+ "semana": "2026-12-21",
+ "periodo": "21/12 a 23/12/2026 (alerta extra: adiamento da Reforma Tributária)",
+ "geradoEm": "2026-12-23T18:30:00-03:00",
  "sugestoes": [
+  {
+   "id": "2026-12-21-01",
+   "semana": "2026-12-21",
+   "prioridade": "alta",
+   "area": "Tributário",
+   "titulo": "Reforma Tributária: cobrança de CBS, IBS e IS passa para 1º de março de 2027",
+   "vigencia": "cobrança a partir de 01/03/2027 (decisão de 21/12/2026)",
+   "quando": "2027",
+   "regimes": [],
+   "alvo": {},
+   "resumo": "Em 21/12/2026 o ministro Dias Toffoli (STF) homologou acordo da União, do Comitê Gestor do IBS e das confederações nacionais (ADIs 8.053 e 8.071) que fixa 1º/03/2027 como data excepcional e improrrogável para o início da cobrança da CBS, das novas alíquotas do IBS e do Imposto Seletivo. Até lá vale o regime de 31/12/2026: testes em janeiro e fevereiro, PIS, Cofins, IPI e IOF-Seguros até 28/02/2027. A decisão tem eficácia imediata e vai a referendo do Plenário do STF.",
+   "porque": "Muda a data que aparece nos informativos de 2027 (CBS no Presumido e no Real a partir de janeiro). Os clientes continuam pagando PIS/Cofins em janeiro e fevereiro e precisam seguir com a adaptação de sistemas e notas.",
+   "afeta": "Todas as empresas; impacto maior no Lucro Presumido e no Lucro Real",
+   "texto": "A cobrança da CBS, do IBS e do Imposto Seletivo não começa mais em 1º de janeiro: a nova data é 1º de março de 2027, por acordo homologado no STF em 21/12/2026.\n\n## O que muda\n- Janeiro e fevereiro de 2027 seguem como período de testes\n- PIS, Cofins, IPI e IOF-Seguros continuam até 28/02/2027\n- A cobrança da CBS, do IBS e do IS começa em 01/03/2027\n\n## O que continua igual\n- Os impostos de hoje seguem sendo pagos normalmente\n- 2027 continua como ano de orientação e correção de inconsistências\n- A adaptação dos sistemas e das notas fiscais deve continuar\n\n! A decisão ainda será analisada pelo Plenário do STF. A Aquarela acompanha e avisa qualquer mudança.",
+   "gancho": "A Reforma Tributária *começa em março*, não mais em janeiro",
+   "numero": "01/03",
+   "selo": "REFORMA TRIBUTÁRIA · 2027",
+   "fonte1": "AGU — Ministro Toffoli homologa acordo e adia início da reforma tributária — https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1",
+   "fonte2": "Ministério da Fazenda — Nota conjunta Fazenda, AGU e Comitê Gestor do IBS sobre a prorrogação do início da Reforma — https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/fazenda-agu-e-o-comite-gestor-do-ibs-acolhem-pedidos-de-setores-economicos-para-propor-ao-STF-prorrogacao-inicio-da-reforma-tributaria",
+   "conferir": "Antes de publicar, ver o andamento no STF: pela imprensa (Agência Brasil), após votos de Toffoli, Fux e Mendonça a favor, o ministro Flávio Dino pediu destaque e o referendo vai ao plenário físico, com data a definir; a decisão de Toffoli continua valendo. Revisar também os informativos já publicados que citam a CBS a partir de janeiro de 2027."
+  },
   {
    "id": "2026-12-11-01",
    "prioridade": "alta",
