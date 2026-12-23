@@ -186,6 +186,8 @@ function respIni(i){return i.cli.respObrig?.[i.ob.id]||cfg().respObrig?.[i.ob.id
 function respDe(i){const ini=respIni(i);if(!ini)return i.cli.responsavel;return sociaPorIni(ini)?.id||""}
 function respTxt(i){const ini=respIni(i);return ini?nomeDeIni(ini).split(" ")[0]:primeiro(i.cli.responsavel)}
 function daCarteira(i){return !S.carteira||respDe(i)===S.carteira}
+function sociasInf(){return sociasAtivas().filter(s=>s.informativos!==false)}
+const participaInf=()=>!!S.me&&S.d.socias[S.me.email]?.informativos!==false;
 function sociasAtivas(){return Object.values(S.d.socias).filter(s=>s.ativo!==false).sort((a,b)=>(a.nome||"").localeCompare(b.nome||""))}
 function clientesAtivos(){return Object.values(S.d.clientes).filter(c=>c.ativo!==false).sort((a,b)=>(a.razao||"").localeCompare(b.razao||""))}
 function nomeCli(c){return c?(c.fantasia||c.razao||"(sem nome)"):"—"}
@@ -484,16 +486,16 @@ function calcular(p,receita,folha,ano2027){
 /* =====================================================================
    RENDER
    ===================================================================== */
-const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["brindes","Brindes"],["email","E-mail"],["equipe","Equipe e histórico"]];
+const VIEWS=[["painel","Painel"],["clientes","Clientes"],["obrigacoes","Obrigações"],["tributacao","Tributação"],["informativos","Informativos"],["comemorativos","Comemorativos"],["brindes","Brindes"],["email","E-mail"],["equipe","Equipe e histórico"]];
 function render(){
   if(!S.me)return;
   const c=cfg();
   document.documentElement.style.setProperty("--cor",c.cor||"#5a3c6b");
   $("#brand").innerHTML=`<img src="img/simbolo.png" alt=""><span>${esc(c.nome||"Aquarela")}<small>painel de clientes</small></span>`;
-  const naoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length;
+  const naoLidos=participaInf()?Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]).length:0;
   $("#nav").innerHTML=VIEWS.map(([k,t])=>`<button data-act="nav" data-v="${k}" class="${S.view===k?"on":""}">${t}${k==="informativos"&&naoLidos?`<span class="badge">${naoLidos}</span>`:""}</button>`).join("");
   $("#who").innerHTML=(DEMO?`<select data-f="demoUser" title="Trocar sócia (demonstração)">${sociasAtivas().map(s=>`<option value="${esc(s.id)}" ${s.id===S.me.email?"selected":""}>${esc(s.nome)}</option>`).join("")}</select>`:`<span>${esc(nomeDe(S.me.email))}</span>`)+`<button class="btn sm" data-act="sair">Sair</button>`;
-  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
+  const fn={painel:vPainel,clientes:vClientes,obrigacoes:vObrigacoes,tributacao:vTributacao,informativos:vInformativos,comemorativos:vComemorativos,brindes:vBrindes,email:vEmail,equipe:vEquipe}[S.view];
   $("#main").innerHTML=fn();
   divAuto();
 }
@@ -511,7 +513,7 @@ function vPainel(){
   }).join("");
   const atencao=inst.filter(i=>["atrasada","proxima","semdata"].includes(i.st)).slice(0,25);
   const meusNaoLidos=Object.values(S.d.informativos).filter(i=>!i.lidoPor?.[S.me.email]);
-  const aConferir=Object.values(S.d.informativos).filter(i=>!i.conferidoPor&&i.autorConteudo!==S.me.email);
+  const aConferir=participaInf()?Object.values(S.d.informativos).filter(i=>!i.conferidoPor&&i.autorConteudo!==S.me.email):[];
   const obConferir=Object.values(S.d.obrigacoes).filter(o=>!o.conferidoPor);
   const dem=Object.values(S.d.demandas).filter(d=>d.status!=="resolvida"&&(!S.carteira||d.responsavel===S.carteira));
   const semBackup=clientesAtivos().filter(c=>(!S.carteira||c.responsavel===S.carteira)&&!c.backups?.[ymAdd(S.mes,-1)]);
@@ -933,7 +935,7 @@ function simResultados(){
 
 /* ---------- Informativos ---------- */
 function stInf(i){return i.conferidoPor?`<span class="chip c-entregue">Conferido</span>`:`<span class="chip c-proxima">Aguardando conferência</span>`}
-function lidos(i){return sociasAtivas().map(s=>`<span class="lido ${i.lidoPor?.[s.id]?"s":"n"}" title="${i.lidoPor?.[s.id]?"leu em "+fDH(i.lidoPor[s.id]):"não leu"}">${i.lidoPor?.[s.id]?"✓":"○"} ${esc(primeiro(s.id))}</span>`).join("")}
+function lidos(i){return sociasInf().map(s=>`<span class="lido ${i.lidoPor?.[s.id]?"s":"n"}" title="${i.lidoPor?.[s.id]?"leu em "+fDH(i.lidoPor[s.id]):"não leu"}">${i.lidoPor?.[s.id]?"✓":"○"} ${esc(primeiro(s.id))}</span>`).join("")}
 function destinatarios(i){
   const pub=i.publico||{tipo:"todos"};
   return clientesAtivos().filter(c=>pub.tipo==="regime"?(pub.regimes||[]).some(r=>r===c.regime||(temProx(c)&&r===c.proxRegime)):pub.tipo==="clientes"?(pub.clientes||[]).includes(c.id):true);
@@ -1012,7 +1014,7 @@ function formInf(i){
 function abrirInf(id){
   const i=S.d.informativos[id];if(!i)return;
   if(!i.lidoPor?.[S.me.email])salvar(()=>DB.save("informativos",id,{lidoPor:{[S.me.email]:agora()}},`leu o informativo “${i.titulo}”`));
-  const podeConf=!i.conferidoPor&&i.autorConteudo!==S.me.email&&i.fonte1&&i.fonte2;
+  const podeConf=participaInf()&&!i.conferidoPor&&i.autorConteudo!==S.me.email&&i.fonte1&&i.fonte2;
   const dest=destinatarios(i);
   abrirDlg(i.titulo,`
    <div class="bar">${stInf(i)}<span class="small muted">${esc(i.area)} · criado por ${esc(nomeDe(i.criadoPor))} em ${fDH(i.criadoEm)} · texto de ${esc(nomeDe(i.autorConteudo))}${i.conferidoPor?` · conferido por ${esc(nomeDe(i.conferidoPor))} em ${fDH(i.conferidoEm)}`:""}</span></div>
@@ -1079,7 +1081,7 @@ function vEquipe(){
   return `<h1>Equipe, configurações e histórico</h1>
   <div class="grid2"><div>
    <h2>Sócias com acesso</h2>
-   <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
+   <div class="tw"><table><tr><th>Nome</th><th>Iniciais</th><th>E-mail</th><th title="Confere e confirma a leitura dos informativos">Informativos</th><th></th></tr>${Object.values(S.d.socias).sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(s=>`<tr><td>${esc(s.nome)}${s.ativo===false?` <span class="chip c-dispensada">bloqueada</span>`:""}</td><td><a href="#" data-act="sociaIni" data-id="${esc(s.id)}" title="Iniciais usadas nas planilhas de controle (ex.: GM)">${esc(s.iniciais)||"definir"}</a></td><td class="small">${esc(s.id)}</td><td><button class="btn sm" data-act="sociaInf" data-id="${esc(s.id)}" title="Clique para mudar">${s.informativos===false?"não participa":"participa"}</button></td><td>${s.id===S.me.email?`<span class="small muted">você</span>`:`<button class="btn sm" data-act="sociaAtivo" data-id="${esc(s.id)}">${s.ativo===false?"Reativar":"Bloquear"}</button>`}</td></tr>`).join("")}</table></div>
    <div class="bar" style="margin-top:8px"><input id="nsNome" placeholder="Nome"><input id="nsIni" placeholder="Iniciais" maxlength="4" style="width:80px"><input id="nsEmail" placeholder="e-mail" type="email"><button class="btn pri" data-act="sociaNova">Adicionar</button></div>
    <h2 id="divTit">Divisão das tarefas</h2>
    <div class="card small">Quem responde por cada obrigação em todos os clientes. Sem divisão, vale a sócia responsável pelo cliente. Para um cliente diferente, abra a ficha dele → “Quem faz cada obrigação deste cliente”. Os nomes vêm das iniciais (cadastre as iniciais de cada sócia acima).
@@ -1610,6 +1612,7 @@ const ACT={
     toast(`${nome} pode entrar com ${email}.`);
     await assumirClientes(email,iniciais);
   },
+  async sociaInf(d){const s=S.d.socias[d.id];const vai=s.informativos===false;if(!confirm(vai?`Incluir ${s.nome} na conferência e na confirmação de leitura dos informativos?`:`Tirar ${s.nome} da conferência e da confirmação de leitura dos informativos?`))return;await salvar(()=>DB.save("socias",d.id,{informativos:vai},`${vai?"incluiu":"tirou"} ${s.nome} ${vai?"na":"da"} conferência e confirmação de leitura dos informativos`))},
   async sociaAtivo(d){const s=S.d.socias[d.id];const at=s.ativo===false;if(!confirm(`${at?"Reativar":"Bloquear"} o acesso de ${s.nome}?`))return;await salvar(()=>DB.save("socias",d.id,{ativo:at},`${at?"reativou":"bloqueou"} o acesso de ${s.nome}`))},
   async cfgSalvar(){
     const v=id=>$(id).value.trim();
@@ -2743,6 +2746,7 @@ async function divAplicar(auto){
       for(const c of Object.values(S.d.clientes))if(c.responsavel===sai)await DB.save("clientes",c.id,{responsavel:p.passaCli},`${pref}${nomeCli(c)} passou de ${primeiro(sai)} para ${primeiro(p.passaCli)}`,{clienteId:c.id});
       for(const d of Object.values(S.d.demandas))if(d.status!=="resolvida"&&d.responsavel===sai)await DB.save("demandas",d.id,{responsavel:p.passaCli},`${pref}demanda “${d.assunto}” passou para ${primeiro(p.passaCli)}`,{clienteId:d.clienteId||""});
     }
+    if(sai&&S.d.socias[sai]?.informativos!==false)await DB.save("socias",sai,{informativos:false},`${pref}tirou ${nomeDe(sai)} da conferência e confirmação de leitura dos informativos`);
     if(p.bloquear&&sai&&sai!==S.me.email)await DB.save("socias",sai,{ativo:false},`${pref}bloqueou o acesso de ${nomeDe(sai)}`);
     toast(`A nova divisão das tarefas está valendo (desde ${quando}).`);
   }catch(e){erroDB(e)}
@@ -2771,6 +2775,281 @@ Object.assign(ACT,{
   async divCancelar(){const p=divPendente();if(!p||!confirm(`Cancelar a nova divisão programada para ${fData(p.desde)}?`))return;
     await salvar(()=>DB.save("parametros","geral",{divProx:null},`cancelou a nova divisão das tarefas programada para ${fData(p.desde)}`));toast("Divisão programada cancelada.")}
 });
+
+/* =====================================================================
+   COMEMORATIVOS: artes de boas festas, feriados, dias das profissões
+   dos clientes e agradecimentos, com aviso de recesso/horário reduzido
+   ---------------------------------------------------------------------
+   parametros/comemorativos = {feitos:{chave:{por,em,titulo}}, aviso:{tipo,de,ate,horario,texto}}
+   clientes/{id}.comemorativos = [ids de COM_PROF] (sem o campo, o painel sugere pelo CNAE e pelo nome)
+   ===================================================================== */
+// Datas das profissões (conferidas em calendários oficiais/conselhos; a fonte aparece no painel)
+const COM_PROF=[
+  {id:"psicologo",dia:"08-27",nome:"Dia do Psicólogo",icone:"🧠",re:/psicolog|psicanal/,fonte:"CFP — Lei 4.119, de 27/08/1962",
+   msg:"Hoje celebramos quem cuida da saúde emocional das pessoas com escuta, ciência e afeto. Parabéns a todas as psicólogas e psicólogos!"},
+  {id:"advogado",dia:"08-11",nome:"Dia do Advogado",icone:"⚖️",re:/advoca|advogad|juridic/,fonte:"Criação dos cursos jurídicos no Brasil, 11/08/1827",
+   msg:"Parabéns a quem defende direitos e constrói justiça todos os dias. Feliz Dia do Advogado e da Advogada!"},
+  {id:"arquiteto",dia:"12-15",nome:"Dia do Arquiteto e Urbanista",icone:"📐",re:/arquitet|urbanis/,fonte:"CAU/BR — data em homenagem a Oscar Niemeyer",
+   msg:"Parabéns a quem transforma ideias em espaços que acolhem e inspiram. Feliz Dia do Arquiteto e Urbanista!"},
+  {id:"publicitario",dia:"02-01",nome:"Dia do Publicitário",icone:"📣",re:/publicid|propagand/,fonte:"Decreto 57.690, de 01/02/1966 (regulamenta a Lei 4.680/1965)",
+   msg:"Parabéns a quem dá voz às marcas e transforma ideias em histórias que conectam pessoas. Feliz Dia do Publicitário!"},
+  {id:"corretorimoveis",dia:"08-27",nome:"Dia do Corretor de Imóveis",icone:"🏠",re:/corretag[^;]*imove|corretor[^;]*imove|imobiliari/,fonte:"Lei 4.116, de 27/08/1962",
+   msg:"Parabéns a quem ajuda tantas pessoas a realizarem o sonho do lugar certo para viver e investir. Feliz Dia do Corretor de Imóveis!"},
+  {id:"corretorseguros",dia:"10-12",nome:"Dia do Corretor de Seguros",icone:"🛡️",re:/corretor[^;]*segur|corretag[^;]*segur/,fonte:"Data comemorativa da categoria (Fenacor/Sincor)",
+   msg:"Parabéns a quem protege o que é mais importante para as pessoas e as empresas. Feliz Dia do Corretor de Seguros!"},
+  {id:"dublador",dia:"06-29",nome:"Dia do Dublador",icone:"🎙️",re:/dublag|dublador/,fonte:"Calendário de datas comemorativas (29 de junho)",
+   msg:"Parabéns a quem dá voz, emoção e personalidade a tantos personagens. Feliz Dia do Dublador e da Dubladora!"},
+  {id:"alfaiate",dia:"09-06",nome:"Dia do Alfaiate",icone:"🧵",re:/alfaiat|sob medida/,fonte:"Calendário oficial do Município de São Paulo (Lei 16.452/2016) e leis estaduais",
+   msg:"Parabéns a quem transforma tecido em elegância, com precisão e talento em cada detalhe. Feliz Dia do Alfaiate!"},
+  {id:"gamer",dia:"08-29",nome:"Dia Internacional do Gamer",icone:"🎮",re:/\bgames?\b|jogos eletron|jogos digitais/,fonte:"Data internacional (29 de agosto)",
+   msg:"Um viva a quem faz do jogo uma experiência, um negócio e uma paixão. Feliz Dia do Gamer!"},
+  {id:"designer",dia:"11-05",nome:"Dia do Designer",icone:"🎨",re:/\bdesign/,fonte:"Data comemorativa da categoria (5 de novembro)",
+   msg:"Parabéns a quem une criatividade e estratégia para criar soluções bonitas e funcionais. Feliz Dia do Designer!"},
+  {id:"contador",dia:"09-22",nome:"Dia do Contador",icone:"📊",re:/contab/,fonte:"Data comemorativa da profissão (22 de setembro)",
+   msg:"Parabéns a quem cuida dos números com responsabilidade e ajuda empresas a crescerem com segurança. Feliz Dia do Contador!"}
+];
+// Datas para todos os clientes
+const COM_GERAIS=[
+  {id:"cliente",dia:"09-15",nome:"Dia do Cliente",icone:"💜",fonte:"Data comemorativa (15 de setembro)",tipo:"agradecimento",
+   msg:"Hoje é o seu dia! Obrigada por confiar na Aquarela e por caminhar com a gente. É uma alegria crescer junto com você."},
+  {id:"mpe",dia:"10-05",nome:"Dia da Micro e Pequena Empresa",icone:"🚀",fonte:"Data comemorativa (5 de outubro)",tipo:"profissao",
+   msg:"Parabéns a quem empreende, gera empregos e movimenta o Brasil todos os dias. Seguimos juntos no crescimento do seu negócio!"}
+];
+// Feriados com nome (nacionais e de São Paulo) — o cálculo de vencimentos usa feriados(y)
+function feriadosNomeados(y){
+  const p=pascoa(y),off=n=>{const d=new Date(p);d.setDate(d.getDate()+n);return isoData(d)};
+  return [[y+"-01-01","Confraternização Universal","feriado nacional"],[y+"-01-25","Aniversário de São Paulo","feriado municipal (São Paulo)"],
+    [off(-48),"Carnaval","ponto facultativo"],[off(-47),"Carnaval","ponto facultativo"],[off(-2),"Sexta-feira Santa","feriado nacional"],
+    [y+"-04-21","Tiradentes","feriado nacional"],[y+"-05-01","Dia do Trabalho","feriado nacional"],[off(60),"Corpus Christi","feriado municipal (São Paulo)"],
+    [y+"-07-09","Revolução Constitucionalista","feriado estadual (SP)"],[y+"-09-07","Independência do Brasil","feriado nacional"],
+    [y+"-10-12","Nossa Senhora Aparecida","feriado nacional"],[y+"-11-02","Finados","feriado nacional"],[y+"-11-15","Proclamação da República","feriado nacional"],
+    [y+"-11-20","Dia Nacional de Zumbi e da Consciência Negra","feriado nacional"],[y+"-12-25","Natal","feriado nacional"]];
+}
+const COM_MSG_FER={
+  "Dia do Trabalho":"Nossa homenagem a todas as pessoas que constroem, com seu trabalho, um país melhor todos os dias.",
+  "Independência do Brasil":"Celebramos a nossa história e a força de quem empreende e faz o Brasil acontecer.",
+  "Dia Nacional de Zumbi e da Consciência Negra":"Um dia para lembrar, refletir e valorizar a história, a cultura e a luta do povo negro no Brasil.",
+  "Finados":"Um dia de saudade e de homenagem a quem segue vivo em nossas memórias.",
+  "Aniversário de São Paulo":"Parabéns, São Paulo! Cidade que acolhe, inspira e movimenta tantos negócios.",
+  "Tiradentes":"Uma data para lembrar da coragem e dos ideais de liberdade que fazem parte da nossa história."
+};
+const COM_TIPOS={natal:"Natal",anonovo:"Ano Novo",festas:"Boas festas (Natal e Ano Novo)",feriado:"Feriado",profissao:"Dia da profissão",agradecimento:"Agradecimento"};
+const COM={seed:1,ver:"prox",ultimo:null};
+function comCfg(){return S.d.parametros.comemorativos||{}}
+function comTxtCli(c){return [c.atividades,c.fantasia,c.razao,c.obs].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+function comAuto(c){const t=comTxtCli(c);return COM_PROF.filter(p=>p.re.test(t)).map(p=>p.id)}
+function comAreasCli(c){return Array.isArray(c.comemorativos)?c.comemorativos:comAuto(c)}
+const comDM=iso=>{const [,m,d]=iso.split("-");return `${+d} de ${["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][m-1]}`};
+const comSemana=iso=>["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"][new Date(iso+"T12:00").getDay()];
+// próximos eventos: festas, feriados, dias das profissões dos clientes e datas gerais
+function comEventos(dias){
+  const hoje=isoData(new Date()),lim=isoData(new Date(Date.now()+dias*864e5)),y0=+hoje.slice(0,4),ev=[];
+  for(const y of [y0,y0+1]){
+    ev.push({k:`festas:${y}`,data:`${y}-12-24`,nome:"Boas festas",sub:"Natal e Ano Novo",tipo:"festas",icone:"✨"});
+    for(const [data,nome,abr] of feriadosNomeados(y)){
+      const tipo=data.endsWith("-12-25")?"natal":data.endsWith("-01-01")?"anonovo":"feriado";
+      ev.push({k:`fer:${data}`,data,nome:tipo==="anonovo"?"Ano Novo":nome,sub:abr,tipo,icone:tipo==="natal"?"🎄":tipo==="anonovo"?"🥂":"📅"});
+    }
+    for(const p of COM_PROF){const cs=clientesAtivos().filter(c=>comAreasCli(c).includes(p.id));if(!cs.length)continue;
+      ev.push({k:`prof:${p.id}:${y}`,data:`${y}-${p.dia}`,nome:p.nome,sub:cs.map(nomeCli).join(", "),tipo:"profissao",prof:p,clientes:cs,icone:p.icone})}
+    for(const g of COM_GERAIS)ev.push({k:`ger:${g.id}:${y}`,data:`${y}-${g.dia}`,nome:g.nome,sub:"todos os clientes",tipo:g.tipo,prof:g,icone:g.icone});
+  }
+  // carnaval aparece uma vez (segunda e terça)
+  const vistos=new Set();
+  return ev.filter(e=>e.data>=isoData(new Date(Date.now()-3*864e5))&&(dias>=400||e.data<=lim)).sort((a,b)=>a.data.localeCompare(b.data))
+    .filter(e=>{if(e.nome!=="Carnaval")return true;const k=e.data.slice(0,4);if(vistos.has(k))return false;vistos.add(k);return true});
+}
+function vComemorativos(){
+  const cc=comCfg(),ev=comEventos(COM.ver==="ano"?400:120),feitos=cc.feitos||{};
+  const cli=clientesAtivos().map(c=>{const a=comAreasCli(c),auto=!Array.isArray(c.comemorativos);
+    return `<tr><td>${esc(nomeCli(c))}</td><td>${a.map(id=>{const p=COM_PROF.find(x=>x.id===id);return p?`<span class="chip c-proxima" title="${esc(p.fonte)}">${p.icone} ${esc(p.nome.replace(/^Dia (do|da|Internacional do) /,""))} · ${esc(p.dia.split("-").reverse().join("/"))}</span>`:""}).join(" ")||`<span class="muted small">nenhuma data da área${auto?" encontrada":""}</span>`}${auto&&a.length?` <span class="small muted">(sugerida pelo CNAE/nome)</span>`:""}</td><td><button class="btn sm" data-act="comCliEditar" data-id="${esc(c.id)}">Ajustar</button></td></tr>`}).join("");
+  return `<h1>Comemorativos</h1>
+  <div class="alert info small">Artes prontas para WhatsApp e Instagram: boas festas, feriados (com aviso de recesso ou horário reduzido), dias das profissões dos clientes e agradecimentos. O texto é editável e cada arte tem variações de cor e desenho.</div>
+  <div class="bar"><button class="btn pri" data-act="comNova" data-tipo="agradecimento">Arte de agradecimento</button><button class="btn" data-act="comNova" data-tipo="festas">Boas festas</button><button class="btn" data-act="comNova" data-tipo="feriado">Aviso de feriado / recesso</button>
+   <span style="margin-left:auto" class="small">${COM.ver==="ano"?`<a href="#" data-act="comVer" data-v="prox">Ver só os próximos 4 meses</a>`:`<a href="#" data-act="comVer" data-v="ano">Ver o ano todo</a>`}</span></div>
+  <h2>Próximas datas</h2>
+  <div class="tw"><table><tr><th>Data</th><th>Comemoração</th><th>Para</th><th></th></tr>${ev.map(e=>{const f=feitos[e.k];return `<tr><td style="white-space:nowrap"><b>${fData(e.data)}</b><div class="small muted">${comSemana(e.data)}</div></td>
+    <td>${e.icone} ${esc(e.nome)} <span class="chip ${e.tipo==="feriado"?"c-pendente":e.tipo==="profissao"?"c-proxima":"c-entregue"}">${esc(COM_TIPOS[e.tipo])}</span>${e.prof?.fonte?`<div class="small muted">fonte: ${esc(e.prof.fonte)}</div>`:""}</td>
+    <td class="small">${esc(e.sub||"")}</td>
+    <td style="white-space:nowrap">${f?`<span class="small muted" title="${esc(f.titulo||"")}">feita por ${esc(primeiro(f.por))} em ${fData(f.em)}</span> `:""}<button class="btn sm${f?"":" pri"}" data-act="comEv" data-k="${esc(e.k)}">${f?"Refazer":"Criar arte"}</button></td></tr>`}).join("")||`<tr><td colspan="4" class="muted">Nenhuma data no período.</td></tr>`}</table></div>
+  <h2>Datas da área de cada cliente</h2>
+  <div class="small muted" style="margin-bottom:6px">O painel sugere pelo CNAE e pelo nome do cliente. Use “Ajustar” para escolher as datas certas.</div>
+  <div class="tw"><table><tr><th>Cliente</th><th>Datas</th><th></th></tr>${cli}</table></div>`;
+}
+/* ---------- desenho ---------- */
+function comRng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+function rgba(hex,a){const h=hex.replace("#",""),n=parseInt(h.length===3?h.split("").map(c=>c+c).join(""):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+const COM_TEMAS={
+  natal:{fundo:"#fbf7f0",manchas:["#1f6b4f","#b93f4f","#d8b25a","#2f8a63","#8c2a3c"],tit:"#1d4b39",txt:"#3b2f2f",acento:"#b93f4f",deco:"natal"},
+  festas:{fundo:"#fbf6ef",manchas:["#1f6b4f","#b93f4f","#d8b25a","#643962","#3c427b"],tit:"#4a2a55",txt:"#3b2f3f",acento:"#b0842f",deco:"brilhos"},
+  anonovo:{fundo:"#191b36",manchas:["#3c427b","#643962","#b93f4f","#d8b25a","#2c5d8a"],tit:"#ffffff",txt:"#efe9f7",acento:"#e6c36a",deco:"fogos",escuro:true},
+  feriado:{fundo:"#fbf8f4",manchas:["#3c427b","#643962","#b93f4f","#7fa7c9","#e0a96d"],tit:"#3c2a4d",txt:"#33303a",acento:"#643962",deco:"suave"},
+  profissao:{fundo:"#fbf8f4",manchas:["#643962","#b93f4f","#3c427b","#e0a96d","#6fa3a0"],tit:"#4a2a55",txt:"#33303a",acento:"#b93f4f",deco:"suave"},
+  agradecimento:{fundo:"#fdf6f3",manchas:["#e7a3b3","#b93f4f","#643962","#f1c27d","#c97b9a"],tit:"#6b2340",txt:"#3d2a33",acento:"#b93f4f",deco:"coracoes"}
+};
+// mancha de aquarela: camadas translúcidas de bordas irregulares
+function comMancha(x,cx,cy,r,cor,R,a){
+  for(let k=0;k<7;k++){
+    const n=18,rr=r*(.7+R()*.4),pts=[];
+    for(let i=0;i<n;i++){const ang=i/n*Math.PI*2+R()*.2,d=rr*(.78+R()*.34);pts.push([cx+Math.cos(ang)*d+(R()-.5)*r*.12,cy+Math.sin(ang)*d+(R()-.5)*r*.12])}
+    x.beginPath();const m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];let s=m(pts[n-1],pts[0]);x.moveTo(s[0],s[1]);
+    for(let i=0;i<n;i++){const q=m(pts[i],pts[(i+1)%n]);x.quadraticCurveTo(pts[i][0],pts[i][1],q[0],q[1])}
+    const g=x.createRadialGradient(cx,cy,rr*.05,cx,cy,rr);g.addColorStop(0,rgba(cor,a*(.6+R()*.5)));g.addColorStop(.75,rgba(cor,a*.45));g.addColorStop(1,rgba(cor,a*.15));
+    x.fillStyle=g;x.fill();
+  }
+}
+function comEstrela(x,cx,cy,r,pontas,cor,interno){x.beginPath();for(let i=0;i<pontas*2;i++){const a=i*Math.PI/pontas-Math.PI/2,d=i%2?r*(interno||.45):r;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.closePath();x.fillStyle=cor;x.fill()}
+function comCoracao(x,cx,cy,s,cor){x.beginPath();x.moveTo(cx,cy+s*.3);x.bezierCurveTo(cx-s,cy-s*.4,cx-s*.45,cy-s*1.05,cx,cy-s*.45);x.bezierCurveTo(cx+s*.45,cy-s*1.05,cx+s,cy-s*.4,cx,cy+s*.3);x.fillStyle=cor;x.fill()}
+function comDeco(x,T,W,H,R,zona){
+  const fora=(px,py)=>!(px>zona.x0&&px<zona.x1&&py>zona.y0&&py<zona.y1);
+  const pontos=(n,f)=>{let k=0,t=0;while(k<n&&t<n*20){t++;const px=R()*W,py=R()*H;if(fora(px,py)){f(px,py);k++}}};
+  if(T.deco==="natal"){
+    // bolas penduradas no topo e estrelas douradas
+    const nb=5;for(let i=0;i<nb;i++){const px=W*(.08+i*.84/(nb-1))+(R()-.5)*30,len=40+R()*(zona.y0-140),r=26+R()*16,cor=T.manchas[i%3===0?1:i%3===1?0:2];
+      x.strokeStyle=rgba("#b0842f",.7);x.lineWidth=3;x.beginPath();x.moveTo(px,0);x.lineTo(px,len);x.stroke();
+      x.fillStyle=rgba("#b0842f",.95);x.fillRect(px-9,len-4,18,12);
+      const g=x.createRadialGradient(px-r*.35,len+r*.6,r*.1,px,len+r,r);g.addColorStop(0,"#fff");g.addColorStop(.18,cor);g.addColorStop(1,rgba(cor,.85));x.fillStyle=g;x.beginPath();x.arc(px,len+r+6,r,0,7);x.fill()}
+    pontos(14,(px,py)=>comEstrela(x,px,py,8+R()*14,5,rgba("#c9a24a",.55+R()*.4)));
+    pontos(40,(px,py)=>{x.fillStyle=rgba(R()<.5?"#d8b25a":"#ffffff",.6);x.beginPath();x.arc(px,py,2+R()*4,0,7);x.fill()});
+  }else if(T.deco==="fogos"){
+    for(let b=0;b<4;b++){const cx=W*(.12+R()*.76),cy=b<2?120+R()*(zona.y0-140):zona.y1+80+R()*Math.max(60,H-zona.y1-200),r=80+R()*90,cor=T.manchas[(b+2)%T.manchas.length],n=28;
+      if(!fora(cx,cy))continue;
+      for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r0=r*.2,r1=r*(.8+R()*.3),g=x.createLinearGradient(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0,cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);
+        g.addColorStop(0,rgba(cor,0));g.addColorStop(1,rgba(i%3?cor:"#e6c36a",.95));x.strokeStyle=g;x.lineWidth=3;x.lineCap="round";x.beginPath();x.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);x.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);x.stroke();
+        x.fillStyle=rgba("#fff3c4",.9);x.beginPath();x.arc(cx+Math.cos(a)*(r1+8),cy+Math.sin(a)*(r1+8),2.5,0,7);x.fill()}}
+    pontos(70,(px,py)=>{x.save();x.translate(px,py);x.rotate(R()*3);x.fillStyle=rgba(T.manchas[Math.floor(R()*T.manchas.length)],.85);x.fillRect(-6,-3,12+R()*8,6);x.restore()});
+    pontos(30,(px,py)=>comEstrela(x,px,py,4+R()*8,4,rgba("#fff6d8",.7+R()*.3),.3));
+  }else if(T.deco==="coracoes"){
+    pontos(16,(px,py)=>comCoracao(x,px,py,14+R()*22,rgba(T.manchas[Math.floor(R()*3)],.35+R()*.4)));
+    pontos(18,(px,py)=>comEstrela(x,px,py,5+R()*8,4,rgba("#f1c27d",.6),.3));
+  }else{
+    pontos(T.deco==="brilhos"?36:16,(px,py)=>comEstrela(x,px,py,5+R()*(T.deco==="brilhos"?14:9),4,rgba(T.deco==="brilhos"?"#c9a24a":T.manchas[Math.floor(R()*3)],.45+R()*.4),.28));
+  }
+}
+function comArte(o){
+  const st=o.fmt==="stories",W=1080,H=st?1920:1350,T=COM_TEMAS[o.tema]||COM_TEMAS.feriado,R=comRng(o.seed||1);
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const pal=[...T.manchas];for(let i=pal.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[pal[i],pal[j]]=[pal[j],pal[i]]}
+  // papel
+  x.fillStyle=T.fundo;x.fillRect(0,0,W,H);
+  if(T.escuro){const g=x.createRadialGradient(W/2,H*.45,50,W/2,H*.45,H*.8);g.addColorStop(0,"#2a2d57");g.addColorStop(1,T.fundo);x.fillStyle=g;x.fillRect(0,0,W,H)}
+  for(let i=0;i<2500;i++){x.fillStyle=T.escuro?`rgba(255,255,255,${R()*.035})`:`rgba(90,60,40,${R()*.03})`;x.fillRect(R()*W,R()*H,1+R()*2,1+R()*2)}
+  // manchas de aquarela nas bordas
+  const cantos=[[0,0],[W,0],[0,H],[W,H],[W*.5,-60],[W*.5,H+60],[-60,H*.5],[W+60,H*.5]];
+  const nm=6+Math.floor(R()*3);for(let i=0;i<nm;i++){const [bx,by]=cantos[i%cantos.length];comMancha(x,bx+(R()-.5)*260,by+(R()-.5)*260,(st?300:250)+R()*170,pal[i%pal.length],R,T.escuro?.22:.21)}
+  // área do texto
+  const M=st?110:100,larg=W-M*2,topo=st?250:150,base=st?H-260:H-150;
+  if(!T.escuro){const g=x.createRadialGradient(W/2,(topo+base)/2,60,W/2,(topo+base)/2,(base-topo)*.75);g.addColorStop(0,"rgba(255,255,255,.84)");g.addColorStop(.7,"rgba(255,255,255,.5)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+  // medir conteúdo
+  const F=FONTE_ARTE;const linhasDe=(t,f,w)=>{x.font=f;return quebrar(x,t,w)};
+  let tTit=st?150:132,lt;do{lt=linhasDe(o.titulo||"",`900 ${tTit}px ${FD}`,larg);tTit-=6}while((lt.length>3||lt.some(l=>x.measureText(l).width>larg))&&tTit>60);tTit+=6;
+  const fMsg=`400 ${st?44:40}px ${F}`,lm=o.mensagem?linhasDe(o.mensagem,fMsg,larg-40):[],hMsg=lm.length*(st?62:56);
+  const fAv=`700 ${st?36:33}px ${F}`,la=o.aviso?linhasDe(o.aviso,fAv,larg-150):[],hAv=la.length?la.length*(st?50:46)+64:0;
+  const hIc=o.icone?(st?170:140):0,hKick=o.kicker?60:0,hPara=o.para?(st?70:60):0;
+  const total=hIc+hKick+lt.length*tTit*1.02+30+hMsg+(hPara?20+hPara:0)+(hAv?40+hAv:0);
+  const logoH=st?130:110,yLogo=st?110:56;
+  let y=Math.max(yLogo+logoH+30,topo+((base-topo)-total)/2);
+  comDeco(x,T,W,H,R,{x0:M-30,x1:W-M+30,y0:y-40,y1:y+total+40});
+  logo(x,T.escuro?"logo-branco":"logo-colorido",W/2-logoH/2,yLogo,logoH);
+  x.textAlign="center";
+  if(o.icone){x.font=`${st?130:110}px ${F}`;x.fillStyle=T.tit;x.fillText(o.icone,W/2,y+(st?125:105));y+=hIc}
+  if(o.kicker){x.font=`800 30px ${F}`;x.fillStyle=T.acento;if("letterSpacing" in x)x.letterSpacing="6px";x.fillText(o.kicker.toUpperCase(),W/2,y+34);if("letterSpacing" in x)x.letterSpacing="0px";y+=hKick}
+  x.font=`900 ${tTit}px ${FD}`;x.fillStyle=T.tit;lt.forEach(l=>{y+=tTit*1.02;x.fillText(l,W/2,y-tTit*.12)});y+=30;
+  // fio decorativo
+  x.strokeStyle=rgba(T.acento,.6);x.lineWidth=3;x.beginPath();x.moveTo(W/2-70,y-8);x.lineTo(W/2+70,y-8);x.stroke();comEstrela(x,W/2,y-8,9,4,T.acento,.35);y+=22;
+  x.font=fMsg;x.fillStyle=T.txt;lm.forEach(l=>{y+=st?62:56;x.fillText(l,W/2,y-12)});
+  if(o.para){y+=20;x.font=`600 ${st?38:34}px ${F}`;x.fillStyle=T.acento;x.fillText(o.para,W/2,y+(st?46:40));y+=hPara}
+  if(la.length){y+=40;const bw=larg,bx=M,bh=hAv;x.fillStyle=T.escuro?"rgba(255,255,255,.12)":"rgba(255,255,255,.9)";x.strokeStyle=rgba(T.acento,.75);x.lineWidth=3;x.beginPath();x.roundRect(bx,y,bw,bh,28);x.fill();x.stroke();
+    x.font=`${st?52:46}px ${F}`;x.textAlign="left";x.fillText(o.avisoIcone||"🕒",bx+30,y+bh/2+(st?18:16));x.textAlign="center";
+    x.font=fAv;x.fillStyle=T.escuro?"#fff":T.tit;la.forEach((l,i)=>x.fillText(l,W/2+40,y+32+(st?50:46)*(i+.72)));y+=bh}
+  // rodapé
+  x.font=`700 ${st?30:26}px ${F}`;x.fillStyle=T.escuro?"rgba(255,255,255,.85)":rgba(T.tit,.85);
+  const rod=[cfg().nome||"Aquarela Assessoria Contábil",cfg().zap?"WhatsApp "+cfg().zap:"",insta()].filter(Boolean).join("  ·  ");
+  x.fillText(rod,W/2,H-(st?150:56));
+  x.textAlign="left";
+  return c;
+}
+/* ---------- formulário e prévia ---------- */
+function comAvisoTxt(a){
+  if(!a||!a.tipo)return "";
+  if(a.tipo==="texto")return a.texto||"";
+  const de=a.de?fData(a.de).slice(0,5):"",ate=a.ate?fData(a.ate).slice(0,5):"";
+  if(a.tipo==="ausente"){
+    let ret="";if(a.ate){const d=new Date(a.ate+"T12:00");do{d.setDate(d.getDate()+1)}while(!util(d));ret=` Voltamos em ${fData(isoData(d)).slice(0,5)}.`}
+    return de&&ate&&de!==ate?`Estaremos em recesso de ${de} a ${ate}.${ret}`:`Não teremos expediente em ${de||ate}.${ret}`;
+  }
+  if(a.tipo==="reduzido")return `${de&&ate&&de!==ate?`De ${de} a ${ate}`:`Em ${de||ate}`}, atendimento em horário reduzido${a.horario?`: ${a.horario}`:""}.`;
+  return "";
+}
+function comPadrao(tipo,e){
+  const ano=new Date().getMonth()>=9?new Date().getFullYear()+1:new Date().getFullYear(),nome=cfg().nome||"Aquarela";
+  if(tipo==="natal")return {tema:"natal",kicker:"Boas festas",titulo:"Feliz Natal",icone:"🎄",mensagem:`Que o Natal traga paz, saúde e encontros especiais. Obrigada pela confiança de caminhar com a gente este ano!`};
+  if(tipo==="anonovo")return {tema:"anonovo",kicker:"Feliz Ano Novo",titulo:`Feliz ${e?.data?.slice(0,4)||ano}!`,icone:"🥂",mensagem:"Que o novo ano venha com projetos realizados, boas conquistas e muita prosperidade. Seguimos juntos!"};
+  if(tipo==="festas")return {tema:"festas",kicker:`Natal e ${ano}`,titulo:"Boas Festas!",icone:"✨",mensagem:`Que o Natal e o Ano Novo sejam cheios de paz, saúde e conquistas. Obrigada por estar com a ${nome} em mais um ano!`};
+  if(tipo==="feriado"){const n=e?.nome||"Feriado";return {tema:"feriado",kicker:e?`${comDM(e.data)} · ${comSemana(e.data)}`:"Aviso",titulo:n,icone:"",mensagem:e?(COM_MSG_FER[n]||"Aproveite o feriado para descansar e recarregar as energias."):"Confira nosso funcionamento nos próximos dias."}}
+  if(tipo==="profissao"&&e?.prof){const p=e.prof;return {tema:"profissao",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg,para:e.clientes?.length===1?`Com carinho, para ${nomeCli(e.clientes[0])}`:""}}
+  if(tipo==="agradecimento"&&e?.prof){const p=e.prof;return {tema:"agradecimento",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg}}
+  return {tema:"agradecimento",kicker:"Gratidão",titulo:"Obrigada!",icone:"💜",mensagem:`Obrigada por confiar à ${nome} a contabilidade da sua empresa. É uma alegria crescer junto com você!`};
+}
+function comLegenda(o){return `${o.icone?o.icone+" ":""}${o.titulo}\n\n${o.mensagem||""}${o.para?"\n\n"+o.para:""}${o.aviso?"\n\n🕒 "+o.aviso:""}\n\nCom carinho,\nEquipe ${cfg().nome||"Aquarela"}`}
+function comAbrir(tipo,e){
+  const p=comPadrao(tipo,e),av=comCfg().aviso||{};
+  COM.atual={k:e?.k||`livre:${tipo}`,tipo,nome:e?.nome||COM_TIPOS[tipo]};COM.seed=1+Math.floor(Math.random()*9999);
+  const temAviso=["natal","anonovo","festas","feriado"].includes(tipo);
+  const cs=(e?.clientes||clientesAtivos());
+  abrirDlg(`Arte: ${e?.nome||COM_TIPOS[tipo]}`,`<div class="grid2" id="comForm"><div class="form" style="align-content:start">
+    <label>Modelo<select name="tema">${Object.entries({natal:"Natal",anonovo:"Ano Novo",festas:"Boas festas",feriado:"Feriado / aviso",profissao:"Dia da profissão",agradecimento:"Agradecimento"}).map(([k,v])=>`<option value="${k}" ${p.tema===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Formato<select name="fmt"><option value="feed">Feed / WhatsApp (1080×1350)</option><option value="stories">Stories (1080×1920)</option></select></label>
+    <label class="full">Linha de cima<input name="kicker" value="${esc(p.kicker||"")}"></label>
+    <label>Título<input name="titulo" value="${esc(p.titulo||"")}"></label>
+    <label>Ícone<input name="icone" value="${esc(p.icone||"")}" placeholder="ex.: 🎄"></label>
+    <label class="full">Mensagem<textarea name="mensagem" rows="4">${esc(p.mensagem||"")}</textarea></label>
+    <label class="full">Para (opcional)<input name="para" list="comPara" value="${esc(p.para||"")}" placeholder="ex.: Com carinho, para Fulano"><datalist id="comPara">${cs.map(c=>`<option value="Com carinho, para ${esc(nomeCli(c))}">`).join("")}</datalist></label>
+    <label class="full">Aviso de funcionamento<select name="avTipo"><option value="">— sem aviso —</option><option value="ausente" ${temAviso&&av.tipo==="ausente"?"selected":""}>Recesso / sem expediente</option><option value="reduzido" ${temAviso&&av.tipo==="reduzido"?"selected":""}>Horário reduzido</option><option value="texto" ${temAviso&&av.tipo==="texto"?"selected":""}>Texto livre</option></select></label>
+    <label>De<input type="date" name="avDe" value="${esc(av.de||(tipo==="feriado"&&e?e.data:""))}"></label>
+    <label>Até<input type="date" name="avAte" value="${esc(av.ate||(tipo==="feriado"&&e?e.data:""))}"></label>
+    <label>Horário (se reduzido)<input name="avHorario" value="${esc(av.horario||"")}" placeholder="ex.: das 9h às 13h"></label>
+    <label>Texto livre do aviso<input name="avTexto" value="${esc(av.texto||"")}"></label>
+    <div class="full small muted">O aviso fica guardado para as próximas artes. Prévia do aviso: <b id="comAvPrev"></b></div>
+   </div><div><img id="comImg" class="prev" alt="Prévia da arte" style="width:100%;border-radius:10px;box-shadow:0 2px 12px #0002">
+    <label class="small" style="display:block;margin-top:8px"><b>Legenda</b><textarea id="comLeg" rows="6" style="width:100%"></textarea></label></div></div>`,
+   {wide:true,botoes:`<button class="btn" data-act="comVariar">Outra variação</button><button class="btn" data-act="comCopiar">Copiar legenda</button><button class="btn pri" data-act="comBaixar">Baixar / compartilhar</button>`});
+  if(!temAviso)$("#comForm [name=avTipo]").value="";
+  comPrev();
+}
+function comLer(){
+  const f=lerForm($("#comForm")),aviso=comAvisoTxt({tipo:f.avTipo,de:f.avDe,ate:f.avAte,horario:f.avHorario,texto:f.avTexto});
+  return {...f,aviso,avisoIcone:f.avTipo==="ausente"?"📅":"🕒",seed:COM.seed};
+}
+let comT=0;
+async function comPrev(){
+  if(!$("#comForm"))return;
+  await FONTES_OK;
+  const o=comLer(),c=comArte(o);COM.ultimo={c,o};
+  $("#comImg").src=c.toDataURL("image/png");$("#comAvPrev").textContent=o.aviso||"(sem aviso)";
+  const leg=$("#comLeg");if(leg&&(!leg.dataset.editada))leg.value=comLegenda(o);
+}
+Object.assign(ACT,{
+  comVer(d){COM.ver=d.v;render()},
+  comNova(d){comAbrir(d.tipo,null)},
+  comEv(d){const e=comEventos(400).find(x=>x.k===d.k);if(!e){toast("Data não encontrada.");return}comAbrir(e.tipo,e)},
+  comVariar(){COM.seed++;comPrev()},
+  comCopiar(){const t=$("#comLeg")?.value||"";navigator.clipboard?.writeText(t).then(()=>toast("Legenda copiada."),()=>toast("Não foi possível copiar: selecione o texto e copie."))},
+  async comBaixar(){
+    if(!COM.ultimo)return;const {c,o}=COM.ultimo,a=COM.atual||{};
+    DLG.arte={c,nome:`${o.titulo||"arte"}-${o.fmt}`};await baixarArte();
+    const aviso=o.avTipo?{tipo:o.avTipo,de:o.avDe,ate:o.avAte,horario:o.avHorario,texto:o.avTexto}:null;
+    salvar(()=>DB.save("parametros","comemorativos",{feitos:{[a.k]:{por:S.me.email,em:agora(),titulo:o.titulo}},...(aviso?{aviso}:{})},`gerou a arte comemorativa “${o.titulo}”${o.aviso?` (aviso: ${o.aviso})`:""}`)).catch(()=>{});
+  },
+  comCliEditar(d){const c=S.d.clientes[d.id];if(!c)return;const a=comAreasCli(c),auto=!Array.isArray(c.comemorativos);
+    abrirDlg(`Datas da área: ${nomeCli(c)}`,`${auto?`<div class="alert info small">Hoje as datas são sugeridas pelo CNAE e pelo nome. Ao salvar, passam a valer as marcadas aqui.</div>`:""}
+     <div class="checks" style="display:grid;gap:6px">${COM_PROF.map(p=>`<label><input type="checkbox" name="com[]" value="${p.id}" ${a.includes(p.id)?"checked":""}> ${p.icone} ${esc(p.nome)} · ${p.dia.split("-").reverse().join("/")} <span class="small muted">— ${esc(p.fonte)}</span></label>`).join("")}</div>`,
+     {botoes:auto?"":`<button class="btn" data-act="comCliAuto" data-id="${esc(c.id)}">Voltar para a sugestão automática</button>`,
+      salvar:async f=>{await salvar(()=>DB.save("clientes",c.id,{comemorativos:f.com||[]},`definiu as datas comemorativas de ${nomeCli(c)}: ${(f.com||[]).map(id=>COM_PROF.find(p=>p.id===id)?.nome).join(", ")||"nenhuma"}`,{clienteId:c.id}));fecharDlg()}})},
+  async comCliAuto(d){const c=S.d.clientes[d.id];await salvar(()=>DB.save("clientes",c.id,{comemorativos:null},`voltou as datas comemorativas de ${nomeCli(c)} para a sugestão automática`,{clienteId:c.id}));fecharDlg()}
+});
+document.addEventListener("input",e=>{if(e.target.closest?.("#comForm")){if(e.target.id==="comLeg")return;clearTimeout(comT);comT=setTimeout(comPrev,350)}});
+document.addEventListener("input",e=>{if(e.target.id==="comLeg")e.target.dataset.editada="1"});
 
 /* =====================================================================
    LOGIN E INÍCIO

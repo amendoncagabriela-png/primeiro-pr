@@ -130,6 +130,24 @@ há **Instagram: feed** (carrossel 1080×1350) e **Instagram: stories** (1080×1
 fechamento com WhatsApp e fontes; a legenda sai pronta para copiar. Enquanto não houver conferência
 de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
+## Comemorativos (artes de boas festas, feriados e datas dos clientes)
+
+A aba **Comemorativos** gera artes prontas para WhatsApp e Instagram, nos formatos feed/WhatsApp (1080×1350) e Stories (1080×1920). As artes usam manchas de aquarela, decorações próprias de cada tema e o logo do escritório.
+
+- **Próximas datas:**
+  - Natal, Ano Novo e "Boas festas";
+  - feriados nacionais e de São Paulo, incluindo pontos facultativos;
+  - dias das profissões dos clientes;
+  - Dia do Cliente e Dia da Micro e Pequena Empresa.
+  - "Ver o ano todo" mostra o ano inteiro. Cada linha mostra quem já fez a arte e quando.
+- **Criar arte:** modelo, linha de cima, título, ícone, mensagem e "Para" (ex.: "Com carinho, para Fulano"), tudo editável. "Outra variação" muda as cores e a posição dos desenhos. A legenda é montada junto e pode ser copiada.
+- **Aviso de funcionamento:** recesso/sem expediente (de–até, com a data de volta calculada no próximo dia útil), horário reduzido (período e horário) ou texto livre. O último aviso usado fica guardado para as próximas artes.
+- **Datas da área de cada cliente:** sugeridas pelo CNAE e pelo nome (psicologia, advocacia, arquitetura, publicidade, corretagem de imóveis e de seguros, dublagem, alfaiataria, games, design, contabilidade). "Ajustar" define as datas certas de cada cliente, e cada data mostra a fonte.
+
+## Informativos: quem confere e confirma a leitura
+
+Em **Equipe e histórico**, a coluna **Informativos** define se cada sócia participa da conferência e da confirmação de leitura. Quem "não participa" não aparece na lista de leitura, não recebe o aviso de conferência pendente e não vê o botão de conferir. Na divisão programada, a sócia que sai deixa de participar automaticamente.
+
 ## Divisão programada (nova divisão das tarefas com data)
 
 Em **Equipe e histórico → Divisão das tarefas → Programar nova divisão com data**:
