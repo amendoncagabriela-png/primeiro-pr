@@ -140,12 +140,15 @@ Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para Wha
   - dias das profissões dos clientes;
   - Dia do Cliente e Dia da Micro e Pequena Empresa.
   - "Ver o ano todo" mostra o ano inteiro. Cada linha mostra quem já fez a arte e quando.
+- **Boas festas:** a peça central junta Natal e Ano Novo (árvore + ano com fogos).
 - **Estilos:**
   - **Marca:** degradê cheio, data ou ano vazados em dourado e título grande.
   - **Editorial:** fundo claro com arco de cor. Aceita foto opcional, que fica só no navegador e não é gravada.
   - **Aquarela:** manchas suaves.
   - O último estilo usado fica escolhido no aparelho.
-- **Retrospectiva do ano** (botão em Comemorativos): de 3 a 5 telas de Stories por cliente, com a mensagem de WhatsApp pronta.
+- **Retrospectiva do ano** (botão em Comemorativos), com a mensagem de WhatsApp pronta.
+  - **Para:** um cliente ou "Todos os clientes". A versão genérica serve para todos e para os Stories do escritório; "O que marcou o ano" é sugerido pelos informativos conferidos do ano.
+  - **Formato:** Stories (de 3 a 5 telas) ou imagem única (1080×1350) com Natal e Ano Novo, para enviar pelo WhatsApp.
   - Mostra só o que é do cliente:
     - crescimento do faturamento, quando os recibos do PGDAS lidos permitem comparar e o crescimento é positivo;
     - marcos do ano: sugeridos pela mudança de regime e pelos pedidos atendidos, e editáveis;
