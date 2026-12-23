@@ -1180,8 +1180,8 @@ function textoWhats(texto){
 }
 const FONTE_ARTE="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 // fonte Inter embutida para as artes saírem iguais em qualquer aparelho
-const FONTES_OK=Promise.all([["Inter",400,"Inter-Regular"],["Inter",600,"Inter-SemiBold"],["Inter",700,"Inter-Bold"],["Inter Display",800,"InterDisplay-ExtraBold"],["Inter Display",900,"InterDisplay-Black"]]
-  .map(([f,w,a])=>typeof FontFace==="undefined"?null:new FontFace(f,`url(fontes/${a}.woff2)`,{weight:String(w)}).load().then(ff=>document.fonts.add(ff)).catch(()=>null)));
+const FONTES_OK=Promise.all([["Inter",400,"Inter-Regular"],["Inter",600,"Inter-SemiBold"],["Inter",700,"Inter-Bold"],["Inter Display",800,"InterDisplay-ExtraBold"],["Inter Display",900,"InterDisplay-Black"],["Great Vibes",400,"GreatVibes-Regular"],["Playfair Display",700,"PlayfairDisplay-Bold"],["Playfair Display",600,"PlayfairDisplay-SemiBoldItalic","italic"]]
+  .map(([f,w,a,st])=>typeof FontFace==="undefined"?null:new FontFace(f,`url(fontes/${a}.woff2)`,{weight:String(w),style:st||"normal"}).load().then(ff=>document.fonts.add(ff)).catch(()=>null)));
 // desenha (ou só mede, com x=null no modo medir) os blocos a partir de y; devolve o y final
 function pintarBlocos(x,bl,X,y,w,base,medir){
   const F=FONTE_ARTE,cor=cfg().cor||"#5a3c6b",gap=base*.7;
@@ -2833,7 +2833,7 @@ const COM_MSG_FER={
   "Aniversário de São Paulo":"Parabéns, São Paulo! Cidade que acolhe, inspira e movimenta tantos negócios.",
   "Tiradentes":"Uma data para lembrar da coragem e dos ideais de liberdade que fazem parte da nossa história."
 };
-const COM_ESTILOS={marca:"Marca (degradê cheio)",editorial:"Editorial (claro, com arco ou foto)",aquarela:"Aquarela (manchas suaves)"};
+const COM_ESTILOS={classico:"Clássico (ilustrado, letra cursiva)",marca:"Marca (degradê cheio)",editorial:"Editorial (claro, com arco ou foto)",aquarela:"Aquarela (manchas suaves)"};
 const COM_TIPOS={natal:"Natal",anonovo:"Ano Novo",festas:"Boas festas (Natal e Ano Novo)",feriado:"Feriado",profissao:"Dia da profissão",agradecimento:"Agradecimento"};
 const COM={seed:1,ver:"prox",ultimo:null};
 function comCfg(){return S.d.parametros.comemorativos||{}}
@@ -2985,9 +2985,9 @@ function comAvisoTxt(a){
 }
 function comPadrao(tipo,e){
   const ano=new Date().getMonth()>=9?new Date().getFullYear()+1:new Date().getFullYear(),nome=cfg().nome||"Aquarela";
-  if(tipo==="natal")return {tema:"natal",kicker:"Boas festas",titulo:"Feliz Natal",icone:"🎄",mensagem:`Que o Natal traga paz, saúde e encontros especiais. Obrigada pela confiança de caminhar com a gente este ano!`};
+  if(tipo==="natal")return {tema:"natal",kicker:"Boas festas",titulo:"Feliz Natal",icone:"🎄",mensagem:`Queremos deixar registrado nosso agradecimento pela confiança e por fazerem parte da nossa história.\nQue o Natal seja repleto de paz, amor e momentos especiais ao lado de quem faz a vida valer a pena.`};
   if(tipo==="anonovo")return {tema:"anonovo",kicker:"Feliz Ano Novo",titulo:`Feliz ${e?.data?.slice(0,4)||ano}!`,icone:"🥂",mensagem:"Que o novo ano venha com projetos realizados, boas conquistas e muita prosperidade. Seguimos juntos!"};
-  if(tipo==="festas")return {tema:"festas",kicker:`Feliz Natal · Feliz ${ano}`,titulo:"Boas Festas!",icone:"🎄🥂",mensagem:`Que o Natal e o Ano Novo sejam cheios de paz, saúde e conquistas. Obrigada por estar com a ${nome} em mais um ano!`};
+  if(tipo==="festas")return {tema:"festas",kicker:`Feliz Natal · Feliz ${ano}`,titulo:"Boas Festas!",icone:"🎄🥂",mensagem:`Queremos deixar registrado nosso agradecimento pela confiança e por estarem com a ${nome} ao longo de ${ano-1}.\nQue o Natal seja repleto de paz, amor e união, e que ${ano} traga novas conquistas, prosperidade e muito sucesso.`};
   if(tipo==="feriado"){const n=e?.nome||"Feriado";return {tema:"feriado",kicker:e?`${comDM(e.data)} · ${comSemana(e.data)}`:"Aviso",titulo:n,icone:"",mensagem:e?(COM_MSG_FER[n]||"Aproveite o feriado para descansar e recarregar as energias."):"Confira nosso funcionamento nos próximos dias."}}
   if(tipo==="profissao"&&e?.prof){const p=e.prof;return {tema:"profissao",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg,para:e.clientes?.length===1?`Com carinho, para ${nomeCli(e.clientes[0])}`:""}}
   if(tipo==="agradecimento"&&e?.prof){const p=e.prof;return {tema:"agradecimento",kicker:comDM(e.data),titulo:p.nome,icone:p.icone,mensagem:p.msg}}
@@ -3000,7 +3000,7 @@ function comAbrir(tipo,e){
   const temAviso=["natal","anonovo","festas","feriado"].includes(tipo);
   const cs=(e?.clientes||clientesAtivos());
   abrirDlg(`Arte: ${e?.nome||COM_TIPOS[tipo]}`,`<div class="grid2" id="comForm"><div class="form" style="align-content:start">
-    <label>Estilo<select name="estilo">${Object.entries(COM_ESTILOS).map(([k,v])=>`<option value="${k}" ${(localStorage.getItem("aquarela-estilo")||"marca")===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Estilo<select name="estilo">${Object.entries(COM_ESTILOS).map(([k,v])=>`<option value="${k}" ${(localStorage.getItem("aquarela-estilo")||"classico")===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Modelo<select name="tema">${Object.entries({natal:"Natal",anonovo:"Ano Novo",festas:"Boas festas",feriado:"Feriado / aviso",profissao:"Dia da profissão",agradecimento:"Agradecimento"}).map(([k,v])=>`<option value="${k}" ${p.tema===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Formato<select name="fmt"><option value="feed">Feed / WhatsApp (1080×1350)</option><option value="stories">Stories (1080×1920)</option></select></label>
     <label class="full">Linha de cima<input name="kicker" value="${esc(p.kicker||"")}"></label>
@@ -3029,7 +3029,7 @@ let comT=0;
 async function comPrev(){
   if(!$("#comForm"))return;
   await FONTES_OK;
-  const o=comLer();localStorage.setItem("aquarela-estilo",o.estilo||"marca");const c=(o.estilo==="aquarela"?comArte:o.estilo==="editorial"?arteEditorial:arteMarca)(o);COM.ultimo={c,o};
+  const o=comLer();localStorage.setItem("aquarela-estilo",o.estilo||"classico");const c=(o.estilo==="aquarela"?comArte:o.estilo==="editorial"?arteEditorial:o.estilo==="marca"?arteMarca:arteClassica)(o);COM.ultimo={c,o};
   $("#comImg").src=c.toDataURL("image/png");$("#comAvPrev").textContent=o.aviso||"(sem aviso)";
   const leg=$("#comLeg");if(leg&&(!leg.dataset.editada))leg.value=comLegenda(o);
 }
@@ -3158,6 +3158,119 @@ function arteEditorial(o){
   x.textAlign="left";return c;
 }
 
+/* ---------- Estilo Clássico: cartão ilustrado (pinheiro, bolas, luzes, presente) com letra cursiva ---------- */
+const FS="'Great Vibes',cursive",FP="'Playfair Display',Georgia,serif";
+const CL={navy:"#22285a",ouro:"#b58a33",ouroClaro:"#e9c877",creme:"#f8f1e4",vinho:"#9e2537",verde:"#1f4d2e",tinta:"#2e2433"};
+function clOuro(x,x0,y0,x1,y1){const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,"#8a6420");g.addColorStop(.35,"#e9c877");g.addColorStop(.55,"#fff1c4");g.addColorStop(.75,"#c99a3e");g.addColorStop(1,"#8a6420");return g}
+function clBokeh(x,W,H,R,n,cores,a){for(let i=0;i<n;i++){const cx=R()*W,cy=R()*H,r=12+R()*70,c=cores[Math.floor(R()*cores.length)],g=x.createRadialGradient(cx,cy,0,cx,cy,r);
+  g.addColorStop(0,rgba(c,a*(.5+R()*.8)));g.addColorStop(.7,rgba(c,a*.35));g.addColorStop(1,rgba(c,0));x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}}
+function clLuz(x,cx,cy,r){const g=x.createRadialGradient(cx,cy,0,cx,cy,r*4);g.addColorStop(0,"rgba(255,248,220,1)");g.addColorStop(.12,"rgba(255,226,150,.95)");g.addColorStop(.4,"rgba(255,200,110,.28)");g.addColorStop(1,"rgba(255,190,90,0)");x.fillStyle=g;x.beginPath();x.arc(cx,cy,r*4,0,7);x.fill()}
+// galho de pinheiro: caule curvo com agulhas em camadas
+function clGalho(x,x0,y0,ang,len,R,esc,nivel){
+  nivel=nivel||0;const pts=[],curva=(R()-.5)*.5;for(let i=0;i<=20;i++){const t=i/20,a=ang+curva*t;pts.push([x0+Math.cos(ang+curva*t*.5)*len*t,y0+Math.sin(ang+curva*t*.5)*len*t,a])}
+  x.save();x.lineCap="round";x.strokeStyle="#4a3424";x.lineWidth=(nivel?3:6)*esc;x.beginPath();pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.stroke();x.restore();
+  if(!nivel)for(let k=0;k<5;k++){const i=4+Math.floor(k*3.2),[px,py,a]=pts[Math.min(i,pts.length-1)],lado=k%2?1:-1;clGalho(x,px,py,a+lado*(.55+R()*.25),len*(.32+R()*.12)*(1-k*.08),R,esc,1)}
+  const verdes=["#0f2e1a","#163a22","#1d4a2b","#245a33","#2f6b3c","#3f7f4a","#5c9a5e"];
+  x.save();x.lineCap="round";
+  for(let camada=0;camada<4;camada++)for(let i=1;i<pts.length;i++){const [px,py,a]=pts[i],t=i/pts.length,tam=(nivel?24:32)*esc*(1-t*.35)*(.85+R()*.3);
+    for(const lado of [-1,1])for(let k=0;k<4;k++){const aa=a+lado*(.75+R()*.55)+(R()-.5)*.25,l=tam*(.65+R()*.45),ox=(R()-.5)*6;
+      x.strokeStyle=verdes[Math.min(verdes.length-1,camada*2+Math.floor(R()*2))];x.lineWidth=(3.2-camada*.55)*esc;
+      x.beginPath();x.moveTo(px+ox,py+ox);x.quadraticCurveTo(px+Math.cos(aa)*l*.5,py+Math.sin(aa)*l*.5+lado*2,px+Math.cos(aa)*l,py+Math.sin(aa)*l);x.stroke()}}
+  x.restore();return pts;
+}
+function clBola(x,cx,cy,r,cor,R,fio){
+  x.save();
+  if(fio){x.strokeStyle="rgba(181,138,51,.8)";x.lineWidth=2;x.beginPath();x.moveTo(cx,cy-r-fio);x.lineTo(cx,cy-r);x.stroke()}
+  x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=r*.5;x.shadowOffsetY=r*.15;
+  const g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.05,cx,cy,r*1.05);g.addColorStop(0,"#ffffff");g.addColorStop(.12,cor);g.addColorStop(.75,cor);g.addColorStop(1,"rgba(0,0,0,.55)");
+  x.fillStyle=cor;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.shadowColor="transparent";x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+  // faixa dourada
+  x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();x.strokeStyle="rgba(233,200,119,.85)";x.lineWidth=r*.12;x.beginPath();x.ellipse(cx,cy,r*1.02,r*.28,0,0,7);x.stroke();x.restore();
+  x.fillStyle="rgba(255,255,255,.55)";x.beginPath();x.ellipse(cx-r*.38,cy-r*.42,r*.22,r*.12,-.6,0,7);x.fill();
+  x.fillStyle=clOuro(x,cx-r*.25,0,cx+r*.25,0);x.fillRect(cx-r*.22,cy-r*1.08,r*.44,r*.2);
+  x.strokeStyle="#b58a33";x.lineWidth=2;x.beginPath();x.arc(cx,cy-r*1.14,r*.09,0,7);x.stroke();
+  x.restore();
+}
+function clPresente(x,X,Y,w,h,cor,R){
+  x.save();x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=18;x.shadowOffsetY=8;
+  const g=x.createLinearGradient(X,Y,X+w,Y+h);g.addColorStop(0,cor);g.addColorStop(1,rgba("#000000",.0));x.fillStyle=cor;x.fillRect(X,Y,w,h);x.shadowColor="transparent";
+  const s=x.createLinearGradient(X,Y,X+w,Y);s.addColorStop(0,"rgba(255,255,255,.18)");s.addColorStop(.5,"rgba(255,255,255,0)");s.addColorStop(1,"rgba(0,0,0,.25)");x.fillStyle=s;x.fillRect(X,Y,w,h);
+  x.fillStyle=cor;x.fillRect(X-w*.04,Y-h*.16,w*1.08,h*.2);x.fillStyle="rgba(0,0,0,.18)";x.fillRect(X-w*.04,Y+h*.02,w*1.08,h*.02);
+  x.fillStyle=clOuro(x,X+w*.42,0,X+w*.58,0);x.fillRect(X+w*.43,Y-h*.16,w*.14,h*1.16);x.fillStyle=clOuro(x,0,Y+h*.35,0,Y+h*.5);x.fillRect(X,Y+h*.38,w,h*.12);
+  // laço
+  const cx=X+w/2,cy=Y-h*.17;x.fillStyle=clOuro(x,cx-w*.4,cy,cx+w*.4,cy);
+  for(const l of [-1,1]){x.beginPath();x.moveTo(cx,cy);x.bezierCurveTo(cx+l*w*.45,cy-h*.55,cx+l*w*.5,cy+h*.05,cx,cy);x.fill();
+    x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+l*w*.22,cy+h*.32);x.lineTo(cx+l*w*.1,cy+h*.3);x.closePath();x.fill()}
+  x.beginPath();x.arc(cx,cy,w*.06,0,7);x.fill();
+  x.restore();
+}
+function clFrutinhas(x,cx,cy,R,n){for(let i=0;i<n;i++){const a=R()*7,d=R()*16,px=cx+Math.cos(a)*d,py=cy+Math.sin(a)*d,r=7+R()*4;const g=x.createRadialGradient(px-r*.3,py-r*.3,1,px,py,r);g.addColorStop(0,"#ff8a8a");g.addColorStop(.3,"#c8102e");g.addColorStop(1,"#6d0a18");x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill()}}
+function clPinha(x,cx,cy,s,ang){x.save();x.translate(cx,cy);x.rotate(ang);for(let i=0;i<7;i++)for(let j=-2;j<=2;j++){const px=j*s*.16*(1-i*.08),py=-s*.5+i*s*.16;x.fillStyle=i%2?"#6b4a2b":"#82593a";x.beginPath();x.ellipse(px,py,s*.12,s*.08,0,0,7);x.fill();x.strokeStyle="rgba(240,230,210,.55)";x.lineWidth=1.5;x.stroke()}x.restore()}
+function clFloreio(x,cx,y,w,cor){x.save();x.strokeStyle=cor;x.lineWidth=2.5;x.lineCap="round";
+  for(const l of [-1,1]){x.beginPath();x.moveTo(cx+l*18,y);x.bezierCurveTo(cx+l*w*.25,y-10,cx+l*w*.38,y+10,cx+l*w*.5,y);x.stroke()}
+  x.fillStyle=cor;x.beginPath();x.moveTo(cx,y-9);x.lineTo(cx+8,y);x.lineTo(cx,y+9);x.lineTo(cx-8,y);x.closePath();x.fill();x.restore()}
+function clTextoCentro(x,linhas,cx,y,lh){linhas.forEach((l,i)=>x.fillText(l,cx,y+i*lh))}
+function arteClassica(o){
+  const st=o.fmt==="stories",W=1080,H=st?1920:1350,R=comRng(o.seed||7),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const festivo=["natal","festas","anonovo"].includes(o.tema),noite=o.tema==="anonovo",ano=(String(o.titulo||"").match(/\d{4}/)||[String(new Date().getMonth()>=9?new Date().getFullYear()+1:new Date().getFullYear())])[0];
+  // fundo
+  if(noite){const g=x.createRadialGradient(W/2,H*.45,60,W/2,H*.5,H*.85);g.addColorStop(0,"#2b2f66");g.addColorStop(1,"#0d1030");x.fillStyle=g;x.fillRect(0,0,W,H);clBokeh(x,W,H,R,70,["#e9c877","#fff1c4","#c99a3e"],.22)}
+  else{const g=x.createRadialGradient(W*.55,H*.42,80,W/2,H/2,H*.85);g.addColorStop(0,"#fffaf0");g.addColorStop(.6,"#f6ecd8");g.addColorStop(1,"#e8d6b4");x.fillStyle=g;x.fillRect(0,0,W,H);clBokeh(x,W,H,R,60,["#ffe2a0","#fff4d6","#f5c76a"],festivo?.28:.16)}
+  // moldura de pinheiro (Natal / boas festas)
+  if(festivo&&!noite){
+    const esc=st?1.15:1;
+    const ramos=[[-30,-20,.42,400],[W*.3,-50,1.5,170],[W+30,-10,2.62,400],[W+15,H*.3,1.95,230],[-15,H*.33,1.2,230],[-30,H+20,-.75,440],[W+30,H+30,-2.35,460],[W*.66,H+40,-1.85,200]];
+    const pontas=[];for(const [x0,y0,a,l] of ramos){const p=clGalho(x,x0,y0,a,l*esc,R,esc);pontas.push(p)}
+    // luzinhas sobre os galhos
+    pontas.forEach(p=>{for(let i=4;i<p.length;i+=5)clLuz(x,p[i][0]+(R()-.5)*40,p[i][1]+(R()-.5)*40,3+R()*2)});
+    // bolas penduradas e enfeites
+    const bolas=[[W*.14,st?260:200,58,CL.vinho],[W*.86,st?300:230,52,CL.ouro],[W*.07,H*.48,40,"#c9a24a"],[W*.93,H*.52,44,CL.vinho],[W*.9,H-(st?330:250),56,"#2c3a7a"]];
+    bolas.forEach(([bx,by,r,cor],i)=>clBola(x,bx,by,r*esc,cor,R,i<2?50:0));
+    clFrutinhas(x,W*.2,st?120:90,R,6);clFrutinhas(x,W*.8,H-(st?150:110),R,7);clFrutinhas(x,W*.33,H-(st?120:80),R,5);
+    clPresente(x,W*.03,H-(st?280:190),st?210:160,st?170:130,o.tema==="festas"?"#24306b":CL.vinho,R);
+    clPresente(x,W*.18,H-(st?200:120),st?140:105,st?110:85,CL.ouro,R);
+  }else if(noite){
+    const livre=(px,py)=>px<130||px>W-130||py<H*.13||py>H*.86;
+    for(let i=0;i<160&&i>=0;i++){const px=R()*W,py=R()*H;if(!livre(px,py))continue;x.save();x.translate(px,py);x.rotate(R()*3);x.fillStyle=clOuro(x,-8,0,8,0);x.globalAlpha=.55+R()*.45;x.fillRect(-7,-2.5,10+R()*8,5);x.restore()}
+    for(let i=0;i<60;i++){const px=R()*W,py=R()*H;if(livre(px,py))a2Brilho(x,px,py,5+R()*12,"rgba(255,241,196,.85)")}
+    {const g=x.createRadialGradient(W/2,H/2,60,W/2,H/2,H*.45);g.addColorStop(0,"rgba(13,16,48,.55)");g.addColorStop(1,"rgba(13,16,48,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+  }else{
+    // demais datas: moldura dourada dupla e brilhos
+    x.strokeStyle=clOuro(x,0,0,W,H);x.lineWidth=6;x.strokeRect(40,40,W-80,H-80);x.lineWidth=2;x.strokeRect(58,58,W-116,H-116);
+    for(let i=0;i<18;i++)a2Brilho(x,80+R()*(W-160),80+R()*(H-160),4+R()*9,rgba("#c99a3e",.6));
+  }
+  // painel de leitura
+  const PX=st?150:170,PW=W-PX*2,tinta=noite?"#fdf6e3":CL.navy,txt=noite?"rgba(253,246,227,.92)":CL.tinta;
+  if(festivo&&!noite){const g=x.createRadialGradient(W/2,H*.47,40,W/2,H*.47,H*.48);g.addColorStop(0,"rgba(255,250,240,.92)");g.addColorStop(.7,"rgba(255,250,240,.7)");g.addColorStop(1,"rgba(255,250,240,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+  x.textAlign="center";
+  // conteúdo: mede e centraliza
+  const tituloScript=o.tema==="anonovo"?"Feliz Ano Novo":o.tema==="natal"?"Feliz Natal":o.tema==="festas"?"Boas Festas":(o.titulo||"");
+  const sub=o.tema==="festas"?`Feliz Natal e um próspero ${ano}!`:o.tema==="natal"?`e um próspero ${ano}!`:o.tema==="anonovo"?"":(o.kicker||"");
+  const desenhar=(y,medir,k)=>{
+    const y0=y,K=v=>Math.round(v*k);
+    if(!medir)logo(x,noite?"logo-branco":"logo-colorido",W/2-(st?65:58),y,st?130:116);y+=st?150:132;
+    let s=K(st?190:168);x.font=`400 ${s}px ${FS}`;while(x.measureText(tituloScript).width>PW+60&&s>80){s-=6;x.font=`400 ${s}px ${FS}`}
+    if(!medir){x.fillStyle=noite?clOuro(x,W/2-300,0,W/2+300,0):tinta;x.shadowColor=noite?"rgba(0,0,0,.4)":"rgba(255,255,255,.6)";x.shadowBlur=8;x.fillText(tituloScript,W/2,y+s*.78);x.shadowColor="transparent"}y+=s*.95+(sub&&!festivo?s*.18:0);
+    if(o.tema==="anonovo"){let s2=K(st?230:200);x.font=`700 ${s2}px ${FP}`;if(!medir){x.fillStyle=clOuro(x,W/2-260,y,W/2+260,y+s2);x.fillText(ano,W/2,y+s2*.82)}y+=s2*.95}
+    if(sub){x.font=`italic 600 ${K(st?50:44)}px ${FP}`;if(!medir){x.fillStyle=noite?CL.ouroClaro:CL.ouro;x.fillText(sub,W/2,y+40)}y+=K(64)}
+    if(!medir)clFloreio(x,W/2,y+16,Math.min(520,PW),noite?CL.ouroClaro:CL.ouro);y+=48;
+    if(o.mensagem){const f=`400 ${K(st?38:33)}px ${FT}`,lh=K(st?54:47);const ps=String(o.mensagem).split(/\n+/);for(const p of ps){const ls=a2Linhas(x,p,f,PW);if(!medir){x.font=f;x.fillStyle=txt;clTextoCentro(x,ls,W/2,y+lh*.8,lh)}y+=ls.length*lh+14}}
+    if(o.para){x.font=`italic 600 ${K(st?36:31)}px ${FP}`;if(!medir){x.fillStyle=noite?CL.ouroClaro:CL.vinho;x.fillText(o.para,W/2,y+36)}y+=56}
+    if(o.aviso){y+=14;const f=`600 ${K(st?33:29)}px ${FT}`,ls=a2Linhas(x,o.aviso,f,PW-150),lh=K(st?44:39),h=ls.length*lh+46;
+      if(!medir){x.fillStyle=noite?"rgba(255,255,255,.08)":"rgba(255,252,245,.92)";x.strokeStyle=clOuro(x,PX,0,PX+PW,0);x.lineWidth=3;x.beginPath();x.roundRect(PX-20,y,PW+40,h,24);x.fill();x.stroke();
+        a2Icone(x,o.avTipo==="ausente"?"cal":"rel",PX+40,y+h/2,46,noite?CL.ouroClaro:CL.navy);x.textAlign="left";x.font=f;x.fillStyle=noite?"#fdf6e3":CL.tinta;ls.forEach((l,i)=>x.fillText(l,PX+90,y+23+lh*(i+.75)));x.textAlign="center"}
+      y+=h+18}
+    if(festivo){let s3=K(st?70:60);const fe=o.fecho||"Nossa gratidão por mais um ano de parceria!";x.font=`400 ${s3}px ${FS}`;while(x.measureText(fe).width>PW+40&&s3>36){s3-=3;x.font=`400 ${s3}px ${FS}`}
+      if(!medir){x.fillStyle=tinta;x.fillText(fe,W/2,y+s3*.9)}y+=s3*1.15}
+    const ass=o.assinatura||(sociasInf().length?`Com carinho, ${retroAss()}`:"");
+    if(ass){x.font=`italic 600 ${K(st?32:28)}px ${FP}`;if(!medir){x.fillStyle=noite?CL.ouroClaro:CL.ouro;x.fillText(ass,W/2,y+30)}y+=44}
+    x.font=`600 ${st?26:23}px ${FT}`;if(!medir){x.fillStyle=noite?"rgba(253,246,227,.8)":rgba(CL.tinta,.75);x.fillText([insta(),cfg().zap?"WhatsApp "+cfg().zap:""].filter(Boolean).join("  ·  "),W/2,y+28)}y+=36;
+    return y-y0};
+  const topo=st?170:(festivo&&!noite?60:90),base=H-(st?300:(festivo&&!noite?175:80));let k=1,h=desenhar(0,true,1);while(h>base-topo&&k>.72){k-=.04;h=desenhar(0,true,k)}
+  desenhar(topo+Math.max(0,(base-topo-h)/2),false,k);
+  x.textAlign="left";return c;
+}
+
 /* ---------- Retrospectiva do ano por cliente: conquistas do cliente e o que vem em 2027 ----------
    Só usa o que é do cliente (crescimento do faturamento pelos recibos do PGDAS lidos, marcos e pedidos
    atendidos) — nada de entregas, prazos ou atrasos do escritório. Tudo é revisado antes de enviar. */
@@ -3174,7 +3287,7 @@ function retroCrescimento(c,ano){
 function retroSugestao(c,ano){
   if(!c){ // genérica: para todos os clientes e para o Instagram
     const infs=Object.values(S.d.informativos).filter(i=>i.conferidoPor&&String(i.criadoEm||"").startsWith(String(ano))).map(i=>String(i.titulo||"").trim()).filter(t=>t&&t.length<=80).slice(0,3);
-    return {cresc:null,marcos:infs.length?infs:["Muitas mudanças na legislação, e a gente acompanhou cada uma de perto por você"],
+    return {cresc:null,marcos:infs.length?infs:["Um ano de parceria e confiança, lado a lado com cada cliente"],
       novidades:["Atendimento ainda mais próximo, com contato direto com a sua contadora","Informativos sobre a Reforma Tributária e o que muda para a sua empresa","Novidades a partir de janeiro: fique de olho!"],
       pergunta:`Qual foi a maior conquista da sua empresa em ${ano}?`};
   }
@@ -3236,6 +3349,12 @@ function retroUnica(c,ano,op){
   x.font=`700 26px ${FT}`;x.fillStyle="rgba(255,255,255,.9)";x.fillText(`Com carinho, ${retroAss()}  ·  ${insta()}`,W/2,H-50);x.textAlign="left";
   return k;
 }
+function retroClassica(c,ano,op){
+  const nome=c?nomeCli(c):"";
+  const p1=c?(op.cresc&&op.usarCresc?`Foi um ano de crescimento para a ${nome}: +${op.cresc.pct}% no faturamento. Obrigada pela confiança e por fazer parte da nossa história.`:`Obrigada, ${nome}, pela confiança e por fazer parte da nossa história em ${ano}.`):`Queremos deixar registrado nosso agradecimento pela confiança e por fazerem parte da nossa história em ${ano}.`;
+  const p2=`Em ${ano+1}, estaremos ainda mais perto, com novidades a partir de janeiro.`;
+  return arteClassica({tema:"festas",fmt:"feed",titulo:"Boas Festas",mensagem:p1+"\n"+p2,seed:5});
+}
 function retroZap(c,ano,op,unica){
   const ass=retroAss();
   if(!c)return `Oi! 💜 Preparamos uma retrospectiva de ${ano} com muito carinho para agradecer por cada conquista que vivemos juntos este ano.\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨\n\nFeliz Natal e um próspero ${ano+1}!${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
@@ -3248,6 +3367,7 @@ function retroAbrir(cid,fmt){
   abrirDlg(`Retrospectiva ${ano}`,`<div class="grid2" id="retroForm"><div class="form" style="align-content:start">
     <label>Para<select name="cli" data-retro-cli="1"><option value="*">Todos os clientes (genérica / Instagram)</option>${cs.map(x=>`<option value="${esc(x.id)}" ${x.id===c?.id?"selected":""}>${esc(nomeCli(x))}</option>`).join("")}</select></label>
     <label>Formato<select name="fmt" data-retro-fmt="1"><option value="stories" ${fmt==="stories"?"selected":""}>Stories (várias telas)</option><option value="unica" ${fmt==="unica"?"selected":""}>Imagem única com Natal e Ano Novo</option></select></label>
+    <label class="full">Estilo da imagem única<select name="estiloU"><option value="classico">Clássico (ilustrado, letra cursiva)</option><option value="marca">Marca (degradê cheio)</option></select></label>
     <div class="full small">${sg.cresc?`<label><span><input type="checkbox" name="usarCresc" checked> Mostrar crescimento de <b>+${sg.cresc.pct}%</b> no faturamento (${esc(sg.cresc.base)}, pelos recibos do PGDAS lidos)</span></label>`:c?`<span class="muted">Sem dados suficientes de faturamento para mostrar crescimento (o painel só mostra quando há meses comparáveis e o crescimento é positivo).</span>`:`<span class="muted">Versão genérica: serve para todos os clientes e para os Stories da ${esc(cfg().nome||"Aquarela")}.</span>`}</div>
     <label class="full">${c?"Marcos do cliente no ano":`O que marcou ${ano}`} (um por linha)<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
     <label class="full">Novidades para ${ano+1} (um por linha; nas telas de Stories)<textarea name="novidades" rows="3">${esc(sg.novidades.join("\n"))}</textarea></label>
@@ -3261,7 +3381,7 @@ async function retroPrev(){
   const f=$("#retroForm");if(!f)return;await FONTES_OK;
   const v=lerForm(f),c=v.cli==="*"?null:S.d.clientes[v.cli],sg=COM.retro.sg,ano=COM.retro.ano,lin=t=>String(t||"").split("\n").map(s=>s.trim()).filter(Boolean).slice(0,4);
   const op={cresc:sg.cresc,usarCresc:!!v.usarCresc,marcos:lin(v.marcos),novidades:lin(v.novidades),pergunta:v.pergunta},unica=v.fmt==="unica";
-  const cs=unica?[retroUnica(c,ano,op)]:retroSlides(c,ano,op);
+  const cs=unica?[v.estiloU==="marca"?retroUnica(c,ano,op):retroClassica(c,ano,op)]:retroSlides(c,ano,op);
   DLG.slides={cs,nome:`retrospectiva-${ano}-${c?nomeCli(c):"geral"}${unica?"-imagem":""}`};
   $("#retroImgs").innerHTML=cs.map((k,i)=>`<img src="${k.toDataURL("image/png")}" alt="Imagem ${i+1}">`).join("");
   const z=$("#retroZap");if(!z.dataset.editada)z.value=retroZap(c,ano,op,unica);
