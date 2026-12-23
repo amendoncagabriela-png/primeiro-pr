@@ -2833,6 +2833,7 @@ const COM_MSG_FER={
   "Aniversário de São Paulo":"Parabéns, São Paulo! Cidade que acolhe, inspira e movimenta tantos negócios.",
   "Tiradentes":"Uma data para lembrar da coragem e dos ideais de liberdade que fazem parte da nossa história."
 };
+const COM_ESTILOS={marca:"Marca (degradê cheio)",editorial:"Editorial (claro, com arco ou foto)",aquarela:"Aquarela (manchas suaves)"};
 const COM_TIPOS={natal:"Natal",anonovo:"Ano Novo",festas:"Boas festas (Natal e Ano Novo)",feriado:"Feriado",profissao:"Dia da profissão",agradecimento:"Agradecimento"};
 const COM={seed:1,ver:"prox",ultimo:null};
 function comCfg(){return S.d.parametros.comemorativos||{}}
@@ -2865,7 +2866,7 @@ function vComemorativos(){
     return `<tr><td>${esc(nomeCli(c))}</td><td>${a.map(id=>{const p=COM_PROF.find(x=>x.id===id);return p?`<span class="chip c-proxima" title="${esc(p.fonte)}">${p.icone} ${esc(p.nome.replace(/^Dia (do|da|Internacional do) /,""))} · ${esc(p.dia.split("-").reverse().join("/"))}</span>`:""}).join(" ")||`<span class="muted small">nenhuma data da área${auto?" encontrada":""}</span>`}${auto&&a.length?` <span class="small muted">(sugerida pelo CNAE/nome)</span>`:""}</td><td><button class="btn sm" data-act="comCliEditar" data-id="${esc(c.id)}">Ajustar</button></td></tr>`}).join("");
   return `<div class="bar" style="margin-bottom:4px"><a href="#" data-act="nav" data-v="informativos">← Informativos</a></div><h1>Comemorativos</h1>
   <div class="alert info small">Artes prontas para WhatsApp e Instagram: boas festas, feriados (com aviso de recesso ou horário reduzido), dias das profissões dos clientes e agradecimentos. O texto é editável e cada arte tem variações de cor e desenho.</div>
-  <div class="bar"><button class="btn pri" data-act="comNova" data-tipo="agradecimento">Arte de agradecimento</button><button class="btn" data-act="comNova" data-tipo="festas">Boas festas</button><button class="btn" data-act="comNova" data-tipo="feriado">Aviso de feriado / recesso</button>
+  <div class="bar"><button class="btn pri" data-act="comNova" data-tipo="agradecimento">Arte de agradecimento</button><button class="btn" data-act="comNova" data-tipo="festas">Boas festas</button><button class="btn" data-act="comNova" data-tipo="feriado">Aviso de feriado / recesso</button><button class="btn" data-act="retroNova">✨ Retrospectiva do ano</button>
    <span style="margin-left:auto" class="small">${COM.ver==="ano"?`<a href="#" data-act="comVer" data-v="prox">Ver só os próximos 4 meses</a>`:`<a href="#" data-act="comVer" data-v="ano">Ver o ano todo</a>`}</span></div>
   <h2>Próximas datas</h2>
   <div class="tw"><table><tr><th>Data</th><th>Comemoração</th><th>Para</th><th></th></tr>${ev.map(e=>{const f=feitos[e.k];return `<tr><td style="white-space:nowrap"><b>${fData(e.data)}</b><div class="small muted">${comSemana(e.data)}</div></td>
@@ -2994,15 +2995,17 @@ function comPadrao(tipo,e){
 function comLegenda(o){return `${o.icone?o.icone+" ":""}${o.titulo}\n\n${o.mensagem||""}${o.para?"\n\n"+o.para:""}${o.aviso?"\n\n🕒 "+o.aviso:""}\n\nCom carinho,\nEquipe ${cfg().nome||"Aquarela"}`}
 function comAbrir(tipo,e){
   const p=comPadrao(tipo,e),av=comCfg().aviso||{};
-  COM.atual={k:e?.k||`livre:${tipo}`,tipo,nome:e?.nome||COM_TIPOS[tipo]};COM.seed=1+Math.floor(Math.random()*9999);
+  COM.atual={k:e?.k||`livre:${tipo}`,tipo,nome:e?.nome||COM_TIPOS[tipo],data:e?.data||""};COM.foto=null;COM.seed=1+Math.floor(Math.random()*9999);
   const temAviso=["natal","anonovo","festas","feriado"].includes(tipo);
   const cs=(e?.clientes||clientesAtivos());
   abrirDlg(`Arte: ${e?.nome||COM_TIPOS[tipo]}`,`<div class="grid2" id="comForm"><div class="form" style="align-content:start">
+    <label>Estilo<select name="estilo">${Object.entries(COM_ESTILOS).map(([k,v])=>`<option value="${k}" ${(localStorage.getItem("aquarela-estilo")||"marca")===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Modelo<select name="tema">${Object.entries({natal:"Natal",anonovo:"Ano Novo",festas:"Boas festas",feriado:"Feriado / aviso",profissao:"Dia da profissão",agradecimento:"Agradecimento"}).map(([k,v])=>`<option value="${k}" ${p.tema===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Formato<select name="fmt"><option value="feed">Feed / WhatsApp (1080×1350)</option><option value="stories">Stories (1080×1920)</option></select></label>
     <label class="full">Linha de cima<input name="kicker" value="${esc(p.kicker||"")}"></label>
     <label>Título<input name="titulo" value="${esc(p.titulo||"")}"></label>
-    <label>Ícone<input name="icone" value="${esc(p.icone||"")}" placeholder="ex.: 🎄"></label>
+    <label>Ícone (estilo Aquarela)<input name="icone" value="${esc(p.icone||"")}" placeholder="ex.: 🎄"></label>
+    <label class="full">Foto (estilo Editorial, opcional)<input type="file" id="comFoto" accept="image/*"></label>
     <label class="full">Mensagem<textarea name="mensagem" rows="4">${esc(p.mensagem||"")}</textarea></label>
     <label class="full">Para (opcional)<input name="para" list="comPara" value="${esc(p.para||"")}" placeholder="ex.: Com carinho, para Fulano"><datalist id="comPara">${cs.map(c=>`<option value="Com carinho, para ${esc(nomeCli(c))}">`).join("")}</datalist></label>
     <label class="full">Aviso de funcionamento<select name="avTipo"><option value="">— sem aviso —</option><option value="ausente" ${temAviso&&av.tipo==="ausente"?"selected":""}>Recesso / sem expediente</option><option value="reduzido" ${temAviso&&av.tipo==="reduzido"?"selected":""}>Horário reduzido</option><option value="texto" ${temAviso&&av.tipo==="texto"?"selected":""}>Texto livre</option></select></label>
@@ -3019,13 +3022,13 @@ function comAbrir(tipo,e){
 }
 function comLer(){
   const f=lerForm($("#comForm")),aviso=comAvisoTxt({tipo:f.avTipo,de:f.avDe,ate:f.avAte,horario:f.avHorario,texto:f.avTexto});
-  return {...f,aviso,avisoIcone:f.avTipo==="ausente"?"📅":"🕒",seed:COM.seed};
+  return {...f,aviso,avisoIcone:f.avTipo==="ausente"?"📅":"🕒",seed:COM.seed,data:COM.atual?.data||"",foto:COM.foto};
 }
 let comT=0;
 async function comPrev(){
   if(!$("#comForm"))return;
   await FONTES_OK;
-  const o=comLer(),c=comArte(o);COM.ultimo={c,o};
+  const o=comLer();localStorage.setItem("aquarela-estilo",o.estilo||"marca");const c=(o.estilo==="aquarela"?comArte:o.estilo==="editorial"?arteEditorial:arteMarca)(o);COM.ultimo={c,o};
   $("#comImg").src=c.toDataURL("image/png");$("#comAvPrev").textContent=o.aviso||"(sem aviso)";
   const leg=$("#comLeg");if(leg&&(!leg.dataset.editada))leg.value=comLegenda(o);
 }
@@ -3048,8 +3051,178 @@ Object.assign(ACT,{
       salvar:async f=>{await salvar(()=>DB.save("clientes",c.id,{comemorativos:f.com||[]},`definiu as datas comemorativas de ${nomeCli(c)}: ${(f.com||[]).map(id=>COM_PROF.find(p=>p.id===id)?.nome).join(", ")||"nenhuma"}`,{clienteId:c.id}));fecharDlg()}})},
   async comCliAuto(d){const c=S.d.clientes[d.id];await salvar(()=>DB.save("clientes",c.id,{comemorativos:null},`voltou as datas comemorativas de ${nomeCli(c)} para a sugestão automática`,{clienteId:c.id}));fecharDlg()}
 });
-document.addEventListener("input",e=>{if(e.target.closest?.("#comForm")){if(e.target.id==="comLeg")return;clearTimeout(comT);comT=setTimeout(comPrev,350)}});
+document.addEventListener("change",e=>{if(e.target.id!=="comFoto")return;const f=e.target.files?.[0];if(!f){COM.foto=null;comPrev();return}const im=new Image();im.onload=()=>{COM.foto=im;comPrev()};im.src=URL.createObjectURL(f)});
+document.addEventListener("input",e=>{if(e.target.id==="comFoto")return;if(e.target.closest?.("#comForm")){if(e.target.id==="comLeg")return;clearTimeout(comT);comT=setTimeout(comPrev,350)}});
 document.addEventListener("input",e=>{if(e.target.id==="comLeg")e.target.dataset.editada="1"});
+
+/* ---------- Comemorativos v2: estilos "Marca" e "Editorial" + Retrospectiva ---------- */
+const A2={roxo:"#643962",azul:"#2f3470",vinho:"#b93f4f",ouro:"#e6c36a",creme:"#f6f1ec",tinta:"#2a1f35"};
+function a2Grad(x,W,H){const g=x.createLinearGradient(0,0,W*.6,H);g.addColorStop(0,A2.azul);g.addColorStop(.55,A2.roxo);g.addColorStop(1,A2.vinho);return g}
+function a2Linhas(x,t,f,w){x.font=f;return quebrar(x,t,w)}
+function a2Ajuste(x,t,peso,fam,w,max,min,maxL){let s=max,l;do{l=a2Linhas(x,t,`${peso} ${s}px ${fam}`,w);if(l.length<=maxL&&l.every(z=>x.measureText(z).width<=w))break;s-=4}while(s>min);return {s,l}}
+function a2Pill(x,t,X,y,{bg="#fff",cor=A2.roxo,tam=28,borda=null}={}){x.font=`800 ${tam}px ${FT}`;if("letterSpacing" in x)x.letterSpacing="3px";const w=x.measureText(t).width+tam*1.7,h=tam*2;
+  x.beginPath();x.roundRect(X,y,w,h,h/2);if(bg){x.fillStyle=bg;x.fill()}if(borda){x.strokeStyle=borda;x.lineWidth=3;x.stroke()}x.fillStyle=cor;x.fillText(t,X+tam*.85,y+h*.66);if("letterSpacing" in x)x.letterSpacing="0px";return w}
+function a2Icone(x,tipo,cx,cy,s,cor){x.save();x.strokeStyle=cor;x.fillStyle=cor;x.lineWidth=s*.09;x.lineCap="round";x.lineJoin="round";
+  if(tipo==="cal"){x.beginPath();x.roundRect(cx-s/2,cy-s*.4,s,s*.85,s*.12);x.stroke();x.beginPath();x.moveTo(cx-s/2,cy-s*.12);x.lineTo(cx+s/2,cy-s*.12);x.stroke();
+    for(const dx of [-.25,.25]){x.beginPath();x.moveTo(cx+s*dx,cy-s*.55);x.lineTo(cx+s*dx,cy-s*.3);x.stroke()}
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++){x.beginPath();x.arc(cx-s*.25+i*s*.25,cy+s*.08+j*s*.2,s*.045,0,7);x.fill()}}
+  else{x.beginPath();x.arc(cx,cy,s/2,0,7);x.stroke();x.beginPath();x.moveTo(cx,cy);x.lineTo(cx,cy-s*.3);x.moveTo(cx,cy);x.lineTo(cx+s*.22,cy+s*.1);x.stroke()}
+  x.restore()}
+function a2Brilho(x,cx,cy,r,cor){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,d=i%2?r*.22:r;x.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d)}x.closePath();x.fillStyle=cor;x.fill()}
+// peça central desenhada (sem emoji): árvore geométrica, ano/data vazados, coração em linha
+function a2Centro(x,o,X,Y,W,H,cor,escuro){
+  x.save();
+  if(o.tema==="natal"){
+    const cx=X+W/2,topo=Y,base=Y+H,larg=Math.min(W,H*.8);x.strokeStyle=cor;x.lineWidth=7;x.lineJoin="round";
+    for(let i=0;i<4;i++){const y0=topo+H*.12+i*H*.2,y1=y0+H*.3,w=larg*(.3+i*.17);x.beginPath();x.moveTo(cx,y0);x.lineTo(cx-w/2,y1);x.lineTo(cx+w/2,y1);x.closePath();x.stroke()}
+    x.beginPath();x.moveTo(cx,base-H*.02);x.lineTo(cx,base-H*.12);x.stroke();
+    a2Brilho(x,cx,topo+H*.07,H*.09,cor);
+    const R=comRng(o.seed||3);for(let i=0;i<14;i++){x.beginPath();x.arc(cx+(R()-.5)*larg*.8,topo+H*.25+R()*H*.6,4+R()*6,0,7);x.fillStyle=i%2?cor:"rgba(255,255,255,.8)";x.fill()}
+  }else if(o.grande){
+    let s=H;x.font=`900 ${s}px ${FD}`;while(x.measureText(o.grande).width>W&&s>60){s-=6;x.font=`900 ${s}px ${FD}`}
+    x.textAlign="left";x.lineWidth=Math.max(4,s*.025);x.strokeStyle=cor;x.strokeText(o.grande,X,Y+s*.82);
+    a2Brilho(x,X+x.measureText(o.grande).width-10,Y+s*.08,s*.12,cor);
+  }else if(o.tema==="agradecimento"){
+    const cx=X+W/2,cy=Y+H*.5,s=H*.45;x.strokeStyle=cor;x.lineWidth=8;x.beginPath();x.moveTo(cx,cy+s*.55);x.bezierCurveTo(cx-s*1.3,cy-s*.3,cx-s*.55,cy-s*1.25,cx,cy-s*.45);x.bezierCurveTo(cx+s*.55,cy-s*1.25,cx+s*1.3,cy-s*.3,cx,cy+s*.55);x.stroke();
+    a2Brilho(x,cx+s*.95,cy-s*.75,s*.18,cor);a2Brilho(x,cx-s*1.05,cy-s*.2,s*.12,cor);
+  }
+  x.restore();
+}
+function a2Grande(o){
+  if(o.tema==="anonovo")return (o.titulo.match(/\d{4}/)||[String(new Date().getFullYear()+1)])[0];
+  if(o.tema==="festas")return (o.ano||String(new Date().getFullYear()+1));
+  if(o.data)return o.data.slice(8,10)+"."+o.data.slice(5,7);
+  return "";
+}
+// ESTILO A — Marca: degradê cheio, tipografia enorme, peça central em linha dourada
+function arteMarca(o){
+  const st=o.fmt==="stories",W=1080,H=st?1920:1350,M=90,larg=W-M*2,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle=a2Grad(x,W,H);x.fillRect(0,0,W,H);
+  x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=70;x.beginPath();x.arc(W+40,st?520:330,380,0,7);x.stroke();
+  x.fillStyle="rgba(255,255,255,.05)";x.beginPath();x.arc(-120,H-260,420,0,7);x.fill();
+  const yTop=st?120:70;logo(x,"logo-branco",M-10,yTop,st?130:115);
+  if(o.kicker){x.font=`800 26px ${FT}`;const w=x.measureText(o.kicker.toUpperCase()).width+26*1.7+(o.kicker.length*3);a2Pill(x,o.kicker.toUpperCase(),W-M-w,yTop+30,{bg:"rgba(255,255,255,.14)",cor:"#fff",tam:26})}
+  o={...o,grande:a2Grande(o)};
+  const hCentro=st?560:(o.aviso?300:380),yC=yTop+(st?220:170);
+  a2Centro(x,o,M,yC,larg,hCentro,A2.ouro,true);
+  let y=yC+hCentro+(st?70:40);
+  const t=a2Ajuste(x,o.titulo||"",900,FD,larg,st?150:128,64,3);x.font=`900 ${t.s}px ${FD}`;x.fillStyle="#fff";t.l.forEach(l=>{y+=t.s*.98;x.fillText(l,M-4,y)});
+  y+=26;x.fillStyle=A2.ouro;x.fillRect(M,y,110,8);y+=34;
+  if(o.mensagem){const f=`400 ${st?42:36}px ${FT}`,lh=st?58:50;a2Linhas(x,o.mensagem,f,larg).forEach(l=>{y+=lh;x.fillStyle="rgba(255,255,255,.92)";x.fillText(l,M,y-10)})}
+  if(o.para){y+=30;a2Pill(x,o.para,M,y,{bg:null,borda:"rgba(255,255,255,.7)",cor:"#fff",tam:st?28:24});y+=st?70:60}
+  if(o.aviso){y+=st?50:30;const f=`700 ${st?36:31}px ${FT}`,ls=a2Linhas(x,o.aviso,f,larg-150),lh=st?48:42,h=ls.length*lh+56;
+    x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,26);x.fill();a2Icone(x,o.avTipo==="ausente"?"cal":"rel",M+62,y+h/2,52,A2.roxo);
+    x.font=f;x.fillStyle=A2.tinta;ls.forEach((l,i)=>x.fillText(l,M+120,y+28+lh*(i+.78)))}
+  x.font=`700 ${st?30:26}px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText([insta(),cfg().zap?"WhatsApp "+cfg().zap:""].filter(Boolean).join("  ·  "),M,H-(st?140:60));
+  return c;
+}
+// ESTILO B — Editorial: fundo creme, arco de cor (ou foto) e título forte em roxo
+function arteEditorial(o){
+  const st=o.fmt==="stories",W=1080,H=st?1920:1350,M=90,larg=W-M*2,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  x.fillStyle=A2.creme;x.fillRect(0,0,W,H);
+  const aX=M,aW=larg,aY=st?260:150,aH=st?900:(o.aviso?520:600),r=aW/2;
+  x.save();x.beginPath();x.moveTo(aX,aY+r);x.arc(aX+r,aY+r,r,Math.PI,0);x.lineTo(aX+aW,aY+aH);x.lineTo(aX,aY+aH);x.closePath();x.clip();
+  if(o.foto&&pronta(o.foto)){const im=o.foto,s=Math.max(aW/im.naturalWidth,aH/im.naturalHeight);x.drawImage(im,aX+(aW-im.naturalWidth*s)/2,aY+(aH-im.naturalHeight*s)/2,im.naturalWidth*s,im.naturalHeight*s)}
+  else{x.fillStyle=a2Grad(x,W,aY+aH);x.fillRect(aX,aY,aW,aH);
+    x.strokeStyle="rgba(255,255,255,.08)";x.lineWidth=3;for(let i=-aH;i<aW;i+=46){x.beginPath();x.moveTo(aX+i,aY+aH);x.lineTo(aX+i+aH,aY);x.stroke()}
+    a2Centro(x,{...o,grande:a2Grande(o)},aX+70,aY+(o.tema==="natal"?90:aH*.3),aW-140,o.tema==="natal"?aH-140:aH*.5,A2.ouro,true)}
+  x.restore();
+  logo(x,"logo-colorido",W/2-60,aY-(st?170:130)+ (st?0:-6),st?120:110);
+  if(o.kicker){x.font=`800 26px ${FT}`;const w=x.measureText(o.kicker.toUpperCase()).width+26*1.7+o.kicker.length*3;a2Pill(x,o.kicker.toUpperCase(),W/2-w/2,aY+aH-32,{bg:A2.vinho,cor:"#fff",tam:26})}
+  let y=aY+aH+(st?90:62);x.textAlign="center";
+  const t=a2Ajuste(x,o.titulo||"",900,FD,larg,st?140:112,60,2);x.font=`900 ${t.s}px ${FD}`;x.fillStyle=A2.roxo;t.l.forEach(l=>{y+=t.s*.98;x.fillText(l,W/2,y)});
+  y+=20;
+  if(o.mensagem){const f=`400 ${st?40:33}px ${FT}`,lh=st?56:46;a2Linhas(x,o.mensagem,f,larg-40).forEach(l=>{y+=lh;x.fillStyle="#4a4050";x.fillText(l,W/2,y-8)})}
+  if(o.para){y+=18;x.font=`700 ${st?32:28}px ${FT}`;x.fillStyle=A2.vinho;x.fillText(o.para,W/2,y+36);y+=56}
+  if(o.aviso){y+=24;const f=`700 ${st?34:29}px ${FT}`;x.textAlign="left";const ls=a2Linhas(x,o.aviso,f,larg-150),lh=st?46:40,h=ls.length*lh+48;
+    x.strokeStyle=A2.roxo;x.lineWidth=3;x.beginPath();x.roundRect(M,y,larg,h,24);x.stroke();a2Icone(x,o.avTipo==="ausente"?"cal":"rel",M+60,y+h/2,46,A2.roxo);
+    x.font=f;x.fillStyle=A2.tinta;ls.forEach((l,i)=>x.fillText(l,M+112,y+24+lh*(i+.78)));x.textAlign="center"}
+  x.font=`700 ${st?30:24}px ${FT}`;x.fillStyle=A2.roxo;x.fillText([insta(),cfg().zap?"WhatsApp "+cfg().zap:""].filter(Boolean).join("  ·  "),W/2,H-(st?130:48));
+  x.textAlign="left";return c;
+}
+
+/* ---------- Retrospectiva do ano por cliente: conquistas do cliente e o que vem em 2027 ----------
+   Só usa o que é do cliente (crescimento do faturamento pelos recibos do PGDAS lidos, marcos e pedidos
+   atendidos) — nada de entregas, prazos ou atrasos do escritório. Tudo é revisado antes de enviar. */
+function retroCrescimento(c,ano){
+  // média mensal do ano x média do ano anterior; sem 2 meses de cada lado, compara 1º e 2º semestre do ano
+  const ms=(c.fiscal?.meses||[]).filter(m=>+m.receita>0&&/^\d{4}-\d{2}$/.test(m.comp||""));
+  const med=l=>l.reduce((a,m)=>a+ +m.receita,0)/l.length;
+  const a=ms.filter(m=>m.comp.startsWith(String(ano))),b=ms.filter(m=>m.comp.startsWith(String(ano-1)));
+  let pct=null,base="";
+  if(a.length>=2&&b.length>=2){pct=med(a)/med(b)-1;base=`média mensal de ${ano} x ${ano-1}`}
+  else{const s1=a.filter(m=>+m.comp.slice(5)<=6),s2=a.filter(m=>+m.comp.slice(5)>6);if(s1.length>=2&&s2.length>=2){pct=med(s2)/med(s1)-1;base=`2º semestre x 1º semestre de ${ano}`}}
+  return pct!==null&&pct>=.03?{pct:Math.round(pct*100),base}:null;
+}
+function retroSugestao(c,ano){
+  const cr=retroCrescimento(c,ano),marcos=[];
+  if(temProx(c))marcos.push(`Planejou a mudança para o ${REGIMES[c.proxRegime]||c.proxRegime} a partir de ${ymTxt(c.proxDesde)}`);
+  Object.values(S.d.demandas).filter(d=>d.clienteId===c.id&&d.status==="resolvida"&&String(d.recebido||d.criadoEm||"").startsWith(String(ano))).slice(0,3).forEach(d=>marcos.push(d.assunto));
+  return {cresc:cr,marcos,novidades:["Atendimento ainda mais próximo, com contato direto com a sua contadora","Informativos sobre a Reforma Tributária e o que muda para a sua empresa","Novidades a partir de janeiro: fique de olho!"],
+    pergunta:`Qual foi a maior conquista da sua empresa em ${ano}?`};
+}
+function retroSlides(c,ano,op){
+  const W=1080,H=1920,M=96,larg=W-M*2,out=[],nome=nomeCli(c),ass=sociasInf().map(s=>primeiro(s.id)).join(" e ");
+  const telas=["capa",...(op.cresc&&op.usarCresc?["cresc"]:[]),...(op.marcos.length?["marcos"]:[]),...(op.novidades.length?["novidades"]:[]),"fim"],tot=telas.length;
+  const novo=i=>{const k=document.createElement("canvas");k.width=W;k.height=H;const x=k.getContext("2d");x.fillStyle=a2Grad(x,W,H);x.fillRect(0,0,W,H);
+    for(let j=0;j<tot;j++){x.fillStyle=j<=i?"#fff":"rgba(255,255,255,.3)";x.beginPath();x.roundRect(M+j*(larg/tot),70,larg/tot-12,8,4);x.fill()}return [k,x]};
+  const rod=x=>{x.font=`700 30px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(insta(),M,H-120)};
+  const titulo=(x,t,y,max)=>{const r=a2Ajuste(x,t,900,FD,larg,max||110,64,4);x.font=`900 ${r.s}px ${FD}`;x.fillStyle="#fff";r.l.forEach(l=>{y+=r.s;x.fillText(l,M,y)});return y};
+  const cartoes=(x,itens,y,simb)=>{for(const t of itens){const ls=a2Linhas(x,t,`600 40px ${FT}`,larg-190),h=Math.max(150,ls.length*54+64);
+    x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,larg,h,30);x.fill();a2Brilho(x,M+80,y+h/2,34,A2.ouro);
+    x.fillStyle="#fff";x.font=`600 40px ${FT}`;ls.forEach((l,i)=>x.fillText(l,M+160,y+h/2-(ls.length-1)*27+14+i*54));y+=h+28}return y};
+  telas.forEach((t,i)=>{const [k,x]=novo(i);
+    if(t==="capa"){logo(x,"logo-branco",M-10,130,130);x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=80;x.beginPath();x.arc(W,700,420,0,7);x.stroke();
+      let s=560;x.font=`900 ${s}px ${FD}`;while(x.measureText(String(ano)).width>larg+20){s-=10;x.font=`900 ${s}px ${FD}`}
+      x.lineWidth=10;x.strokeStyle=A2.ouro;x.strokeText(String(ano),M-10,520+s*.75);a2Brilho(x,W-M-30,560,60,A2.ouro);
+      let y=titulo(x,"Um ano de conquistas",520+s*.9+40,120);y+=50;a2Pill(x,nome,M,y,{bg:"#fff",cor:A2.roxo,tam:32});
+      x.font=`600 32px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText("toque para ver →",M,H-200)}
+    if(t==="cresc"){let y=330;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano}, SUA EMPRESA CRESCEU`,M,y);
+      let s=400;const num="+"+op.cresc.pct+"%";x.font=`900 ${s}px ${FD}`;while(x.measureText(num).width>larg&&s>140){s-=10;x.font=`900 ${s}px ${FD}`}x.fillStyle="#fff";x.fillText(num,M-12,y+s*.9);y+=s*.9+60;
+      x.font=`800 60px ${FD}`;x.fillText("no faturamento",M,y+20);x.font=`400 36px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(`(${op.cresc.base})`,M,y+80);y+=200;
+      x.font=`400 44px ${FT}`;x.fillStyle="#fff";a2Linhas(x,"Que orgulho acompanhar esse crescimento de perto!",`400 44px ${FT}`,larg).forEach(l=>{y+=62;x.fillText(l,M,y)})}
+    if(t==="marcos"){let y=titulo(x,"Os marcos do seu ano",330);y+=70;cartoes(x,op.marcos,y)}
+    if(t==="novidades"){let y=300;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,M,y);y=titulo(x,"O que vem por aí",y+20);y+=70;cartoes(x,op.novidades,y)}
+    if(t==="fim"){logo(x,"logo-branco",M-10,130,130);let y=titulo(x,"Obrigada por crescer com a gente",500,130);y+=40;x.fillStyle=A2.ouro;x.fillRect(M,y,120,10);y+=70;
+      x.font=`400 42px ${FT}`;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`,`400 42px ${FT}`,larg).forEach(l=>{y+=60;x.fillText(l,M,y)});
+      if(op.pergunta){y+=80;const ls=a2Linhas(x,"Responda esta mensagem: "+op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1),`800 38px ${FT}`,larg-80),h=ls.length*52+70;x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,34);x.fill();x.fillStyle=A2.roxo;x.font=`800 38px ${FT}`;ls.forEach((l,j)=>x.fillText(l,M+40,y+64+j*52))}
+      x.font=`700 36px ${FT}`;x.fillStyle="#fff";x.fillText(`Com carinho, ${ass}`,M,H-210)}
+    rod(x);out.push(k)});
+  const zap=`Oi! 💜 Preparamos uma retrospectiva de ${ano} da ${nome}${op.cresc&&op.usarCresc?`: um ano de crescimento (+${op.cresc.pct}% no faturamento)`:""}. Que orgulho caminhar com vocês!\n\nEm ${ano+1} vamos estar ainda mais perto, com novidades a partir de janeiro. ✨${op.pergunta?`\n\nConta pra gente: ${op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1)}`:""}\n\nCom carinho, ${ass}`;
+  return {slides:out,zap};
+}
+function retroAbrir(cid){
+  const ano=new Date().getMonth()>=9?new Date().getFullYear():new Date().getFullYear()-1;
+  const cs=clientesAtivos(),c=S.d.clientes[cid]||cs[0];if(!c){toast("Cadastre um cliente primeiro.");return}
+  const sg=retroSugestao(c,ano);COM.retro={cid:c.id,ano,sg};
+  abrirDlg(`Retrospectiva ${ano}`,`<div class="grid2" id="retroForm"><div class="form" style="align-content:start">
+    <label class="full">Cliente<select name="cli" data-retro-cli="1">${cs.map(x=>`<option value="${esc(x.id)}" ${x.id===c.id?"selected":""}>${esc(nomeCli(x))}</option>`).join("")}</select></label>
+    <div class="full small">${sg.cresc?`<label><span><input type="checkbox" name="usarCresc" checked> Mostrar crescimento de <b>+${sg.cresc.pct}%</b> no faturamento (${esc(sg.cresc.base)}, pelos recibos do PGDAS lidos)</span></label>`:`<span class="muted">Sem dados suficientes de faturamento para mostrar crescimento (o painel só mostra quando há meses comparáveis e o crescimento é positivo).</span>`}</div>
+    <label class="full">Marcos do cliente no ano (um por linha)<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
+    <label class="full">Novidades para ${ano+1} (um por linha)<textarea name="novidades" rows="4">${esc(sg.novidades.join("\n"))}</textarea></label>
+    <label class="full">Pergunta final<input name="pergunta" value="${esc(sg.pergunta)}"></label>
+    <div class="full small muted">Nada de entregas, prazos ou números do escritório: só o que é do cliente. Confira tudo antes de enviar.</div>
+   </div><div><div class="slides" id="retroImgs"></div><label class="small" style="display:block;margin-top:8px"><b>Mensagem para o WhatsApp</b><textarea id="retroZap" rows="7" style="width:100%"></textarea></label></div></div>`,
+   {wide:true,botoes:`<button class="btn" data-act="retroCopiar">Copiar mensagem</button><button class="btn pri" data-act="retroBaixar">Baixar / compartilhar as imagens</button>`});
+  retroPrev();
+}
+async function retroPrev(){
+  const f=$("#retroForm");if(!f)return;await FONTES_OK;
+  const v=lerForm(f),c=S.d.clientes[v.cli],sg=COM.retro.sg,lin=t=>String(t||"").split("\n").map(s=>s.trim()).filter(Boolean).slice(0,4);
+  const r=retroSlides(c,COM.retro.ano,{cresc:sg.cresc,usarCresc:!!v.usarCresc,marcos:lin(v.marcos),novidades:lin(v.novidades),pergunta:v.pergunta});
+  DLG.slides={cs:r.slides,nome:`retrospectiva-${COM.retro.ano}-${nomeCli(c)}`};
+  $("#retroImgs").innerHTML=r.slides.map((k,i)=>`<img src="${k.toDataURL("image/png")}" alt="Tela ${i+1}">`).join("");
+  const z=$("#retroZap");if(!z.dataset.editada)z.value=r.zap;
+}
+let retroT=0;
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="retroZap"){t.dataset.editada="1";return}
+  if(t.closest?.("#retroForm")){if(t.dataset.retroCli){retroAbrir(t.value);return}clearTimeout(retroT);retroT=setTimeout(retroPrev,350)}});
+Object.assign(ACT,{
+  retroNova(){retroAbrir(null)},
+  retroCopiar(){const t=$("#retroZap")?.value||"";navigator.clipboard?.writeText(t).then(()=>toast("Mensagem copiada."),()=>toast("Não foi possível copiar: selecione o texto e copie."))},
+  async retroBaixar(){if(!DLG.slides)return;await baixarSlides();const c=S.d.clientes[COM.retro.cid];
+    salvar(()=>DB.save("parametros","comemorativos",{feitos:{[`retro:${COM.retro.ano}:${c.id}`]:{por:S.me.email,em:agora(),titulo:`Retrospectiva ${COM.retro.ano}`}}},`gerou a retrospectiva ${COM.retro.ano} de ${nomeCli(c)}`,{clienteId:c.id})).catch(()=>{})}
+});
 
 /* =====================================================================
    LOGIN E INÍCIO

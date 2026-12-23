@@ -140,6 +140,18 @@ Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para Wha
   - dias das profissões dos clientes;
   - Dia do Cliente e Dia da Micro e Pequena Empresa.
   - "Ver o ano todo" mostra o ano inteiro. Cada linha mostra quem já fez a arte e quando.
+- **Estilos:**
+  - **Marca:** degradê cheio, data ou ano vazados em dourado e título grande.
+  - **Editorial:** fundo claro com arco de cor. Aceita foto opcional, que fica só no navegador e não é gravada.
+  - **Aquarela:** manchas suaves.
+  - O último estilo usado fica escolhido no aparelho.
+- **Retrospectiva do ano** (botão em Comemorativos): de 3 a 5 telas de Stories por cliente, com a mensagem de WhatsApp pronta.
+  - Mostra só o que é do cliente:
+    - crescimento do faturamento, quando os recibos do PGDAS lidos permitem comparar e o crescimento é positivo;
+    - marcos do ano: sugeridos pela mudança de regime e pelos pedidos atendidos, e editáveis;
+    - novidades para o ano seguinte (editáveis);
+    - agradecimento.
+  - Nunca mostra entregas, prazos ou números do escritório.
 - **Criar arte:** modelo, linha de cima, título, ícone, mensagem e "Para" (ex.: "Com carinho, para Fulano"), tudo editável. "Outra variação" muda as cores e a posição dos desenhos. A legenda é montada junto e pode ser copiada.
 - **Aviso de funcionamento:** recesso/sem expediente (de–até, com a data de volta calculada no próximo dia útil), horário reduzido (período e horário) ou texto livre. O último aviso usado fica guardado para as próximas artes.
 - **Datas da área de cada cliente:** sugeridas pelo CNAE e pelo nome (psicologia, advocacia, arquitetura, publicidade, corretagem de imóveis e de seguros, dublagem, alfaiataria, games, design, contabilidade). "Ajustar" define as datas certas de cada cliente, e cada data mostra a fonte.
