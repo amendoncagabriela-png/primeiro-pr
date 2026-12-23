@@ -197,7 +197,10 @@ Em **Informativos → 🎉 Comemorativos**, o painel gera artes prontas para Wha
 - **Retrospectiva do ano** (botão em Comemorativos), com a mensagem de WhatsApp pronta.
   - **Para:** um cliente ou "Todos os clientes". A versão genérica serve para todos e para os Stories do escritório.
   - **"Os assuntos que marcaram o ano":** até 3, tirados dos informativos conferidos do ano. Com menos de 3, essa tela se junta à de "O que vem por aí".
-  - **Formato:** Stories (de 3 a 5 telas) ou imagem única (1080×1350) com Natal e Ano Novo, para enviar pelo WhatsApp. A imagem única pode ser no estilo Clássico (padrão) ou Marca.
+  - **Formato:**
+    - **Stories:** de 3 a 5 telas, 1080×1920, com barras de progresso.
+    - **Feed:** carrossel de 1080×1350, com "1/4" no topo, "arraste para o lado →" e o conteúdo centralizado.
+    - **Imagem única:** 1080×1350, com Natal e Ano Novo, para enviar pelo WhatsApp. Pode ser no estilo Clássico (padrão) ou Marca.
   - Mostra só o que é do cliente:
     - crescimento do faturamento, quando os recibos do PGDAS lidos permitem comparar e o crescimento é positivo;
     - marcos do ano: sugeridos pela mudança de regime e pelos pedidos atendidos, e editáveis;

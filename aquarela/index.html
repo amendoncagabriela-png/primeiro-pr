@@ -3392,36 +3392,44 @@ function retroSugestao(c,ano){
 }
 const retroAss=()=>sociasInf().map(s=>primeiro(s.id)).join(" e ");
 function retroSlides(c,ano,op){
-  const W=1080,H=1920,M=96,larg=W-M*2,out=[],nome=c?nomeCli(c):"",ass=retroAss();
-  // tela com 1 ou 2 itens parece vazia: junta "o que marcou" e "o que vem" numa tela só
+  // Stories (1080×1920, barras de progresso) ou carrossel do feed (1080×1350, "arraste para o lado")
+  const fd=op.fmt==="feed",W=1080,H=fd?1350:1920,M=fd?84:96,larg=W-M*2,out=[],nome=c?nomeCli(c):"";
   const juntar=op.marcos.length&&op.novidades.length&&(op.marcos.length<3||op.novidades.length<3);
   const telas=["capa",...(op.cresc&&op.usarCresc?["cresc"]:[]),...(juntar?["juntas"]:[...(op.marcos.length?["marcos"]:[]),...(op.novidades.length?["novidades"]:[])]),"fim"],tot=telas.length;
+  const fc=fd?34:40,lc=fd?46:54,minC=fd?118:150,gapC=fd?20:28;
   const novo=i=>{const k=document.createElement("canvas");k.width=W;k.height=H;const x=k.getContext("2d");x.fillStyle=a2Grad(x,W,H);x.fillRect(0,0,W,H);
-    for(let j=0;j<tot;j++){x.fillStyle=j<=i?"#fff":"rgba(255,255,255,.3)";x.beginPath();x.roundRect(M+j*(larg/tot),70,larg/tot-12,8,4);x.fill()}return [k,x]};
-  const rod=x=>{x.font=`700 30px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(insta(),M,H-120)};
-  const titulo=(x,t,y,max)=>{const r=a2Ajuste(x,t,900,FD,larg,max||110,64,4);x.font=`900 ${r.s}px ${FD}`;x.fillStyle="#fff";r.l.forEach(l=>{y+=r.s;x.fillText(l,M,y)});return y};
-  const cartoes=(x,itens,y)=>{for(const t of itens){const ls=a2Linhas(x,t,`600 40px ${FT}`,larg-190),h=Math.max(150,ls.length*54+64);
-    x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,larg,h,30);x.fill();a2Brilho(x,M+80,y+h/2,34,A2.ouro);
-    x.fillStyle="#fff";x.font=`600 40px ${FT}`;ls.forEach((l,i)=>x.fillText(l,M+160,y+h/2-(ls.length-1)*27+14+i*54));y+=h+28}return y};
+    if(fd){x.font=`700 26px ${FT}`;x.fillStyle="rgba(255,255,255,.8)";x.textAlign="right";x.fillText(`${i+1}/${tot}`,W-M,72);x.textAlign="left"}
+    else for(let j=0;j<tot;j++){x.fillStyle=j<=i?"#fff":"rgba(255,255,255,.3)";x.beginPath();x.roundRect(M+j*(larg/tot),70,larg/tot-12,8,4);x.fill()}
+    return [k,x]};
+  const rod=(x,i)=>{x.font=`700 ${fd?26:30}px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(insta(),M,H-(fd?56:120));
+    if(fd&&i<tot-1){x.textAlign="right";x.fillText("arraste para o lado →",W-M,H-56);x.textAlign="left"}};
+  const titulo=(x,t,y,max)=>{const r=a2Ajuste(x,t,900,FD,larg,max||(fd?96:110),56,4);x.font=`900 ${r.s}px ${FD}`;x.fillStyle="#fff";r.l.forEach(l=>{y+=r.s;x.fillText(l,M,y)});return y};
+  const rotulo=(x,t,y)=>{x.font=`800 ${fd?30:36}px ${FT}`;x.fillStyle=A2.ouro;x.fillText(t,M,y)};
+  const cartoes=(x,itens,y)=>{for(const t of itens){const ls=a2Linhas(x,t,`600 ${fc}px ${FT}`,larg-(fd?160:190)),h=Math.max(minC,ls.length*lc+(fd?52:64));
+    x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.roundRect(M,y,larg,h,fd?26:30);x.fill();a2Brilho(x,M+(fd?66:80),y+h/2,fd?28:34,A2.ouro);
+    x.fillStyle="#fff";x.font=`600 ${fc}px ${FT}`;ls.forEach((l,i)=>x.fillText(l,M+(fd?130:160),y+h/2-(ls.length-1)*lc/2+fc*.35+i*lc));y+=h+gapC}return y};
+  const logoT=x=>logo(x,"logo-branco",M-10,fd?52:130,fd?96:130);
   telas.forEach((t,i)=>{const [k,x]=novo(i);
-    if(t==="capa"){logo(x,"logo-branco",M-10,130,130);x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=80;x.beginPath();x.arc(W,700,420,0,7);x.stroke();
-      let s=560;x.font=`900 ${s}px ${FD}`;while(x.measureText(String(ano)).width>larg+20){s-=10;x.font=`900 ${s}px ${FD}`}
-      x.lineWidth=10;x.strokeStyle=A2.ouro;x.strokeText(String(ano),M-10,520+s*.75);a2Brilho(x,W-M-30,560,60,A2.ouro);
-      let y=titulo(x,c?"Um ano de conquistas":"Um ano de conquistas, juntos",520+s*.9+40,120);y+=50;a2Pill(x,c?nome:"Obrigada a cada cliente",M,y,{bg:"#fff",cor:A2.roxo,tam:32});
-      x.font=`600 32px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText("toque para ver →",M,H-200)}
-    if(t==="cresc"){let y=330;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano}, SUA EMPRESA CRESCEU`,M,y);
-      let s=400;const num="+"+op.cresc.pct+"%";x.font=`900 ${s}px ${FD}`;while(x.measureText(num).width>larg&&s>140){s-=10;x.font=`900 ${s}px ${FD}`}x.fillStyle="#fff";x.fillText(num,M-12,y+s*.9);y+=s*.9+60;
-      x.font=`800 60px ${FD}`;x.fillText("no faturamento",M,y+20);x.font=`400 36px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(`(${op.cresc.base})`,M,y+80);y+=200;
-      x.font=`400 44px ${FT}`;x.fillStyle="#fff";a2Linhas(x,"Que orgulho acompanhar esse crescimento de perto!",`400 44px ${FT}`,larg).forEach(l=>{y+=62;x.fillText(l,M,y)})}
-    if(t==="marcos"){let y=titulo(x,c?"Os marcos do seu ano":`Os assuntos que marcaram ${ano}`,330);y+=70;cartoes(x,op.marcos,y)}
-    if(t==="juntas"){let y=230;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(c?`OS MARCOS DE ${ano}`:`O QUE MARCOU ${ano}`,M,y);y+=40;y=cartoes(x,op.marcos,y);
-      y+=60;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,M,y);y+=40;cartoes(x,op.novidades,y)}
-    if(t==="novidades"){let y=300;x.font=`800 36px ${FT}`;x.fillStyle=A2.ouro;x.fillText(`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,M,y);y=titulo(x,"O que vem por aí",y+20);y+=70;cartoes(x,op.novidades,y)}
-    if(t==="fim"){logo(x,"logo-branco",M-10,130,130);let y=titulo(x,"Obrigada por crescer com a gente",500,130);y+=40;x.fillStyle=A2.ouro;x.fillRect(M,y,120,10);y+=70;
-      x.font=`400 42px ${FT}`;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,c?`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`:`Que ${ano+1} venha com ainda mais conquistas para todos vocês. Seguimos juntas, cada vez mais perto.`,`400 42px ${FT}`,larg).forEach(l=>{y+=60;x.fillText(l,M,y)});
-      if(op.pergunta){y+=80;const ls=a2Linhas(x,(c?"Responda esta mensagem: ":"Conta pra gente: ")+op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1),`800 38px ${FT}`,larg-80),h=ls.length*52+70;x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,34);x.fill();x.fillStyle=A2.roxo;x.font=`800 38px ${FT}`;ls.forEach((l,j)=>x.fillText(l,M+40,y+64+j*52))}
-      x.font=`700 36px ${FT}`;x.fillStyle="#fff";x.fillText("Com carinho",M,H-210)}
-    rod(x);out.push(k)});
+    if(t==="capa"){logoT(x);x.strokeStyle="rgba(255,255,255,.07)";x.lineWidth=fd?60:80;x.beginPath();x.arc(W,fd?470:700,fd?320:420,0,7);x.stroke();
+      const y0=fd?230:520;let s=fd?400:560;x.font=`900 ${s}px ${FD}`;while(x.measureText(String(ano)).width>larg+20){s-=10;x.font=`900 ${s}px ${FD}`}
+      x.lineWidth=fd?8:10;x.strokeStyle=A2.ouro;x.strokeText(String(ano),M-10,y0+s*.75);a2Brilho(x,W-M-30,y0+40,fd?48:60,A2.ouro);
+      let y=titulo(x,c?"Um ano de conquistas":"Um ano de conquistas, juntos",y0+s*.9+(fd?20:40),fd?104:120);y+=fd?36:50;a2Pill(x,c?nome:"Obrigada a cada cliente",M,y,{bg:"#fff",cor:A2.roxo,tam:fd?28:32});
+      if(!fd){x.font=`600 32px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText("toque para ver →",M,H-200)}}
+    if(t==="cresc"){let y=fd?200:330;rotulo(x,`EM ${ano}, SUA EMPRESA CRESCEU`,y);
+      let s=fd?320:400;const num="+"+op.cresc.pct+"%";x.font=`900 ${s}px ${FD}`;while(x.measureText(num).width>larg&&s>120){s-=10;x.font=`900 ${s}px ${FD}`}x.fillStyle="#fff";x.fillText(num,M-12,y+s*.9);y+=s*.9+(fd?40:60);
+      x.font=`800 ${fd?52:60}px ${FD}`;x.fillText("no faturamento",M,y+20);x.font=`400 ${fd?32:36}px ${FT}`;x.fillStyle="rgba(255,255,255,.85)";x.fillText(`(${op.cresc.base})`,M,y+(fd?70:80));y+=fd?150:200;
+      x.font=`400 ${fd?40:44}px ${FT}`;x.fillStyle="#fff";a2Linhas(x,"Que orgulho acompanhar esse crescimento de perto!",`400 ${fd?40:44}px ${FT}`,larg).forEach(l=>{y+=fd?56:62;x.fillText(l,M,y)})}
+    // no feed, o conteúdo destas telas fica centralizado na altura (mede antes num canvas de rascunho)
+    const centro=(f,y0)=>{if(!fd)return f(x,y0);const m=document.createElement("canvas").getContext("2d"),h=f(m,0);return f(x,Math.max(y0,(H-h)/2-20))};
+    if(t==="marcos")centro((x,y)=>{y=titulo(x,c?"Os marcos do seu ano":`Os assuntos que marcaram ${ano}`,y);y+=fd?50:70;return cartoes(x,op.marcos,y)},fd?110:330);
+    if(t==="juntas")centro((x,y)=>{y+=fd?30:0;rotulo(x,c?`OS MARCOS DE ${ano}`:`O QUE MARCOU ${ano}`,y);y+=fd?30:40;y=cartoes(x,op.marcos,y);
+      y+=fd?36:60;rotulo(x,`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,y);y+=fd?30:40;return cartoes(x,op.novidades,y)},fd?110:230);
+    if(t==="novidades")centro((x,y)=>{y+=fd?30:0;rotulo(x,`EM ${ano+1}, AINDA MAIS PERTO DE VOCÊ`,y);y=titulo(x,"O que vem por aí",y+(fd?10:20));y+=fd?50:70;return cartoes(x,op.novidades,y)},fd?110:300);
+    if(t==="fim"){logoT(x);let y=titulo(x,"Obrigada por crescer com a gente",fd?220:500,fd?112:130);y+=fd?30:40;x.fillStyle=A2.ouro;x.fillRect(M,y,120,10);y+=fd?54:70;
+      const fm=`400 ${fd?38:42}px ${FT}`;x.font=fm;x.fillStyle="rgba(255,255,255,.92)";a2Linhas(x,c?`Que ${ano+1} venha com ainda mais conquistas para a ${nome}. Seguimos juntas, cada vez mais perto de vocês.`:`Que ${ano+1} venha com ainda mais conquistas para todos vocês. Seguimos juntas, cada vez mais perto.`,fm,larg).forEach(l=>{y+=fd?54:60;x.fillText(l,M,y)});
+      if(op.pergunta){y+=fd?56:80;const fp=`800 ${fd?34:38}px ${FT}`,lp=fd?46:52,ls=a2Linhas(x,(c?"Responda esta mensagem: ":"Conta pra gente: ")+op.pergunta.charAt(0).toLowerCase()+op.pergunta.slice(1),fp,larg-80),h=ls.length*lp+(fd?56:70);x.fillStyle="#fff";x.beginPath();x.roundRect(M,y,larg,h,30);x.fill();x.fillStyle=A2.roxo;x.font=fp;ls.forEach((l,j)=>x.fillText(l,M+40,y+(fd?54:64)+j*lp))}
+      x.font=`700 ${fd?32:36}px ${FT}`;x.fillStyle="#fff";x.fillText("Com carinho",M,H-(fd?120:210))}
+    rod(x,i);out.push(k)});
   return out;
 }
 // imagem única (1080×1350) para enviar aos clientes: retrospectiva + Natal e Ano Novo
@@ -3463,7 +3471,7 @@ function retroAbrir(cid,fmt){
   const sg=retroSugestao(c,ano);COM.retro={cid:c?.id||"*",ano,sg};fmt=fmt||"stories";
   abrirDlg(`Retrospectiva ${ano}`,`<div class="grid2" id="retroForm"><div class="form" style="align-content:start">
     <label>Para<select name="cli" data-retro-cli="1"><option value="*">Todos os clientes (genérica / Instagram)</option>${cs.map(x=>`<option value="${esc(x.id)}" ${x.id===c?.id?"selected":""}>${esc(nomeCli(x))}</option>`).join("")}</select></label>
-    <label>Formato<select name="fmt" data-retro-fmt="1"><option value="stories" ${fmt==="stories"?"selected":""}>Stories (várias telas)</option><option value="unica" ${fmt==="unica"?"selected":""}>Imagem única com Natal e Ano Novo</option></select></label>
+    <label>Formato<select name="fmt" data-retro-fmt="1"><option value="stories" ${fmt==="stories"?"selected":""}>Stories (várias telas, 1080×1920)</option><option value="feed" ${fmt==="feed"?"selected":""}>Feed — carrossel (1080×1350)</option><option value="unica" ${fmt==="unica"?"selected":""}>Imagem única com Natal e Ano Novo</option></select></label>
     <label class="full">Estilo da imagem única<select name="estiloU"><option value="classico">Clássico (ilustrado, letra cursiva)</option><option value="marca">Marca (degradê cheio)</option></select></label>
     <div class="full small">${sg.cresc?`<label><span><input type="checkbox" name="usarCresc" checked> Mostrar crescimento de <b>+${sg.cresc.pct}%</b> no faturamento (${esc(sg.cresc.base)}, pelos recibos do PGDAS lidos)</span></label>`:c?`<span class="muted">Sem dados suficientes de faturamento para mostrar crescimento (o painel só mostra quando há meses comparáveis e o crescimento é positivo).</span>`:`<span class="muted">Versão genérica: serve para todos os clientes e para os Stories da ${esc(cfg().nome||"Aquarela")}.</span>`}</div>
     <label class="full">${c?"Marcos do cliente no ano":`Assuntos que marcaram ${ano}`} (um por linha; com menos de 3, o painel junta com a tela de ${ano+1})<textarea name="marcos" rows="4" placeholder="ex.: Contratou a primeira funcionária&#10;Abriu a segunda unidade">${esc(sg.marcos.join("\n"))}</textarea></label>
@@ -3478,8 +3486,8 @@ async function retroPrev(){
   const f=$("#retroForm");if(!f)return;await FONTES_OK;
   const v=lerForm(f),c=v.cli==="*"?null:S.d.clientes[v.cli],sg=COM.retro.sg,ano=COM.retro.ano,lin=t=>String(t||"").split("\n").map(s=>s.trim()).filter(Boolean).slice(0,4);
   const op={cresc:sg.cresc,usarCresc:!!v.usarCresc,marcos:lin(v.marcos),novidades:lin(v.novidades),pergunta:v.pergunta},unica=v.fmt==="unica";
-  const cs=unica?[v.estiloU==="marca"?retroUnica(c,ano,op):retroClassica(c,ano,op)]:retroSlides(c,ano,op);
-  DLG.slides={cs,nome:`retrospectiva-${ano}-${c?nomeCli(c):"geral"}${unica?"-imagem":""}`};
+  const cs=unica?[v.estiloU==="marca"?retroUnica(c,ano,op):retroClassica(c,ano,op)]:retroSlides(c,ano,{...op,fmt:v.fmt});
+  DLG.slides={cs,nome:`retrospectiva-${ano}-${c?nomeCli(c):"geral"}${unica?"-imagem":v.fmt==="feed"?"-feed":""}`};
   $("#retroImgs").innerHTML=cs.map((k,i)=>`<img src="${k.toDataURL("image/png")}" alt="Imagem ${i+1}">`).join("");
   const z=$("#retroZap");if(!z.dataset.editada)z.value=retroZap(c,ano,op,unica);
 }
