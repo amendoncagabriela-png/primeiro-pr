@@ -2,7 +2,7 @@
  "formato": "aquarela-sugestoes-v1",
  "semana": "2026-12-21",
  "periodo": "21/12 a 23/12/2026 (alerta extra: adiamento da Reforma Tributária)",
- "geradoEm": "2026-12-23T18:30:00-03:00",
+ "geradoEm": "2026-12-24T10:30:00-03:00",
  "sugestoes": [
   {
    "id": "2026-12-21-01",
@@ -23,7 +23,15 @@
    "selo": "REFORMA TRIBUTÁRIA · 2027",
    "fonte1": "AGU — Ministro Toffoli homologa acordo e adia início da reforma tributária — https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1",
    "fonte2": "Ministério da Fazenda — Nota conjunta Fazenda, AGU e Comitê Gestor do IBS sobre a prorrogação do início da Reforma — https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/fazenda-agu-e-o-comite-gestor-do-ibs-acolhem-pedidos-de-setores-economicos-para-propor-ao-STF-prorrogacao-inicio-da-reforma-tributaria",
-   "conferir": "Antes de publicar, ver o andamento no STF: pela imprensa (Agência Brasil), após votos de Toffoli, Fux e Mendonça a favor, o ministro Flávio Dino pediu destaque e o referendo vai ao plenário físico, com data a definir; a decisão de Toffoli continua valendo. Revisar também os informativos já publicados que citam a CBS a partir de janeiro de 2027."
+   "conferir": "Antes de publicar, ver o andamento no STF: pela imprensa (Agência Brasil), após votos de Toffoli, Fux e Mendonça a favor, o ministro Flávio Dino pediu destaque e o referendo vai ao plenário físico, com data a definir; a decisão de Toffoli continua valendo. Revisar também os informativos já publicados que citam a CBS a partir de janeiro de 2027.",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": true,
+    "oQueMudou": "Em 21/12/2026 o ministro Flávio Dino pediu destaque e o referendo do acordo foi para o plenário presencial do STF. Por causa do recesso, o julgamento só pode acontecer a partir de fevereiro de 2027, com data a definir; até lá a decisão de Toffoli continua valendo.",
+    "texto": "A cobrança da CBS, do IBS e do Imposto Seletivo não começa mais em 1º de janeiro: a nova data é 1º de março de 2027, por acordo homologado no STF em 21/12/2026.\n\n## O que muda\n- Janeiro e fevereiro de 2027 seguem como período de testes\n- PIS, Cofins, IPI e IOF-Seguros continuam até 28/02/2027\n- A cobrança da CBS, do IBS e do IS começa em 01/03/2027\n\n## O que continua igual\n- Os impostos de hoje seguem sendo pagos normalmente\n- 2027 continua como ano de orientação e correção de inconsistências\n- A adaptação dos sistemas e das notas fiscais deve continuar\n\n! A decisão vale desde 21/12/2026, mas ainda será julgada no plenário presencial do STF, a partir de fevereiro de 2027. A Aquarela acompanha e avisa qualquer mudança.",
+    "vigencia": "cobrança a partir de 01/03/2027; referendo no plenário do STF a partir de fev/2027",
+    "conferir": "O destaque de Flávio Dino (21/12/2026) leva o referendo ao plenário presencial, com data a definir pelo presidente Edson Fachin; pela imprensa (Jovem Pan, O Povo, Exame), só a partir de fevereiro por causa do recesso. A decisão de Toffoli segue valendo. Revisar os informativos que citam a CBS a partir de janeiro de 2027."
+   }
   },
   {
    "id": "2026-12-11-01",
@@ -53,7 +61,16 @@
    "conferir": "Conferir a publicação da alíquota de referência de 10,5% (aprovada pelo Senado em 09/12/2026) antes de enviar. Conferir o CNAE/NBS do cliente: a redução vale para o serviço de psicologia (NBS 1.2301.98.00). Na simulação, para quem atende pessoa física a opção por fora tende a não compensar: conferir caso a caso.",
    "gancho": "Psicologia em 2027: *CBS de 4,16%* em vez de 10,4%",
    "numero": "4,16%",
-   "selo": "REFORMA TRIBUTÁRIA · PSICOLOGIA"
+   "selo": "REFORMA TRIBUTÁRIA · PSICOLOGIA",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": true,
+    "oQueMudou": "A Resolução do Senado nº 61/2026 foi publicada em 11/12/2026 (CBS de referência de 10,5%, confirmando 4,16% + 0,04% para psicologia). E o acordo homologado no STF em 21/12/2026 adiou o início da cobrança de CBS e IBS para 01/03/2027: PIS e Cofins seguem até 28/02/2027.",
+    "vigencia": "cobrança a partir de 01/03/2027 (PIS/Cofins até 28/02/2027)",
+    "texto": "Os serviços de psicologia têm desconto de 60% na CBS e no IBS, os tributos novos da reforma tributária.\n\n## Alíquotas de 2027 para psicologia\n- CBS: *4,16%* (sem o desconto seria 10,4%)\n- IBS: *0,04%* (sem o desconto seria 0,1%)\n- O ISS continua igual em 2027\n\n## Se a sua empresa está no Simples Nacional\n- De janeiro a junho de 2027 tudo continua no DAS, sem o desconto de 60%\n- O desconto só vale para quem paga CBS e IBS em guia separada\n- Nova chance de escolher a guia separada em *março de 2027*, para julho a dezembro\n- Antes de escolher, vale simular: depende de quem são os seus clientes e das compras com crédito\n\n## Se a sua empresa está no Lucro Presumido\n- Até 28/02/2027 continuam o PIS e a Cofins (3,65% sobre o faturamento)\n- A partir de *01/03/2027* entram a CBS de 4,16% e o IBS de 0,04%, com crédito sobre compras\n\n! Já colocamos essas alíquotas na simulação da sua empresa para 2027. Fale com a Aquarela para ver os números.",
+    "fonte2": "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): CBS de referência de 10,5% para 2027 — https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+    "conferir": "Alíquota de referência publicada (Resolução SF 61/2026). Início da cobrança em 01/03/2027 pelo acordo homologado no STF (AGU), ainda sujeito ao referendo do plenário. Conferir o CNAE/NBS do cliente (NBS 1.2301.98.00)."
+   }
   },
   {
    "id": "2026-12-11-02",
@@ -74,7 +91,12 @@
    "conferir": "Conferir na regulamentação do CGSN o prazo exato da opção para o 2º semestre (a LC 123, art. 13, §10, fala em março; a regulamentação pode mudar). Confirmar que nenhum cliente fez a opção para jan–jun/2027.",
    "gancho": "Simples em 2027: *nada muda na guia* até junho",
    "numero": "julho",
-   "selo": "REFORMA TRIBUTÁRIA · SIMPLES"
+   "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem norma nova do CGSN. O adiamento para 01/03/2027 não trouxe ato oficial sobre o DAS de janeiro e fevereiro, e as fontes de mercado divergem. A opção para o 2º semestre continua em março/2027."
+   }
   },
   {
    "id": "2026-12-11-03",
@@ -115,7 +137,14 @@
    "conferir": "Conferir a publicação da referência de 10,5% (Senado, 09/12/2026) e a regulamentação do CGSN para a opção de março/2027. Conferir se a atividade de cada cliente está na lista do Anexo III (saúde) ou do art. 127 (para PJ, requisitos do §1º).",
    "gancho": "Saúde no Simples: *sem desconto* até junho de 2027",
    "numero": "60%",
-   "selo": "REFORMA TRIBUTÁRIA · SIMPLES"
+   "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": true,
+    "oQueMudou": "A alíquota de referência da CBS (10,5%) foi publicada na Resolução do Senado nº 61/2026, no DOU de 11/12/2026: os valores do texto (4,16% + 0,04% e 7,28% + 0,07%) estão confirmados. A cobrança por fora do DAS só começa em 01/03/2027 (acordo homologado no STF).",
+    "fonte2": "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): CBS de referência de 10,5% para 2027 — https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+    "conferir": "Valores confirmados pela Resolução SF 61/2026. Falta a regulamentação do CGSN para a opção de março/2027. Conferir a atividade de cada cliente (Anexo III da LC 214 ou art. 127)."
+   }
   },
   {
    "id": "2026-12-10-01",
@@ -143,7 +172,19 @@
    "conferir": "A resolução do Senado com os 10,5% foi aprovada em 09/12/2026: conferir a promulgação e a publicação no DOU antes de enviar. Segunda fonte sobre o valor: Mattos Filho — https://www.mattosfilho.com.br/unico/aliquota-cbs-2027-aprovada-senado/",
    "gancho": "é a CBS que *substitui o PIS e a Cofins* a partir de janeiro de 2027",
    "numero": "10,4%",
-   "selo": "REFORMA TRIBUTÁRIA · 2027"
+   "selo": "REFORMA TRIBUTÁRIA · 2027",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": true,
+    "oQueMudou": "Duas novidades: a Resolução do Senado nº 61/2026, que fixa a CBS de referência em 10,5%, foi publicada no DOU de 11/12/2026; e o acordo homologado no STF em 21/12/2026 adiou o início da cobrança da CBS e do IBS para 01/03/2027, com PIS e Cofins até 28/02/2027.",
+    "titulo": "Em março de 2027 a CBS substitui o PIS e a Cofins",
+    "vigencia": "a partir de 01/03/2027 (PIS/Cofins até 28/02/2027)",
+    "gancho": "é a CBS que *substitui o PIS e a Cofins* a partir de março de 2027",
+    "texto": "A partir de 1º de março de 2027 o PIS e a Cofins deixam de ser cobrados. No lugar entra a CBS, o novo tributo federal sobre o consumo. Em janeiro e fevereiro continua tudo como hoje.\n\n## O que muda a partir de março de 2027\n- CBS de 10,4% (alíquota de referência de 10,5%, menos 0,1 ponto do período de teste)\n- IBS em teste: 0,1% (metade estadual, metade municipal)\n- A CBS paga nas compras vira crédito\n- ISS e ICMS continuam até a transição de 2029 a 2032\n\n## Quem paga menos\n- Serviços de saúde da lista da lei, como psicologia: redução de 60%\n- Profissões regulamentadas, como contabilistas e advogados: redução de 30%, com requisitos\n\n## O que fazer agora\n- Revisar preços e contratos de 2027\n- Conferir o cadastro de serviços e produtos para a nota fiscal\n- Simular o impacto com a Aquarela\n\n! A data de março ainda será confirmada pelo plenário do STF. A Aquarela acompanha e avisa qualquer mudança.",
+    "fonte1": "AGU — Ministro Toffoli homologa acordo e adia início da reforma tributária — https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1",
+    "fonte2": "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): CBS de referência de 10,5% para 2027 — https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+    "conferir": "Início em 01/03/2027 pelo acordo homologado no STF (AGU e nota conjunta da Fazenda), sujeito ao referendo do plenário a partir de fevereiro. Resolução SF 61/2026 publicada no DOU de 11/12/2026."
+   }
   },
   {
    "id": "2026-12-10-02",
@@ -171,7 +212,12 @@
    "conferir": "20/12/2026 é domingo: confirmar no Portal do Simples se o cancelamento aceita até o dia 20. MEI: confirmar como IBS/CBS entram no DAS do MEI antes de enviar a esse público.",
    "gancho": "Sua nota fiscal *muda em janeiro*. Você já sabe o quê?",
    "numero": "",
-   "selo": "SIMPLES NACIONAL · 2027"
+   "selo": "SIMPLES NACIONAL · 2027",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem norma nova do CGSN sobre o Simples em 2027; o prazo de cancelamento (20/12/2026) já passou."
+   }
   },
   {
    "id": "2026-12-10-03",
@@ -193,7 +239,12 @@
    "conferir": "A Receita abriu consulta pública em nov/2026 sobre a regulamentação do imposto mínimo: conferir se saiu norma nova antes de enviar.",
    "gancho": "Lucro acima de *R$ 50 mil por mês* agora tem retenção de IR",
    "numero": "10%",
-   "selo": "JÁ VALE"
+   "selo": "JÁ VALE",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Nenhuma instrução normativa nova sobre o imposto mínimo foi localizada; a regra da Lei 15.270/2025 segue igual."
+   }
   },
   {
    "id": "2026-12-10-04",
@@ -215,7 +266,12 @@
    "conferir": "",
    "gancho": "Ganha até R$ 5 mil por mês? Seu IR *pode ter zerado*",
    "numero": "R$ 5 mil",
-   "selo": "JÁ VALE"
+   "selo": "JÁ VALE",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem mudança na isenção até R$ 5 mil (Lei 15.270/2025). A Receita ainda não divulgou o limite de obrigatoriedade nem o calendário da declaração de 2027."
+   }
   },
   {
    "id": "2026-12-10-05",
@@ -241,7 +297,12 @@
    "conferir": "",
    "gancho": "Emite nota de serviço? *O sistema mudou* em novembro",
    "numero": "",
-   "selo": "NOVIDADE"
+   "selo": "NOVIDADE",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem prorrogação nova: para o Simples, o Emissor Nacional é obrigatório desde 01/11/2026 (Resolução CGSN 191/2026)."
+   }
   },
   {
    "id": "2026-12-10-06",
@@ -263,7 +324,12 @@
    "conferir": "Há decisão da Justiça Federal em SP suspendendo multas só para empresas representadas pela FIESP e sindicatos autores, e ação da CNSaúde no STF: conferir a situação antes de enviar.",
    "gancho": "Saúde mental no trabalho *virou obrigação* para quem tem empregados",
    "numero": "",
-   "selo": "NR-1"
+   "selo": "NR-1",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem decisão nova em dezembro. As sanções ligadas aos riscos psicossociais foram suspensas pelo STF (liminar de 25/06/2026, referendada em agosto) durante a conciliação."
+   }
   },
   {
    "id": "2026-12-10-07",
@@ -305,7 +371,16 @@
    "conferir": "As alíquotas dependem da referência de 10,5% aprovada pelo Senado em 09/12/2026: conferir a publicação antes de divulgar. Cálculo: 10,5% − 0,1 = 10,4%; × 0,4 = 4,16%; × 0,7 = 7,28%; IBS 0,1% × 0,4 = 0,04% e × 0,7 = 0,07% (LC 214, arts. 344, par. único, I, e 347, §1º, I). Simples: a lei manda seguir as regras do Simples dentro do DAS (art. 41, §2º); confirmar com a regulamentação do CGSN.",
    "gancho": "Psicólogo, advogado, contador: *CBS de 4,16%* em vez de 10,4% em 2027",
    "numero": "4,16%",
-   "selo": "REFORMA TRIBUTÁRIA · 2027"
+   "selo": "REFORMA TRIBUTÁRIA · 2027",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": true,
+    "oQueMudou": "A Resolução do Senado nº 61/2026 foi publicada em 11/12/2026 e confirma as alíquotas (CBS 10,4%; com 60%, 4,16%; com 30%, 7,28%). Pelo acordo homologado no STF em 21/12/2026, a cobrança começa em 01/03/2027.",
+    "vigencia": "cobrança a partir de 01/03/2027",
+    "texto": "A reforma tributária dá descontos no IBS e na CBS para alguns serviços. A cobrança começa em 1º de março de 2027, e estas são as alíquotas:\n\n## Sem desconto\n- CBS *10,4%* + IBS *0,1%*\n\n## Saúde: desconto de 60%\n- CBS *4,16%* + IBS *0,04%*\n- Vale para os serviços da lista da lei\n- Exemplos: psicologia, fisioterapia, fonoaudiologia, nutrição\n\n## Profissões regulamentadas: desconto de 30%\n- CBS *7,28%* + IBS *0,07%*\n- Exemplos: contabilistas, administradores, advogados, economistas, engenheiros, arquitetos\n- Na empresa, todos os sócios precisam ser habilitados\n- Sem sócio que seja empresa, e a empresa não pode ser sócia de outra\n- Só a atividade da profissão, com o serviço feito pelos sócios\n\n## No Simples Nacional\n- Quem paga tudo no DAS segue as alíquotas do Simples, sem esse desconto\n- O desconto só vale para quem escolhe pagar IBS e CBS fora do DAS\n\n! Os descontos entram na conta de qual regime fica mais barato em 2027. Peça a sua simulação à Aquarela.",
+    "fonte2": "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): CBS de referência de 10,5% para 2027 — https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+    "conferir": "Alíquota de referência publicada (Resolução SF 61/2026). Início em 01/03/2027 sujeito ao referendo do STF. Simples: dentro do DAS valem as tabelas da LC 123 (art. 41, §2º)."
+   }
   },
   {
    "id": "2026-12-07-01",
@@ -332,7 +407,12 @@
    },
    "gancho": "Optou por IBS e CBS fora do DAS? *Dá para desistir* até 20/12",
    "numero": "",
-   "selo": "PRAZO"
+   "selo": "PRAZO",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Prazo encerrado (20/12/2026); sem norma nova."
+   }
   },
   {
    "id": "2026-12-07-02",
@@ -355,7 +435,12 @@
    },
    "gancho": "13º salário: *2ª parcela até 18/12*, não dia 20",
    "numero": "18/12",
-   "selo": "PRAZO"
+   "selo": "PRAZO",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Prazo encerrado (18/12/2026); sem norma nova."
+   }
   },
   {
    "id": "2026-12-07-03",
@@ -378,7 +463,12 @@
    },
    "gancho": "Licença-paternidade mudou e *o eSocial também*",
    "numero": "",
-   "selo": "NOVIDADE"
+   "selo": "NOVIDADE",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem norma oficial nova. A Lei 15.371/2026 vale a partir de 01/01/2027; as fontes de mercado ainda divergem sobre a data da Tabela 03 do eSocial (01/12 ou 11/12/2026)."
+   }
   },
   {
    "id": "2026-12-07-04",
@@ -401,7 +491,12 @@
    "quando": "2026",
    "gancho": "Benefício fiscal ou regime especial? *Agora o pedido é 100% digital*",
    "numero": "",
-   "selo": "NOVIDADE"
+   "selo": "NOVIDADE",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": false,
+    "oQueMudou": "Sem mudança. A Fenacon e o CRC-MA confirmam a IN RFB 2.352/2026 (publicada no DOU de 04/12/2026); o texto oficial ainda não foi localizado."
+   }
   },
   {
    "id": "2026-12-07-05",
@@ -421,7 +516,18 @@
    "quando": "2026",
    "gancho": "Salário mínimo de 2027: *ainda não tem valor oficial*",
    "numero": "R$ 1.621",
-   "selo": "ATENÇÃO"
+   "selo": "ATENÇÃO",
+   "atualizacao": {
+    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "mudou": true,
+    "oQueMudou": "O Ministério do Planejamento confirmou o salário mínimo de R$ 1.743 a partir de 01/01/2027 (reajuste de 7,52%), segundo a imprensa em 18/12/2026. O decreto ainda não foi publicado.",
+    "resumo": "O valor em vigor é R$ 1.621 (Decreto 12.797/2025). Em 18/12/2026 o Ministério do Planejamento confirmou R$ 1.743 para 2027 (+R$ 122, 7,52%). O decreto presidencial ainda não tinha saído até 24/12/2026.",
+    "texto": "O governo anunciou o salário mínimo de 2027: *R$ 1.743* a partir de 1º de janeiro, mas o decreto ainda não foi publicado.\n\n## O que já se sabe\n- Hoje: R$ 1.621\n- Anunciado para 2027: R$ 1.743 (reajuste de 7,52%)\n\n## Quando sair o decreto\n- A Aquarela confirma o valor oficial\n- E o que muda na folha, no pró-labore e no DAS do MEI",
+    "numero": "R$ 1.743",
+    "fonte1": "Brasil de Fato — Salário mínimo será de R$ 1.743 em 2027 (18/12/2026) — https://www.brasildefato.com.br/2026/12/18/salario-minimo-sera-de-r-1743-em-2027-com-ganho-real-de-25/",
+    "fonte2": "Correio da Manhã — Governo confirma salário mínimo de R$ 1.743 para 2027 — https://www.correiodamanha.com.br/economia/2026/12/344780-governo-confirma-salario-minimo-de-rs-1-743-para-2027-decreto-deve-ser-assinado-antes-do-natal.html",
+    "conferir": "Valor anunciado pelo governo, mas sem decreto publicado: só divulgar o número como oficial depois do decreto no Planalto/DOU."
+   }
   }
  ]
 }
