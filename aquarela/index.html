@@ -972,12 +972,17 @@ function sugLista(){
   const arq=S.sug?.sugestoes||[],loc=Object.values(S.d.parametros.sugestoes?.locais||{}).filter(x=>x&&x.id),ids=new Set([...arq,...loc].map(x=>x.id));
   // cópias guardadas no painel: a pesquisa semanal apaga as semanas antigas, mas descartadas e rascunhos continuam aqui
   const cop=Object.entries(S.d.parametros.sugestoes?.itens||{}).filter(([id,v])=>v?.copia&&!ids.has(id)).map(([id,v])=>({...v.copia,id,arquivada:true}));
-  return [...arq,...loc,...cop];
+  // atualização aprovada: a sugestão passa a mostrar os dados novos
+  const it=S.d.parametros.sugestoes?.itens||{},aprov=id=>Object.values(it[id]?.atualizacoes||{}).some(v=>v?.st==="aprovada");
+  return [...arq,...loc,...cop].map(x=>it[x.id]?.rascunho&&aprov(x.id)?{...x,...it[x.id].rascunho,atualizada:true}:x);
 }
 // estado efetivo: rascunho cujo informativo foi apagado (versões antigas do painel) conta como devolvido
 function sugEstado(x){const st=sugStatus(x.id);if(st?.st==="rascunho"&&!Object.values(S.d.informativos).some(i=>i.sugId===x.id||i.id===st.infId||i.titulo===x.titulo))return null;return st}
+// verificação automática: o arquivo público traz x.atualizacao = {verificadoEm, mudou, oQueMudou, e os campos novos}
+function sugAtual(x){const a=x.atualizacao||S.sug?.sugestoes?.find(y=>y.id===x.id)?.atualizacao;return a&&a.verificadoEm?a:null}
+function sugAtualPend(x){const a=sugAtual(x);return !!(a&&a.mudou&&!sugItem(x.id)?.atualizacoes?.[a.verificadoEm])}
 const SUG_CAMPOS=["titulo","area","resumo","texto","gancho","numero","selo","fonte1","fonte2","semana","prioridade","quando","vigencia","conferir","porque","afeta","alvo","regimes","origem"];
-const sugCopia=x=>Object.fromEntries(SUG_CAMPOS.filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
+const sugCopia=x=>Object.fromEntries([...SUG_CAMPOS,"atualizacao"].filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
 function segundaDe(d){d=new Date(d);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return isoData(d)}
 function vSugestoes(){
   if(!S.sug){carregarSugestoes();return `<div class="card small muted">Carregando as sugestões da semana…</div>`}
@@ -985,14 +990,15 @@ function vSugestoes(){
   const novas=l.filter(x=>!sugEstado(x)),viraram=l.filter(x=>sugEstado(x)?.st==="rascunho"),descartadas=l.filter(x=>sugEstado(x)?.st==="descartada");
   const item=x=>{const st=sugEstado(x),it=sugItem(x.id),orfao=!st&&sugStatus(x.id)?.st==="rascunho",cl=clientesAlvo(x),qd=QUANDO[x.quando];return `<div class="sug">
     <div class="bar" style="margin:0 0 4px"><span class="chip ${PRIO[x.prioridade]||"c-pendente"}">${esc(x.prioridade||"")}</span>${qd?`<span class="chip ${qd[1]}">${qd[0]}</span>`:""}<b>${esc(x.titulo)}</b><span class="small muted">${esc(x.area||"")}${x.vigencia?" · "+esc(x.vigencia):""}</span><span class="grow"></span>
-     ${st?.st==="rascunho"?`<span class="small muted">virou rascunho por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:st?.st==="descartada"?`<span class="small muted">descartada por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm" data-act="sugAtualizar" data-id="${esc(x.id)}">🔎 Buscar atualização</button><button class="btn sm pri" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:`${orfao?`<span class="chip c-proxima" title="O rascunho tinha sido excluído numa versão anterior do painel">voltou da revisão</span>`:""}${it?.voltouEm?`<span class="chip c-proxima" title="O rascunho foi tirado da revisão e voltou com as edições">voltou da revisão · ${fData(it.voltouEm)}</span>`:""}${x.origem==="painel"?`<span class="chip c-pendente">criado no painel</span>`:""}${it?.voltouEm||orfao||x.arquivada?`<button class="btn sm" data-act="sugAtualizar" data-id="${esc(x.id)}">🔎 Buscar atualização</button>`:""}<button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">${it?.rascunho?"Retomar rascunho":"Criar rascunho"}</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
+     ${st?.st==="rascunho"?`<span class="small muted">virou rascunho por ${esc(primeiro(st.por))} em ${fData(st.em)}</span>`:st?.st==="descartada"?`<span class="small muted">descartada por ${esc(primeiro(st.por))} em ${fData(st.em)}</span><button class="btn sm${sugAtualPend(x)?" pri":""}" data-act="sugAtualizar" data-id="${esc(x.id)}">${sugAtualPend(x)?"🔔 Atualização encontrada":"🔎 Atualização"}</button><button class="btn sm pri" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:`${orfao?`<span class="chip c-proxima" title="O rascunho tinha sido excluído numa versão anterior do painel">voltou da revisão</span>`:""}${it?.voltouEm?`<span class="chip c-proxima" title="O rascunho foi tirado da revisão e voltou com as edições">voltou da revisão · ${fData(it.voltouEm)}</span>`:""}${x.origem==="painel"?`<span class="chip c-pendente">criado no painel</span>`:""}${x.atualizada?`<span class="chip c-entregue">atualizada</span>`:""}<button class="btn sm${sugAtualPend(x)?" pri":""}" data-act="sugAtualizar" data-id="${esc(x.id)}">${sugAtualPend(x)?"🔔 Atualização encontrada":"🔎 Atualização"}</button><button class="btn sm pri" data-act="sugRascunho" data-id="${esc(x.id)}">${it?.rascunho?"Retomar rascunho":"Criar rascunho"}</button><button class="btn sm" data-act="sugDescartar" data-id="${esc(x.id)}">Descartar</button>`}</div>
     <div class="small">${esc(x.resumo||"")}</div>
     ${x.porque?`<div class="small"><b>Por que importa:</b> ${esc(x.porque)}</div>`:""}
     ${x.afeta?`<div class="small"><b>Afeta:</b> ${esc(x.afeta)}</div>`:""}
     ${cl?`<details class="small"><summary><b>Clientes do painel ligados a este tema: ${cl.length}</b></summary>${cl.length?cl.map(c=>esc(nomeCli(c))).join(" · "):`<span class="muted">nenhum com os dados atuais</span>`}</details>`:""}
     <div class="small"><b>Fontes:</b> 1) ${x.fonte1?fonteHtml(x.fonte1):"—"} · 2) ${x.fonte2?fonteHtml(x.fonte2):`<span style="color:var(--bad)">só uma fonte</span>`}</div>
     ${x.conferir?`<div class="small" style="color:var(--warn)">⚠ Antes de publicar: ${esc(x.conferir)}</div>`:""}</div>`};
-  return `<div class="card"><div class="bar" style="margin:0"><b>Sugestões da semana</b>${novas.length?`<span class="badge">${novas.length}</span>`:""}<span class="small muted">${S.sug.periodo?"pesquisa de "+esc(S.sug.periodo):""}${S.sug.geradoEm?" · gerada em "+fDH(S.sug.geradoEm):""}</span><span class="grow"></span><button class="btn sm" data-act="sugRecarregar">Atualizar</button></div>
+  const nAt=l.filter(sugAtualPend).length;
+  return `<div class="card"><div class="bar" style="margin:0"><b>Sugestões da semana</b>${novas.length?`<span class="badge">${novas.length}</span>`:""}${nAt?`<span class="chip c-proxima">🔔 ${nAt} atualização(ões) para aprovar</span>`:""}<span class="small muted">${S.sug.periodo?"pesquisa de "+esc(S.sug.periodo):""}${S.sug.geradoEm?" · gerada em "+fDH(S.sug.geradoEm):""}</span><span class="grow"></span><button class="btn sm" data-act="sugRecarregar">Atualizar</button></div>
    <div class="small muted" style="margin:4px 0 8px">Pesquisa automática semanal em normas, Diário Oficial e portais contábeis, trabalhistas e jurídicos. São <b>sugestões</b>: o rascunho segue a regra das duas fontes e da conferência por outra sócia.</div>
    ${S.sugErro?`<div class="alert warn small">${esc(S.sugErro)}</div>`:""}
    ${novas.length?novas.map(item).join(""):`<div class="small muted">Nenhuma sugestão nova para avaliar.</div>`}
@@ -1553,20 +1559,35 @@ const ACT={
     toast("Sugestão descartada (fica em “Descartadas”).");
   },
   sugAtualizar(d){
+    // mostra a verificação automática (feita pela rotina diária) e pede só a aprovação
     const x=sugLista().find(x=>x.id===d.id);if(!x)return;
-    const sa=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>3&&!["para","como","sobre","pela","pelo","mais","entre","desde","quem","cada","2026","2027"].includes(w));
-    const p=new Set(sa(x.titulo+" "+(x.resumo||"").slice(0,160)));
-    const rel=sugLista().filter(y=>y.id!==x.id&&(y.semana||"")>=(x.semana||"")).map(y=>({y,n:sa(y.titulo+" "+(y.resumo||"")).filter(w=>p.has(w)).length})).filter(r=>r.n>=2).sort((a,b)=>b.n-a.n||(b.y.semana||"").localeCompare(a.y.semana||"")).slice(0,5);
-    const q=encodeURIComponent(semMarca(x.titulo).replace(/\*/g,""));
-    carregarSugestoes(true);
-    abrirDlg("Buscar atualização",`<div class="small"><b>${esc(x.titulo)}</b><div class="muted">${esc(x.area||"")}${x.semana?" · sugestão da semana de "+fData(x.semana):""}</div></div>
-     <h3 style="margin:10px 0 4px">Sugestões mais recentes sobre o mesmo tema</h3>
-     ${rel.length?rel.map(({y})=>`<div class="sug"><b>${esc(y.titulo)}</b> <span class="small muted">semana de ${fData(y.semana||"")} · ${esc(y.vigencia||"")}</span><div class="small">${esc(y.resumo||"")}</div></div>`).join(""):`<div class="small muted">Nenhuma sugestão mais nova sobre este tema na pesquisa semanal.</div>`}
-     <h3 style="margin:10px 0 4px">Conferir nas fontes</h3>
-     <div class="small">1) ${x.fonte1?fonteHtml(x.fonte1):"—"}<br>2) ${x.fonte2?fonteHtml(x.fonte2):"—"}</div>
-     <div class="bar" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="https://news.google.com/search?q=${q}&hl=pt-BR&gl=BR&ceid=BR:pt-419">Notícias recentes</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.gov.br/pt-br/search?SearchableText=${q}">Buscar no gov.br</a><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+site%3Aplanalto.gov.br+OR+site%3Ain.gov.br">Planalto / Diário Oficial</a></div>
-     <div class="small muted" style="margin-top:8px">Se a informação mudou, restaure a sugestão, crie o rascunho e atualize o texto e as fontes; a conferência por outra sócia continua valendo.</div>`,
-     {botoes:sugStatus(x.id)?.st==="descartada"?`<button class="btn pri" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:""});
+    const at=sugAtual(x),dec=at?sugItem(x.id)?.atualizacoes?.[at.verificadoEm]:null;
+    const campo=(k,nome)=>at[k]&&at[k]!==x[k]?`<div class="small" style="margin:4px 0"><b>${nome}:</b> <span style="text-decoration:line-through;color:var(--muted)">${esc(String(x[k]||"").slice(0,300))}</span><br>${esc(String(at[k]).slice(0,600))}</div>`:"";
+    let corpo;
+    if(!at)corpo=`<div class="alert info small">Esta sugestão ainda não passou pela verificação automática. A rotina confere, todo dia útil de manhã, as sugestões das últimas 8 semanas (normas, Diário Oficial e notícias) e traz aqui o que mudou para vocês aprovarem.</div>`;
+    else if(!at.mudou)corpo=`<div class="alert ok small">✓ Verificado automaticamente em ${fDH(at.verificadoEm)}: <b>sem novidades</b>.${at.oQueMudou?" "+esc(at.oQueMudou):""}</div>`;
+    else corpo=`<div class="alert warn small"><b>🔔 Atualização encontrada em ${fDH(at.verificadoEm)}</b><div style="margin-top:4px">${esc(at.oQueMudou||"")}</div></div>
+      ${campo("titulo","Título")}${campo("vigencia","Vigência")}${campo("resumo","Resumo")}${at.texto&&at.texto!==x.texto?`<details class="small"><summary><b>Novo texto para o cliente</b></summary><div class="blocos">${blocosHtml(at.texto)}</div></details>`:""}
+      ${campo("fonte1","Fonte 1")}${campo("fonte2","Fonte 2")}${at.conferir?`<div class="small" style="color:var(--warn)">⚠ Conferir: ${esc(at.conferir)}</div>`:""}
+      ${dec?`<div class="small muted" style="margin-top:6px">${dec.st==="aprovada"?"Aprovada":"Recusada"} por ${esc(primeiro(dec.por))} em ${fDH(dec.em)}.</div>`:""}`;
+    abrirDlg("Atualização da sugestão",`<div class="small"><b>${esc(x.titulo)}</b><div class="muted">${esc(x.area||"")}${x.semana?" · sugestão da semana de "+fData(x.semana):""}</div></div><div style="margin-top:8px">${corpo}</div>`,
+     {botoes:at?.mudou&&!dec?`<button class="btn" data-act="sugAtualRecusar" data-id="${esc(x.id)}">Recusar</button><button class="btn pri" data-act="sugAtualAprovar" data-id="${esc(x.id)}">Aprovar atualização</button>`:sugStatus(x.id)?.st==="descartada"?`<button class="btn pri" data-act="sugRestaurar" data-id="${esc(x.id)}">Restaurar</button>`:""});
+  },
+  async sugAtualAprovar(d){
+    const x=sugLista().find(x=>x.id===d.id),at=x&&sugAtual(x);if(!at?.mudou)return;
+    const novo=Object.fromEntries(["titulo","area","texto","gancho","numero","selo","fonte1","fonte2","vigencia","resumo","conferir"].map(k=>[k,at[k]||x[k]||""]));
+    const inf=Object.values(S.d.informativos).find(i=>i.sugId===x.id||i.id===sugStatus(x.id)?.infId);
+    try{
+      if(inf){await DB.save("informativos",inf.id,{titulo:novo.titulo,texto:novo.texto,gancho:novo.gancho,numero:novo.numero,selo:novo.selo,fonte1:novo.fonte1,fonte2:novo.fonte2,autorConteudo:S.me.email,conferidoPor:null,conferidoEm:null},`aplicou no informativo “${inf.titulo}” a atualização encontrada em ${fData(at.verificadoEm)}${inf.conferidoPor?" (conferência desfeita)":""}`)}
+      const ex=sugStatus(x.id)?.st==="descartada"?{st:null}:{};
+      await DB.save("parametros","sugestoes",{itens:{[x.id]:{...ex,rascunho:novo,copia:{...sugCopia(x),...novo},atualizacoes:{[at.verificadoEm]:{st:"aprovada",por:S.me.email,em:agora()}}}}},`aprovou a atualização da sugestão “${novo.titulo}” (verificada em ${fData(at.verificadoEm)})`);
+    }catch(e){erroDB(e);return}
+    fecharDlg();toast(inf?"Atualização aplicada no rascunho do informativo. Ele precisa de nova conferência.":"Atualização aprovada: a sugestão já está com o texto novo.");
+  },
+  async sugAtualRecusar(d){
+    const x=sugLista().find(x=>x.id===d.id),at=x&&sugAtual(x);if(!at)return;
+    await salvar(()=>DB.save("parametros","sugestoes",{itens:{[x.id]:{atualizacoes:{[at.verificadoEm]:{st:"recusada",por:S.me.email,em:agora()}}}}},`recusou a atualização da sugestão “${x.titulo}” (verificada em ${fData(at.verificadoEm)})`));
+    fecharDlg();toast("Atualização recusada.");
   },
   async sugRestaurar(d){
     const x=sugLista().find(x=>x.id===d.id);if(!x)return;

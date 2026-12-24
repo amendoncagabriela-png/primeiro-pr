@@ -152,7 +152,7 @@ de outra sócia, todas as imagens saem com a marca RASCUNHO.
 
 - **Rascunho fora da revisão:** o botão **Tirar da revisão** não apaga o informativo. Ele volta para as **sugestões da semana** com as edições feitas, marcado como "voltou da revisão", e o botão vira **Retomar rascunho**. Um rascunho criado do zero no painel também volta, marcado como "criado no painel".
 - **Só se descarta nas sugestões:** o descarte acontece apenas nas sugestões da semana. As descartadas ficam na lista recolhida **🗂 Descartadas**, com os botões **Restaurar** e **🔎 Buscar atualização**. O painel guarda uma cópia de cada uma, então elas continuam ali mesmo depois que a pesquisa semanal tira a semana do arquivo.
-- **Buscar atualização:** mostra as sugestões mais novas sobre o mesmo tema e os links das duas fontes, com atalhos para notícias recentes, gov.br e Planalto/Diário Oficial. O botão aparece também nas sugestões que voltaram da revisão.
+- **Atualização automática:** todo dia útil, às 6h41, uma rotina confere as sugestões do arquivo em normas, no Diário Oficial e em notícias, e grava o resultado no campo `atualizacao` de cada sugestão. No painel, o botão **🔎 Atualização** mostra "sem novidades" ou, quando houver fato novo, **🔔 Atualização encontrada**, com o que mudou, o texto novo e as fontes. As sócias só **aprovam** ou **recusam**. A aprovação aplica o texto novo na sugestão (ou no rascunho ligado a ela, que volta a pedir conferência) e restaura a sugestão, se estava descartada.
 - **Rascunhos apagados em versões anteriores do painel:** voltam sozinhos para as sugestões, marcados como "voltou da revisão".
 - **Informativo conferido:** não sai da revisão. Desfaça a conferência antes.
 
