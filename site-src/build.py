@@ -88,7 +88,13 @@ def rel(de_url, para_url):
 
 def whats(cfg):
     n = re.sub(r"\D", "", cfg.get("whatsapp", ""))
-    return f"https://wa.me/{n}" if n else "/contato/"
+    if n:
+        return f"https://wa.me/{n}"
+    return "mailto:" + cfg.get("email", "") + "?subject=" + "Contato pelo site".replace(" ", "%20")
+
+
+def tem_zap(cfg):
+    return bool(re.sub(r"\D", "", cfg.get("whatsapp", "")))
 
 
 def pagina(m, todas, menu):
@@ -111,7 +117,7 @@ def pagina(m, todas, menu):
                         + "</a>" for x in itens)
         return f'<div class="cards">{cards}</div>'
     corpo = re.sub(r"\{\{lista:(\w+)(?::(\d+))?\}\}", lambda g: "\n\n" + lista(g.group(1), int(g.group(2)) if g.group(2) else None) + "\n\n", corpo)
-    corpo = corpo.replace("{{whatsapp}}", whats(CFG))
+    corpo = corpo.replace("{{whatsapp}}", whats(CFG)).replace("{{zap_rotulo}}", "Fale no WhatsApp" if tem_zap(CFG) else "Escreva para a gente")
     conteudo = md(corpo)
     conteudo = re.sub(r'href="/([^"]*)"', lambda g: f'href="{base}{g.group(1)}"', conteudo)
     # cabeçalho do artigo
@@ -158,7 +164,8 @@ def pagina(m, todas, menu):
     if isinstance(m.get("scripts"), str):
         scripts = f'<script src="{base}{m["scripts"]}" defer></script>'
     zap = whats(CFG)
-    zap = zap if zap.startswith("http") else base + "contato/"
+    zap = zap if tem_zap(CFG) else base + "contato/"
+    zap_rot = "Fale no WhatsApp" if tem_zap(CFG) else "Fale conosco"
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -183,7 +190,7 @@ def pagina(m, todas, menu):
 <header class="topo"><div class="faixa">
 <a class="marca" href="{base}" aria-label="Aquarela Assessoria Contábil — início"><img src="{base}img/logo-colorido.png" alt="" width="44" height="44"><span><b>Aquarela</b><small>assessoria contábil</small></span></a>
 <nav class="menu" aria-label="Principal">{nav}</nav>
-<a class="botao zap" href="{zap}">Fale no WhatsApp</a>
+<a class="botao zap" href="{zap}">{zap_rot}</a>
 </div></header>
 <main id="conteudo" class="faixa">
 {trilha}

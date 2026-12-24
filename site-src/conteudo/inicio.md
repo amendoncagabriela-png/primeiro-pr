@@ -8,7 +8,7 @@ h1: oculto
 <div class="hero">
 <h1>A sua contabilidade, simples e de perto.</h1>
 <p>Cuidamos da contabilidade de profissionais liberais, prestadores de serviço e pequenas empresas, com linguagem clara e acompanhamento próximo, inclusive na Reforma Tributária de 2027.</p>
-<p><a class="botao sec" href="{{whatsapp}}">Fale com a gente no WhatsApp</a></p>
+<p><a class="botao sec" href="{{whatsapp}}">Fale com a gente</a></p>
 </div>
 
 ## Em 2027 muda a forma de pagar impostos
