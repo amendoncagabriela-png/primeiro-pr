@@ -93,9 +93,9 @@
    "numero": "julho",
    "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
-    "oQueMudou": "Sem norma nova do CGSN. O adiamento para 01/03/2027 não trouxe ato oficial sobre o DAS de janeiro e fevereiro, e as fontes de mercado divergem. A opção para o 2º semestre continua em março/2027."
+    "oQueMudou": "Sem norma nova do CGSN sobre o DAS de janeiro e fevereiro de 2027 depois do adiamento para 01/03/2027. A opção para o 2º semestre continua em março de 2027."
    }
   },
   {
@@ -214,7 +214,7 @@
    "numero": "",
    "selo": "SIMPLES NACIONAL · 2027",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma nova do CGSN sobre o Simples em 2027; o prazo de cancelamento (20/12/2026) já passou."
    }
@@ -241,7 +241,7 @@
    "numero": "10%",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Nenhuma instrução normativa nova sobre o imposto mínimo foi localizada; a regra da Lei 15.270/2025 segue igual."
    }
@@ -268,7 +268,7 @@
    "numero": "R$ 5 mil",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança na isenção até R$ 5 mil (Lei 15.270/2025). A Receita ainda não divulgou o limite de obrigatoriedade nem o calendário da declaração de 2027."
    }
@@ -299,7 +299,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem prorrogação nova: para o Simples, o Emissor Nacional é obrigatório desde 01/11/2026 (Resolução CGSN 191/2026)."
    }
@@ -326,7 +326,7 @@
    "numero": "",
    "selo": "NR-1",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem decisão nova em dezembro. As sanções ligadas aos riscos psicossociais foram suspensas pelo STF (liminar de 25/06/2026, referendada em agosto) durante a conciliação."
    }
@@ -409,7 +409,7 @@
    "numero": "",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (20/12/2026); sem norma nova."
    }
@@ -437,7 +437,7 @@
    "numero": "18/12",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (18/12/2026); sem norma nova."
    }
@@ -465,7 +465,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma oficial nova. A Lei 15.371/2026 vale a partir de 01/01/2027; as fontes de mercado ainda divergem sobre a data da Tabela 03 do eSocial (01/12 ou 11/12/2026)."
    }
@@ -493,7 +493,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-25T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança. A Fenacon e o CRC-MA confirmam a IN RFB 2.352/2026 (publicada no DOU de 04/12/2026); o texto oficial ainda não foi localizado."
    }
