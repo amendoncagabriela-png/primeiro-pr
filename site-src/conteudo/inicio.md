@@ -23,7 +23,7 @@ A CBS e o IBS, os novos tributos da Reforma Tributária, começam a ser cobrados
 
 ## Para quem atendemos
 
-A nossa especialidade são as empresas de prestação de serviços, e também atendemos comércio e pequenas indústrias. Alguns segmentos têm regras próprias na reforma, como a redução de 60% para a saúde e de 30% para as profissões regulamentadas:
+A nossa especialidade são as empresas de prestação de serviços. Alguns segmentos têm regras próprias na reforma, como a redução de 60% para a saúde e de 30% para as profissões regulamentadas:
 
 {{lista:profissao}}
 
