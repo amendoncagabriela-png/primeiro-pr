@@ -23,9 +23,11 @@ A CBS e o IBS, os novos tributos da Reforma Tributária, começam a ser cobrados
 
 ## Para quem atendemos
 
-Profissões com regras próprias na reforma, como a redução de 60% para a saúde e de 30% para as profissões regulamentadas:
+A nossa especialidade são as empresas de prestação de serviços, e também atendemos comércio e pequenas indústrias. Alguns segmentos têm regras próprias na reforma, como a redução de 60% para a saúde e de 30% para as profissões regulamentadas:
 
 {{lista:profissao}}
+
+A sua área não está na lista? Atendemos outros prestadores de serviço também: [veja para quem atendemos](/para-quem/).
 
 ## Artigos recentes
 
@@ -36,6 +38,6 @@ Profissões com regras próprias na reforma, como a redução de 60% para a saú
 ## Por que a Aquarela
 
 - **Linguagem simples:** explicamos cada guia, prazo e mudança sem juridiquês.
-- **Informação conferida:** todo conteúdo que enviamos tem duas fontes confiáveis, uma delas oficial, e passa pela revisão de outra sócia.
+- **Informação conferida:** todo conteúdo que enviamos tem duas fontes confiáveis, uma delas oficial, e passa pela revisão de outra pessoa da equipe.
 - **Acompanhamento próximo:** do CNPJ aberto ao crescimento da empresa, com contato direto com quem cuida dela.
 - **Escritório criado e conduzido por mulheres**, desde 2019.
