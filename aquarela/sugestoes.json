@@ -93,7 +93,7 @@
    "numero": "julho",
    "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma nova do CGSN sobre o DAS de janeiro e fevereiro de 2027 depois do adiamento para 01/03/2027. A opção para o 2º semestre continua em março de 2027."
    }
@@ -214,7 +214,7 @@
    "numero": "",
    "selo": "SIMPLES NACIONAL · 2027",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma nova do CGSN sobre o Simples em 2027; o prazo de cancelamento (20/12/2026) já passou."
    }
@@ -241,7 +241,7 @@
    "numero": "10%",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Nenhuma instrução normativa nova sobre o imposto mínimo foi localizada; a regra da Lei 15.270/2025 segue igual."
    }
@@ -268,7 +268,7 @@
    "numero": "R$ 5 mil",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança na isenção até R$ 5 mil (Lei 15.270/2025). A Receita ainda não divulgou o limite de obrigatoriedade nem o calendário da declaração de 2027."
    }
@@ -299,7 +299,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem prorrogação nova: para o Simples, o Emissor Nacional é obrigatório desde 01/11/2026 (Resolução CGSN 191/2026)."
    }
@@ -326,7 +326,7 @@
    "numero": "",
    "selo": "NR-1",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem decisão nova em dezembro. As sanções ligadas aos riscos psicossociais foram suspensas pelo STF (liminar de 25/06/2026, referendada em agosto) durante a conciliação."
    }
@@ -409,7 +409,7 @@
    "numero": "",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (20/12/2026); sem norma nova."
    }
@@ -437,7 +437,7 @@
    "numero": "18/12",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (18/12/2026); sem norma nova."
    }
@@ -465,7 +465,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma oficial nova. A Lei 15.371/2026 vale a partir de 01/01/2027; as fontes de mercado ainda divergem sobre a data da Tabela 03 do eSocial (01/12 ou 11/12/2026)."
    }
@@ -493,7 +493,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-25T06:45:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança. A Fenacon e o CRC-MA confirmam a IN RFB 2.352/2026 (publicada no DOU de 04/12/2026); o texto oficial ainda não foi localizado."
    }
@@ -518,15 +518,18 @@
    "numero": "R$ 1.621",
    "selo": "ATENÇÃO",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-28T06:45:00-03:00",
     "mudou": true,
-    "oQueMudou": "O Ministério do Planejamento confirmou o salário mínimo de R$ 1.743 a partir de 01/01/2027 (reajuste de 7,52%), segundo a imprensa em 18/12/2026. O decreto ainda não foi publicado.",
-    "resumo": "O valor em vigor é R$ 1.621 (Decreto 12.797/2025). Em 18/12/2026 o Ministério do Planejamento confirmou R$ 1.743 para 2027 (+R$ 122, 7,52%). O decreto presidencial ainda não tinha saído até 24/12/2026.",
-    "texto": "O governo anunciou o salário mínimo de 2027: *R$ 1.743* a partir de 1º de janeiro, mas o decreto ainda não foi publicado.\n\n## O que já se sabe\n- Hoje: R$ 1.621\n- Anunciado para 2027: R$ 1.743 (reajuste de 7,52%)\n\n## Quando sair o decreto\n- A Aquarela confirma o valor oficial\n- E o que muda na folha, no pró-labore e no DAS do MEI",
-    "numero": "R$ 1.743",
-    "fonte1": "Brasil de Fato — Salário mínimo será de R$ 1.743 em 2027 (18/12/2026) — https://www.brasildefato.com.br/2026/12/18/salario-minimo-sera-de-r-1743-em-2027-com-ganho-real-de-25/",
-    "fonte2": "Correio da Manhã — Governo confirma salário mínimo de R$ 1.743 para 2027 — https://www.correiodamanha.com.br/economia/2026/12/344780-governo-confirma-salario-minimo-de-rs-1-743-para-2027-decreto-deve-ser-assinado-antes-do-natal.html",
-    "conferir": "Valor anunciado pelo governo, mas sem decreto publicado: só divulgar o número como oficial depois do decreto no Planalto/DOU."
+    "oQueMudou": "O Decreto nº 13.219, de 23/12/2026 (DOU de 23/12/2026, edição extra), fixou o salário mínimo em R$ 1.743,00 a partir de 01/01/2027.",
+    "titulo": "Salário mínimo de 2027: R$ 1.743,00",
+    "resumo": "Decreto nº 13.219/2026: salário mínimo de R$ 1.743,00 a partir de 01/01/2027; diário de R$ 58,10; horário de R$ 8,30 (divisor 210) a partir de 01/01/2027 e de R$ 8,72 (divisor 200) a partir de 16/12/2027, conforme o Decreto nº 13.173/2026. Valor anterior: R$ 1.621.",
+    "texto": "O salário mínimo de 2027 foi oficializado: *R$ 1.743,00* a partir de 1º de janeiro (Decreto nº 13.219/2026).\n\n## Novos valores\n- Mensal: R$ 1.743,00\n- Diário: R$ 58,10\n- Por hora: R$ 8,30 a partir de 1º/01/2027\n- Por hora: R$ 8,72 a partir de 16/12/2027\n\n## O que a Aquarela faz\n- Aplica o novo valor na folha de janeiro\n- Revisa o pró-labore de quem recebe o mínimo\n\n! Até dezembro de 2026, o valor continua R$ 1.621.",
+    "gancho": "Salário mínimo de 2027: *R$ 1.743,00* a partir de janeiro",
+    "numero": "R$ 1.743,00",
+    "selo": "NOVO VALOR",
+    "fonte1": "Planalto — Decreto nº 13.219, de 23 de dezembro de 2026 — https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/D13219.htm",
+    "fonte2": "CNN Brasil — Governo publica decreto e confirma salário mínimo de R$ 1.743 a partir de 1º de janeiro de 2027 — https://www.cnnbrasil.com.br/economia/governo-publica-decreto-e-novo-salario-minimo-passara-a-valer-a-partir-de-1o-de-janeiro-de-2027/",
+    "conferir": "Valor oficial conferido no texto do decreto no Planalto. Conferir com outra sócia antes de enviar."
    }
   }
  ]
