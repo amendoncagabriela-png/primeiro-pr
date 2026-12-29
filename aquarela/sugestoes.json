@@ -25,12 +25,14 @@
    "fonte2": "Ministério da Fazenda — Nota conjunta Fazenda, AGU e Comitê Gestor do IBS sobre a prorrogação do início da Reforma — https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/fazenda-agu-e-o-comite-gestor-do-ibs-acolhem-pedidos-de-setores-economicos-para-propor-ao-STF-prorrogacao-inicio-da-reforma-tributaria",
    "conferir": "Antes de publicar, ver o andamento no STF: pela imprensa (Agência Brasil), após votos de Toffoli, Fux e Mendonça a favor, o ministro Flávio Dino pediu destaque e o referendo vai ao plenário físico, com data a definir; a decisão de Toffoli continua valendo. Revisar também os informativos já publicados que citam a CBS a partir de janeiro de 2027.",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": true,
-    "oQueMudou": "Em 21/12/2026 o ministro Flávio Dino pediu destaque e o referendo do acordo foi para o plenário presencial do STF. Por causa do recesso, o julgamento só pode acontecer a partir de fevereiro de 2027, com data a definir; até lá a decisão de Toffoli continua valendo.",
-    "texto": "A cobrança da CBS, do IBS e do Imposto Seletivo não começa mais em 1º de janeiro: a nova data é 1º de março de 2027, por acordo homologado no STF em 21/12/2026.\n\n## O que muda\n- Janeiro e fevereiro de 2027 seguem como período de testes\n- PIS, Cofins, IPI e IOF-Seguros continuam até 28/02/2027\n- A cobrança da CBS, do IBS e do IS começa em 01/03/2027\n\n## O que continua igual\n- Os impostos de hoje seguem sendo pagos normalmente\n- 2027 continua como ano de orientação e correção de inconsistências\n- A adaptação dos sistemas e das notas fiscais deve continuar\n\n! A decisão vale desde 21/12/2026, mas ainda será julgada no plenário presencial do STF, a partir de fevereiro de 2027. A Aquarela acompanha e avisa qualquer mudança.",
-    "vigencia": "cobrança a partir de 01/03/2027; referendo no plenário do STF a partir de fev/2027",
-    "conferir": "O destaque de Flávio Dino (21/12/2026) leva o referendo ao plenário presencial, com data a definir pelo presidente Edson Fachin; pela imprensa (Jovem Pan, O Povo, Exame), só a partir de fevereiro por causa do recesso. A decisão de Toffoli segue valendo. Revisar os informativos que citam a CBS a partir de janeiro de 2027."
+    "oQueMudou": "Em 24/12/2026 a Receita Federal e o Comitê Gestor do IBS publicaram comunicado conjunto: notas com destaque de CBS (10,4%) e IBS (0,1%) desde 01/01/2027, só como teste até 28/02/2027; Programa de Conformidade prorrogado até 28/02/2027; créditos de PIS/Cofins de janeiro e fevereiro aproveitáveis na CBS a partir de março. O referendo no STF segue sem data (destaque de Flávio Dino em 21/12/2026).",
+    "resumo": "Acordo homologado por Dias Toffoli (STF) em 21/12/2026 fixa 1º/03/2027 para o início da cobrança da CBS, do IBS e do IS; PIS, Cofins, IPI e IOF-Seguros seguem até 28/02/2027. Comunicado conjunto RFB/CGIBS de 24/12/2026: documentos fiscais continuam com destaque de CBS e IBS (alíquotas reais de 10,4% e 0,1% a partir de 01/01/2027), como teste e sem recolhimento até 28/02/2027; Simples Nacional sem opção pelo regime regular não precisa destacar até 28/02/2027; sem responsabilização por erros até 28/02/2027, cumpridos os requisitos do Programa de Conformidade; créditos de PIS/Cofins de jan/fev poderão ser usados na CBS a partir de março. Referendo no plenário presencial do STF, com data a definir.",
+    "texto": "A cobrança da CBS, do IBS e do Imposto Seletivo começa em *1º de março de 2027*, por acordo homologado no STF em 21/12/2026.\n\n## Janeiro e fevereiro de 2027\n- PIS, Cofins, IPI e IOF-Seguros continuam como hoje\n- As notas fiscais seguem com o destaque de CBS e IBS, só como teste\n- A partir de 01/01/2027, o teste usa as alíquotas reais: CBS 10,4% e IBS 0,1%\n- Erros no destaque não geram penalidade até 28/02/2027, cumpridos os requisitos do Programa de Conformidade\n\n## Simples Nacional\n- Quem não optou pelo regime regular não precisa destacar CBS e IBS até 28/02/2027\n\n## A partir de março\n- Começa a cobrança da CBS, do IBS e do IS\n- Créditos de PIS e Cofins de janeiro e fevereiro poderão ser usados na CBS\n\n! A decisão vale desde 21/12/2026, mas ainda será julgada no plenário presencial do STF, com data a definir. A Aquarela acompanha e avisa qualquer mudança.",
+    "vigencia": "cobrança a partir de 01/03/2027; referendo no plenário do STF com data a definir",
+    "fonte2": "Receita Federal — Comunicado conjunto RFB e Comitê Gestor do IBS (24/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs",
+    "conferir": "Confirmar, antes de enviar, se o STF marcou a data do referendo. O comunicado diz que a Receita ainda vai ajustar a instrução normativa sobre os créditos de PIS/Cofins."
    }
   },
   {
@@ -93,9 +95,9 @@
    "numero": "julho",
    "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
-    "oQueMudou": "Sem norma nova do CGSN sobre o DAS de janeiro e fevereiro de 2027 depois do adiamento para 01/03/2027. A opção para o 2º semestre continua em março de 2027."
+    "oQueMudou": "O comunicado RFB/CGIBS de 24/12/2026 não trata do DAS de janeiro e fevereiro; diz só que o Simples sem opção pelo regime regular não precisa destacar CBS e IBS até 28/02/2027. A opção para o 2º semestre continua em março de 2027."
    }
   },
   {
@@ -214,9 +216,16 @@
    "numero": "",
    "selo": "SIMPLES NACIONAL · 2027",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
-    "mudou": false,
-    "oQueMudou": "Sem norma nova do CGSN sobre o Simples em 2027; o prazo de cancelamento (20/12/2026) já passou."
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "mudou": true,
+    "oQueMudou": "Comunicado conjunto RFB/CGIBS de 24/12/2026: empresas do Simples Nacional que não optaram pelo regime regular não precisam destacar CBS e IBS nos documentos fiscais até 28/02/2027; a cobrança começa em 01/03/2027.",
+    "vigencia": "cobrança e destaque obrigatório a partir de 01/03/2027",
+    "resumo": "A cobrança de CBS e IBS começa em 01/03/2027 (acordo homologado no STF em 21/12/2026). Pelo comunicado conjunto RFB/CGIBS de 24/12/2026, as empresas do Simples Nacional não optantes pelo regime regular não precisam modificar seus procedimentos: não há obrigatoriedade de destacar CBS e IBS nos documentos fiscais até 28/02/2027. A NFS-e pelo Emissor Nacional é obrigatória para ME e EPP desde 01/11/2026.",
+    "texto": "Em 2027 o Simples Nacional continua, e o IBS e a CBS passam a fazer parte do regime a partir de *1º de março*.\n\n## Janeiro e fevereiro de 2027\n- Nada muda na nota fiscal de quem paga tudo no DAS\n- Não é obrigatório destacar IBS e CBS até 28/02/2027\n- A NFS-e já é emitida pelo Emissor Nacional desde 1º/11/2026\n\n## A partir de março de 2027\n- Começa a cobrança do IBS e da CBS\n- A nota passa a ter o destaque de IBS e CBS\n\n## Duas formas de pagar IBS e CBS\n- No DAS, como hoje: guia única, sem mudar a rotina\n- Fora do DAS (regime regular): gera crédito para clientes que são empresas\n\n! A próxima chance de escolher pagar fora do DAS é em março de 2027, para julho a dezembro.",
+    "gancho": "Sua nota fiscal *só muda em março*",
+    "fonte1": "Receita Federal — Comunicado conjunto RFB e Comitê Gestor do IBS (24/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs",
+    "fonte2": "Ministério da Fazenda — Comitê Gestor do IBS e Receita Federal emitem comunicado conjunto sobre adiamento da Reforma Tributária — https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria",
+    "conferir": "MEI: confirmar como IBS e CBS entram no DAS do MEI antes de enviar a esse público."
    }
   },
   {
@@ -241,7 +250,7 @@
    "numero": "10%",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Nenhuma instrução normativa nova sobre o imposto mínimo foi localizada; a regra da Lei 15.270/2025 segue igual."
    }
@@ -268,7 +277,7 @@
    "numero": "R$ 5 mil",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança na isenção até R$ 5 mil (Lei 15.270/2025). A Receita ainda não divulgou o limite de obrigatoriedade nem o calendário da declaração de 2027."
    }
@@ -299,9 +308,12 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
-    "mudou": false,
-    "oQueMudou": "Sem prorrogação nova: para o Simples, o Emissor Nacional é obrigatório desde 01/11/2026 (Resolução CGSN 191/2026)."
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "mudou": true,
+    "oQueMudou": "Comunicado conjunto RFB/CGIBS de 24/12/2026: para o Simples Nacional que não optou pelo regime regular, o destaque de CBS e IBS na nota não é obrigatório até 28/02/2027; a cobrança começa em 01/03/2027.",
+    "resumo": "Res. CGSN 191/2026: ME e EPP do Simples que prestam serviço emitem a NFS-e exclusivamente pelo Emissor Nacional desde 01/11/2026. O ISS continua municipal. Pelo comunicado RFB/CGIBS de 24/12/2026, o Simples sem opção pelo regime regular não precisa destacar CBS e IBS até 28/02/2027.",
+    "texto": "Desde 1º de novembro de 2026, empresas do Simples Nacional que prestam serviços emitem a nota fiscal de serviço pelo Emissor Nacional.\n\n## Como emitir\n- Pelo site ou aplicativo do Emissor Nacional da NFS-e\n- Ou pelo sistema da empresa integrado ao Emissor Nacional\n\n## O que não muda\n- O ISS continua sendo do município\n\n## IBS e CBS na nota\n- Até 28/02/2027 o destaque não é obrigatório para quem paga tudo no DAS\n- A cobrança começa em 1º/03/2027\n\n! Ainda emite pelo site antigo da prefeitura? Fale com a Aquarela.",
+    "fonte2": "Receita Federal — Comunicado conjunto RFB e Comitê Gestor do IBS (24/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs"
    }
   },
   {
@@ -326,7 +338,7 @@
    "numero": "",
    "selo": "NR-1",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem decisão nova em dezembro. As sanções ligadas aos riscos psicossociais foram suspensas pelo STF (liminar de 25/06/2026, referendada em agosto) durante a conciliação."
    }
@@ -409,7 +421,7 @@
    "numero": "",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (20/12/2026); sem norma nova."
    }
@@ -437,7 +449,7 @@
    "numero": "18/12",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (18/12/2026); sem norma nova."
    }
@@ -465,7 +477,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma oficial nova. A Lei 15.371/2026 vale a partir de 01/01/2027; as fontes de mercado ainda divergem sobre a data da Tabela 03 do eSocial (01/12 ou 11/12/2026)."
    }
@@ -493,7 +505,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-28T06:45:00-03:00",
+    "verificadoEm": "2026-12-29T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança. A Fenacon e o CRC-MA confirmam a IN RFB 2.352/2026 (publicada no DOU de 04/12/2026); o texto oficial ainda não foi localizado."
    }
