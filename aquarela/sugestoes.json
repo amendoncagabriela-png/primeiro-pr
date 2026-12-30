@@ -95,7 +95,7 @@
    "numero": "julho",
    "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "O comunicado RFB/CGIBS de 24/12/2026 não trata do DAS de janeiro e fevereiro; diz só que o Simples sem opção pelo regime regular não precisa destacar CBS e IBS até 28/02/2027. A opção para o 2º semestre continua em março de 2027."
    }
@@ -176,16 +176,16 @@
    "numero": "10,4%",
    "selo": "REFORMA TRIBUTÁRIA · 2027",
    "atualizacao": {
-    "verificadoEm": "2026-12-24T10:30:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": true,
-    "oQueMudou": "Duas novidades: a Resolução do Senado nº 61/2026, que fixa a CBS de referência em 10,5%, foi publicada no DOU de 11/12/2026; e o acordo homologado no STF em 21/12/2026 adiou o início da cobrança da CBS e do IBS para 01/03/2027, com PIS e Cofins até 28/02/2027.",
+    "oQueMudou": "Além da Resolução do Senado nº 61/2026 (CBS de referência de 10,5%) e do adiamento para 01/03/2027: a IN RFB nº 2.355, de 04/12/2026 (divulgada pela Receita em 14/12/2026), permite usar o saldo de créditos de PIS/Cofins não cumulativos existente em 31/12/2026 para compensar a CBS, por meio do Pedido de Utilização de Créditos (PUC) no PER/DCOMP.",
     "titulo": "Em março de 2027 a CBS substitui o PIS e a Cofins",
     "vigencia": "a partir de 01/03/2027 (PIS/Cofins até 28/02/2027)",
     "gancho": "é a CBS que *substitui o PIS e a Cofins* a partir de março de 2027",
-    "texto": "A partir de 1º de março de 2027 o PIS e a Cofins deixam de ser cobrados. No lugar entra a CBS, o novo tributo federal sobre o consumo. Em janeiro e fevereiro continua tudo como hoje.\n\n## O que muda a partir de março de 2027\n- CBS de 10,4% (alíquota de referência de 10,5%, menos 0,1 ponto do período de teste)\n- IBS em teste: 0,1% (metade estadual, metade municipal)\n- A CBS paga nas compras vira crédito\n- ISS e ICMS continuam até a transição de 2029 a 2032\n\n## Quem paga menos\n- Serviços de saúde da lista da lei, como psicologia: redução de 60%\n- Profissões regulamentadas, como contabilistas e advogados: redução de 30%, com requisitos\n\n## O que fazer agora\n- Revisar preços e contratos de 2027\n- Conferir o cadastro de serviços e produtos para a nota fiscal\n- Simular o impacto com a Aquarela\n\n! A data de março ainda será confirmada pelo plenário do STF. A Aquarela acompanha e avisa qualquer mudança.",
+    "texto": "A partir de 1º de março de 2027 o PIS e a Cofins deixam de ser cobrados. No lugar entra a CBS, o novo tributo federal sobre o consumo. Em janeiro e fevereiro continua tudo como hoje.\n\n## O que muda a partir de março de 2027\n- CBS de 10,4% (alíquota de referência de 10,5%, menos 0,1 ponto do período de teste)\n- IBS em teste: 0,1% (metade estadual, metade municipal)\n- A CBS paga nas compras vira crédito\n- ISS e ICMS continuam até a transição de 2029 a 2032\n\n## Quem paga menos\n- Serviços de saúde da lista da lei, como psicologia: redução de 60%\n- Profissões regulamentadas, como contabilistas e advogados: redução de 30%, com requisitos\n\n## Lucro Real: créditos de PIS e Cofins\n- O saldo de créditos existente em 31/12/2026 pode ser usado para pagar a CBS\n- É preciso pedir pelo PUC, no PER/DCOMP (IN RFB nº 2.355/2026)\n- Depois de deferido, o crédito entra sozinho na apuração da CBS\n\n## O que fazer agora\n- Revisar preços e contratos de 2027\n- Conferir o cadastro de serviços e produtos para a nota fiscal\n- Simular o impacto com a Aquarela\n\n! A data de março ainda será confirmada pelo plenário do STF. A Aquarela acompanha e avisa qualquer mudança.",
     "fonte1": "AGU — Ministro Toffoli homologa acordo e adia início da reforma tributária — https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1",
     "fonte2": "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): CBS de referência de 10,5% para 2027 — https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
-    "conferir": "Início em 01/03/2027 pelo acordo homologado no STF (AGU e nota conjunta da Fazenda), sujeito ao referendo do plenário a partir de fevereiro. Resolução SF 61/2026 publicada no DOU de 11/12/2026."
+    "conferir": "Início em 01/03/2027 pelo acordo homologado no STF (AGU e nota conjunta da Fazenda), sujeito ao referendo do plenário a partir de fevereiro. Resolução SF 61/2026 publicada no DOU de 11/12/2026. IN RFB nº 2.355/2026 (PUC), notícia da Receita de 14/12/2026: https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-regulamenta-a-utilizacao-de-saldos-credores-da-nao-cumulatividade-de-pis-pasep-e-de-cofins-para-compensacao-com-a-cbs"
    }
   },
   {
@@ -250,7 +250,7 @@
    "numero": "10%",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Nenhuma instrução normativa nova sobre o imposto mínimo foi localizada; a regra da Lei 15.270/2025 segue igual."
    }
@@ -277,7 +277,7 @@
    "numero": "R$ 5 mil",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança na isenção até R$ 5 mil (Lei 15.270/2025). A Receita ainda não divulgou o limite de obrigatoriedade nem o calendário da declaração de 2027."
    }
@@ -338,7 +338,7 @@
    "numero": "",
    "selo": "NR-1",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem decisão nova em dezembro. As sanções ligadas aos riscos psicossociais foram suspensas pelo STF (liminar de 25/06/2026, referendada em agosto) durante a conciliação."
    }
@@ -421,7 +421,7 @@
    "numero": "",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (20/12/2026); sem norma nova."
    }
@@ -449,7 +449,7 @@
    "numero": "18/12",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (18/12/2026); sem norma nova."
    }
@@ -477,7 +477,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma oficial nova. A Lei 15.371/2026 vale a partir de 01/01/2027; as fontes de mercado ainda divergem sobre a data da Tabela 03 do eSocial (01/12 ou 11/12/2026)."
    }
@@ -505,7 +505,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-30T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança. A Fenacon e o CRC-MA confirmam a IN RFB 2.352/2026 (publicada no DOU de 04/12/2026); o texto oficial ainda não foi localizado."
    }
