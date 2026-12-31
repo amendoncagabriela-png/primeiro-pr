@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """Gera o site da Aquarela (pasta ../site) a partir dos textos em conteudo/.
 
@@ -13,10 +14,11 @@ from pathlib import Path
 import markdown
 
 RAIZ = Path(__file__).resolve().parent
-SAIDA = RAIZ.parent / "site"
+SAIDA = Path(os.environ["SITE_SAIDA"]) if os.environ.get("SITE_SAIDA") else RAIZ.parent / "site"
 DOMINIO = "https://aquarelacontabil.com.br"
 NOME = "Aquarela Assessoria Contábil"
 CFG = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
+if os.environ.get("SITE_INDEXAR") == "1": CFG["indexar"] = True
 
 SECOES = {"servico": ("servicos", "Serviços"), "profissao": ("para-quem", "Para quem atendemos"),
           "artigo": ("artigos", "Artigos"), "ferramenta": ("ferramentas", "Ferramentas")}
