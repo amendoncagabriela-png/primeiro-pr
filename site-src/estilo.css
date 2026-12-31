@@ -1,0 +1,72 @@
+/* Aquarela — site institucional. Cores da marca: azul #3c427b, roxo #643962, vinho #b93f4f, dourado de apoio. */
+@font-face{font-family:Inter;src:url(fontes/Inter-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fontes/Inter-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(fontes/Inter-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Inter Display";src:url(fontes/InterDisplay-ExtraBold.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{--azul:#3c427b;--roxo:#643962;--vinho:#b93f4f;--ouro:#c9a24a;--tinta:#2a2233;--suave:#5e5668;--linha:#e7e1ea;--fundo:#fbf9fb;--claro:#f4eef5;
+  --grad:linear-gradient(120deg,#3c427b,#643962 55%,#b93f4f)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:400 17px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:var(--fundo);-webkit-text-size-adjust:100%}
+a{color:var(--roxo)}a:hover{color:var(--vinho)}
+img{max-width:100%;height:auto}
+.faixa{max-width:1080px;margin:0 auto;padding:0 20px}
+.pular{position:absolute;left:-999px}.pular:focus{left:12px;top:12px;background:#fff;padding:8px 12px;z-index:9}
+/* topo */
+.topo{background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+.topo .faixa{display:flex;align-items:center;gap:20px;min-height:68px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--tinta)}
+.marca span{display:flex;flex-direction:column;line-height:1.1}.marca b{font:800 20px "Inter Display",Inter,sans-serif;letter-spacing:.5px;color:var(--roxo)}
+.marca small{font-size:12px;color:var(--suave);letter-spacing:.8px;text-transform:lowercase}
+.menu{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.menu a{padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--tinta);font-weight:600;font-size:15px}
+.menu a:hover,.menu a[aria-current]{background:var(--claro);color:var(--roxo)}
+.botao{display:inline-block;padding:10px 18px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px}
+.botao.zap,.botao.pri{background:var(--grad);color:#fff}.botao.zap:hover,.botao.pri:hover{color:#fff;filter:brightness(1.08)}
+.botao.sec{border:2px solid var(--roxo);color:var(--roxo);background:#fff}
+@media (max-width:760px){.topo .faixa{gap:8px 12px}.menu{order:3;width:100%;margin:0 0 6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.menu a{white-space:nowrap;padding:6px 10px}.botao.zap{margin-left:auto;padding:8px 14px;font-size:14px}.marca small{display:none}}
+/* conteúdo */
+main{padding:28px 20px 56px}
+.trilha{font-size:14px;color:var(--suave);margin-bottom:10px}.trilha a{color:var(--suave)}
+.texto{max-width:760px}
+.t-pagina .texto,.t-ferramenta .texto{max-width:none}
+h1{font:800 clamp(30px,5vw,46px)/1.12 "Inter Display",Inter,sans-serif;color:var(--azul);margin:.2em 0 .5em;letter-spacing:-.5px}
+h2{font:700 26px/1.25 Inter,sans-serif;color:var(--roxo);margin:1.6em 0 .5em}
+h3{font:700 19px/1.3 Inter,sans-serif;margin:1.3em 0 .4em}
+.meta{color:var(--suave);font-size:14px;margin-top:-6px}
+blockquote{margin:1.2em 0;padding:14px 18px;border-left:5px solid var(--vinho);background:#fff;border-radius:0 12px 12px 0}
+blockquote p{margin:0}
+.tabela{overflow-x:auto;margin:1em 0;border:1px solid var(--linha);border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+th{background:var(--claro);color:var(--azul);font-weight:700}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.fontes{margin-top:2.4em;padding-top:1em;border-top:1px solid var(--linha);font-size:15px}.fontes h2{font-size:18px}
+/* blocos da página inicial */
+.hero{background:var(--grad);color:#fff;border-radius:24px;padding:clamp(28px,5vw,56px);margin:8px 0 28px;position:relative;overflow:hidden}
+.hero h1,.hero h2{color:#fff;font:800 clamp(28px,4.6vw,44px)/1.12 "Inter Display",Inter,sans-serif;margin:0 0 .4em;max-width:720px}
+.hero p{font-size:19px;max-width:640px;opacity:.95}
+.hero .botao.sec{border-color:#fff;color:var(--roxo)}
+.hero:after{content:"";position:absolute;right:-90px;top:-90px;width:320px;height:320px;border-radius:50%;border:60px solid rgba(255,255,255,.07)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:1em 0}
+.card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--linha);border-radius:16px;background:#fff;text-decoration:none;color:var(--tinta);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(60,66,123,.12);color:var(--tinta)}
+.card b{color:var(--azul);font-size:17px}.card span{font-size:15px;color:var(--suave)}.card small{font-size:13px;color:var(--suave)}
+.destaque{background:#fff;border:1px solid var(--linha);border-left:6px solid var(--ouro);border-radius:12px;padding:16px 20px;margin:1.2em 0}
+.socias{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.socia{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:18px}
+.socia .foto{width:88px;height:88px;border-radius:50%;background:var(--claro);display:grid;place-items:center;color:var(--roxo);font:800 30px "Inter Display",Inter,sans-serif;margin-bottom:10px}
+/* ferramentas */
+.calc{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:20px;margin:1em 0}
+.calc .campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.calc label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--suave)}
+.calc input,.calc select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff;color:var(--tinta)}
+.res-ok{background:#edf7f0;border:1px solid #b7dfc3;border-radius:12px;padding:12px 16px}
+.res-alerta{background:#fff6e6;border:1px solid #f0d59a;border-radius:12px;padding:12px 16px}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin:1em 0}
+.abas a{padding:7px 12px;border-radius:999px;border:1px solid var(--linha);background:#fff;text-decoration:none;font-weight:600;font-size:14px}
+/* rodapé */
+.rodape{background:#231c2b;color:#e9e3ee;padding:32px 0;font-size:15px}
+.rodape .faixa{display:grid;gap:14px}.rodape a{color:#fff}.rodape .aviso{font-size:13px;color:#b9adc4}
+@media print{.topo,.rodape,.botao{display:none}body{background:#fff}}
