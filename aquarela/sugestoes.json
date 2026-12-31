@@ -95,9 +95,18 @@
    "numero": "julho",
    "selo": "REFORMA TRIBUTÁRIA · SIMPLES",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
-    "mudou": false,
-    "oQueMudou": "O comunicado RFB/CGIBS de 24/12/2026 não trata do DAS de janeiro e fevereiro; diz só que o Simples sem opção pelo regime regular não precisa destacar CBS e IBS até 28/02/2027. A opção para o 2º semestre continua em março de 2027."
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
+    "mudou": true,
+    "oQueMudou": "Resolução CGSN nº 200/2026, aprovada em 28/12/2026: em janeiro e fevereiro de 2027 o Simples continua calculado com as tabelas de 2026; a cobrança de IBS e CBS no DAS fica para março. Continuam valendo desde janeiro o fim do regime de caixa e o sublimite único de R$ 3,6 milhões para ICMS e ISS.",
+    "titulo": "Simples Nacional: DAS com as tabelas de 2026 em janeiro e fevereiro; IBS e CBS a partir de março",
+    "vigencia": "jan e fev/2027 com as tabelas de 2026; IBS e CBS no DAS a partir de 01/03/2027",
+    "resumo": "Res. CGSN nº 200/2026 (28/12/2026), em cumprimento ao acordo homologado no STF: em jan e fev/2027 os optantes calculam e recolhem pelas tabelas de 2026. Ficam para março a cobrança de IBS e CBS e as regras de crédito, a ampliação do conceito de receita bruta, os novos períodos de receita acumulada e folha de 12 meses, a nova segregação de receitas e as alterações de IPI, PIS/Pasep e Cofins. Mantidos desde 01/01/2027: fim do regime de caixa, opção pelo Simples feita em 2026 e sublimite único de R$ 3,6 milhões para ICMS e ISS. Quem optou pelo regime regular de IBS/CBS não refaz a opção; os efeitos começam em 01/03/2027.",
+    "texto": "A sua empresa continua pagando tudo em uma guia só, o DAS. Em janeiro e fevereiro de 2027, o cálculo segue *igual ao de 2026*.\n\n## Janeiro e fevereiro de 2027\n- O DAS é calculado com as tabelas de 2026\n- IBS e CBS ainda não entram na guia\n\n## Março a junho de 2027\n- O IBS e a CBS passam a fazer parte do DAS\n- Tudo continua numa guia só\n\n## O que já vale em janeiro\n- Fim do regime de caixa: entra no cálculo o que foi faturado, mesmo sem ter recebido\n- Sublimite único de R$ 3,6 milhões para ICMS e ISS\n\n## Julho a dezembro de 2027\n- Nova chance de escolher a guia separada em *março de 2027*\n- A escolha vale pelo semestre inteiro\n\n! Vamos conversar com você até fevereiro para decidir juntos o que compensa a partir de julho.",
+    "gancho": "Seu DAS de janeiro e fevereiro *segue igual ao de 2026*",
+    "numero": "01/03",
+    "fonte1": "Receita Federal — Simples Nacional: mudanças na tributação decorrentes da Reforma Tributária ficam para março de 2027 (30/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027",
+    "fonte2": "Receita Federal — Comunicado conjunto RFB e Comitê Gestor do IBS (24/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs",
+    "conferir": "Texto oficial da Resolução CGSN nº 200/2026 ainda não localizado no DOU: conferir antes de enviar. Avisar à parte os clientes que usavam o regime de caixa."
    }
   },
   {
@@ -216,15 +225,15 @@
    "numero": "",
    "selo": "SIMPLES NACIONAL · 2027",
    "atualizacao": {
-    "verificadoEm": "2026-12-29T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": true,
-    "oQueMudou": "Comunicado conjunto RFB/CGIBS de 24/12/2026: empresas do Simples Nacional que não optaram pelo regime regular não precisam destacar CBS e IBS nos documentos fiscais até 28/02/2027; a cobrança começa em 01/03/2027.",
+    "oQueMudou": "Comunicado conjunto RFB/CGIBS de 24/12/2026: empresas do Simples Nacional que não optaram pelo regime regular não precisam destacar CBS e IBS nos documentos fiscais até 28/02/2027; a cobrança começa em 01/03/2027. E a Resolução CGSN nº 200/2026 (28/12/2026): em janeiro e fevereiro o DAS segue as tabelas de 2026; o fim do regime de caixa e o sublimite de R$ 3,6 milhões valem desde janeiro.",
     "vigencia": "cobrança e destaque obrigatório a partir de 01/03/2027",
     "resumo": "A cobrança de CBS e IBS começa em 01/03/2027 (acordo homologado no STF em 21/12/2026). Pelo comunicado conjunto RFB/CGIBS de 24/12/2026, as empresas do Simples Nacional não optantes pelo regime regular não precisam modificar seus procedimentos: não há obrigatoriedade de destacar CBS e IBS nos documentos fiscais até 28/02/2027. A NFS-e pelo Emissor Nacional é obrigatória para ME e EPP desde 01/11/2026.",
-    "texto": "Em 2027 o Simples Nacional continua, e o IBS e a CBS passam a fazer parte do regime a partir de *1º de março*.\n\n## Janeiro e fevereiro de 2027\n- Nada muda na nota fiscal de quem paga tudo no DAS\n- Não é obrigatório destacar IBS e CBS até 28/02/2027\n- A NFS-e já é emitida pelo Emissor Nacional desde 1º/11/2026\n\n## A partir de março de 2027\n- Começa a cobrança do IBS e da CBS\n- A nota passa a ter o destaque de IBS e CBS\n\n## Duas formas de pagar IBS e CBS\n- No DAS, como hoje: guia única, sem mudar a rotina\n- Fora do DAS (regime regular): gera crédito para clientes que são empresas\n\n! A próxima chance de escolher pagar fora do DAS é em março de 2027, para julho a dezembro.",
+    "texto": "Em 2027 o Simples Nacional continua, e o IBS e a CBS passam a fazer parte do regime a partir de *1º de março*.\n\n## Janeiro e fevereiro de 2027\n- O DAS é calculado com as tabelas de 2026\n- Nada muda na nota fiscal de quem paga tudo no DAS\n- Não é obrigatório destacar IBS e CBS até 28/02/2027\n- A NFS-e já é emitida pelo Emissor Nacional desde 1º/11/2026\n\n## O que já vale em janeiro\n- Fim do regime de caixa\n- Sublimite único de R$ 3,6 milhões para ICMS e ISS\n\n## A partir de março de 2027\n- Começa a cobrança do IBS e da CBS\n- A nota passa a ter o destaque de IBS e CBS\n\n## Duas formas de pagar IBS e CBS\n- No DAS, como hoje: guia única, sem mudar a rotina\n- Fora do DAS (regime regular): gera crédito para clientes que são empresas\n\n! A próxima chance de escolher pagar fora do DAS é em março de 2027, para julho a dezembro.",
     "gancho": "Sua nota fiscal *só muda em março*",
     "fonte1": "Receita Federal — Comunicado conjunto RFB e Comitê Gestor do IBS (24/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs",
-    "fonte2": "Ministério da Fazenda — Comitê Gestor do IBS e Receita Federal emitem comunicado conjunto sobre adiamento da Reforma Tributária — https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria",
+    "fonte2": "Receita Federal — Simples Nacional: mudanças na tributação decorrentes da Reforma Tributária ficam para março de 2027 (30/12/2026) — https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027",
     "conferir": "MEI: confirmar como IBS e CBS entram no DAS do MEI antes de enviar a esse público."
    }
   },
@@ -250,7 +259,7 @@
    "numero": "10%",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Nenhuma instrução normativa nova sobre o imposto mínimo foi localizada; a regra da Lei 15.270/2025 segue igual."
    }
@@ -277,7 +286,7 @@
    "numero": "R$ 5 mil",
    "selo": "JÁ VALE",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança na isenção até R$ 5 mil (Lei 15.270/2025). A Receita ainda não divulgou o limite de obrigatoriedade nem o calendário da declaração de 2027."
    }
@@ -338,7 +347,7 @@
    "numero": "",
    "selo": "NR-1",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem decisão nova em dezembro. As sanções ligadas aos riscos psicossociais foram suspensas pelo STF (liminar de 25/06/2026, referendada em agosto) durante a conciliação."
    }
@@ -421,7 +430,7 @@
    "numero": "",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (20/12/2026); sem norma nova."
    }
@@ -449,7 +458,7 @@
    "numero": "18/12",
    "selo": "PRAZO",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Prazo encerrado (18/12/2026); sem norma nova."
    }
@@ -477,7 +486,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem norma oficial nova. A Lei 15.371/2026 vale a partir de 01/01/2027; as fontes de mercado ainda divergem sobre a data da Tabela 03 do eSocial (01/12 ou 11/12/2026)."
    }
@@ -505,7 +514,7 @@
    "numero": "",
    "selo": "NOVIDADE",
    "atualizacao": {
-    "verificadoEm": "2026-12-30T06:45:00-03:00",
+    "verificadoEm": "2026-12-31T06:45:00-03:00",
     "mudou": false,
     "oQueMudou": "Sem mudança. A Fenacon e o CRC-MA confirmam a IN RFB 2.352/2026 (publicada no DOU de 04/12/2026); o texto oficial ainda não foi localizado."
    }
