@@ -16,7 +16,7 @@ No Simples Nacional os impostos são pagos numa guia só, o DAS. A alíquota dep
 
 ## Em 2027
 
-O DAS continua, e a parte que era de PIS e Cofins passa a se chamar CBS. Veja quanto fica na sua faixa na [tabela do Simples 2027](/ferramentas/tabela-simples-nacional-2027/).
+O DAS continua. Em janeiro e fevereiro, o cálculo segue as tabelas de 2026; a partir de março, a parte que era de PIS e Cofins passa a se chamar CBS. Veja quanto fica na sua faixa na [tabela do Simples 2027](/ferramentas/tabela-simples-nacional-2027/).
 
 ## Perguntas frequentes
 

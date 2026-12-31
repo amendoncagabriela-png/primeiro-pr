@@ -5,12 +5,13 @@ tipo: ferramenta
 slug: calculadora-simples-2027
 ordem: 80
 publicado: 2026-12-24
-atualizado: 2026-12-24
+atualizado: 2026-12-31
 scripts: js/calculadora.js
 fontes:
 - [Lei Complementar nº 214/2025, art. 41, art. 519 e Anexos XVIII a XXII](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm) (redação da LC 227/2026)
 - [Resolução do Senado Federal nº 61/2026](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html): CBS de referência de 10,5% em 2027
 - [AGU: cobrança a partir de 1º/03/2027](https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1)
+- [Receita Federal: Simples Nacional, mudanças da Reforma Tributária ficam para março de 2027 (Res. CGSN nº 200/2026)](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027)
 ---
 Compare, para o seu faturamento, o total a pagar com IBS e CBS dentro do DAS e por fora (regime regular), e quanto de crédito o seu cliente-empresa aproveita em cada caso. Nada do que você digitar é enviado ou gravado.
 
@@ -27,7 +28,7 @@ Compare, para o seu faturamento, o total a pagar com IBS e CBS dentro do DAS e p
 <div id="c-res" aria-live="polite"></div>
 </form>
 
-A cobrança da CBS e do IBS começa em **1º de março de 2027**, pelo acordo homologado no STF, que ainda vai a referendo do Plenário. No 1º semestre de 2027, quem não optou até outubro de 2026 fica com tudo dentro do DAS. A opção para o 2º semestre é em março de 2027.
+Em janeiro e fevereiro de 2027, o DAS continua calculado com as tabelas de 2026: a calculadora mostra a conta a partir de março. A cobrança da CBS e do IBS começa em **1º de março de 2027**, pelo acordo homologado no STF, que ainda vai a referendo do Plenário. No 1º semestre de 2027, quem não optou até outubro de 2026 fica com tudo dentro do DAS. A opção para o 2º semestre é em março de 2027.
 
 > A calculadora é uma estimativa. Não considera retenções, exportação, substituição tributária, ISS fixo, sublimite estadual nem regimes específicos. Para decidir, [fale com a gente](/contato/).
 

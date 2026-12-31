@@ -5,15 +5,18 @@ tipo: ferramenta
 slug: tabela-simples-nacional-2027
 ordem: 90
 publicado: 2026-12-24
-atualizado: 2026-12-24
+atualizado: 2026-12-31
 fontes:
 - [Lei Complementar nº 214/2025, art. 519 e Anexos XVIII a XXII](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm) (redação da LC 227/2026): tabelas do Simples para 2027 e 2028
 - [Resolução do Senado Federal nº 61/2026](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html): CBS de referência de 10,5% em 2027
 - [AGU: acordo homologado no STF adia o início da cobrança para 1º/03/2027](https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1)
+- [Receita Federal: Simples Nacional, mudanças da Reforma Tributária ficam para março de 2027 (Res. CGSN nº 200/2026)](https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027)
 ---
 Em 2027 e 2028 o DAS do Simples Nacional mantém praticamente as mesmas alíquotas: a parte que era de PIS e Cofins passa a se chamar **CBS**, e entra uma pequena parte de **IBS**. Só a 6ª faixa muda um pouco.
 
 Quem optar por pagar **IBS e CBS por fora do DAS** (regime regular) tira essa parte da guia e paga **CBS de 10,4% e IBS de 0,1%** sobre o faturamento, descontando o imposto das compras. A cobrança dos novos tributos começa em **1º de março de 2027**, pelo acordo homologado no STF em 21/12/2026, que ainda vai a referendo do Plenário.
+
+> Em janeiro e fevereiro de 2027, o DAS continua calculado com as tabelas de 2026 (Resolução CGSN nº 200/2026). As tabelas abaixo valem a partir de março.
 
 > As alíquotas efetivas abaixo estão calculadas no teto de cada faixa. Dentro da faixa, a efetiva é um pouco menor. Para o seu caso, use a [calculadora](/ferramentas/calculadora-simples-2027/).
 
@@ -110,7 +113,7 @@ Por fora do DAS, valem as reduções da LC 214/2025. Dentro do DAS, não:
 
 ### O DAS fica mais caro em 2027?
 
-Não. Até a 5ª faixa, a alíquota do DAS é a mesma de 2026. A diferença é só de nome: a parte de PIS e Cofins vira CBS, e entra uma pequena parte de IBS.
+Não. Em janeiro e fevereiro o DAS segue as tabelas de 2026, e a partir de março, até a 5ª faixa, a alíquota é a mesma de 2026. A diferença é só de nome: a parte de PIS e Cofins vira CBS, e entra uma pequena parte de IBS.
 
 ### Vale a pena pagar IBS e CBS por fora do DAS?
 

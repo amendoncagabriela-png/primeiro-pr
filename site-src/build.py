@@ -172,7 +172,7 @@ def pagina(m, todas, menu):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo_tag)}</title>
-<meta name="description" content="{html.escape(desc)}">
+<meta name="description" content="{html.escape(desc)}">{chr(10)+'<meta name="robots" content="noindex, nofollow">' if CFG.get("indexar") is False else ""}
 <link rel="canonical" href="{canon}">
 <meta property="og:type" content="{'article' if m['tipo'] == 'artigo' else 'website'}">
 <meta property="og:title" content="{html.escape(titulo)}">
@@ -233,7 +233,7 @@ def main():
     # sitemap e robots
     sm = "".join(f"<url><loc>{DOMINIO}/{u}</loc>{f'<lastmod>{d}</lastmod>' if d else ''}</url>" for u, d in urls)
     (SAIDA / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>\n', encoding="utf-8")
-    (SAIDA / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {DOMINIO}/sitemap.xml\n", encoding="utf-8")
+    (SAIDA / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if CFG.get("indexar") is False else f"User-agent: *\nAllow: /\n\nSitemap: {DOMINIO}/sitemap.xml\n", encoding="utf-8")
     (SAIDA / "404.html").write_text(pagina({"titulo": "Página não encontrada", "descricao": "", "tipo": "pagina", "slug": "404",
                                              "corpo": "Esta página não existe ou mudou de endereço. Veja os [artigos](/artigos/) ou [fale com a gente](/contato/)."}, todas, menu)
                                      .replace('href="../', 'href="/'), encoding="utf-8")

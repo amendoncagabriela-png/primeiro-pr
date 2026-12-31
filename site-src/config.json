@@ -7,5 +7,6 @@
  "telefone": "",
  "endereco": "",
  "crc": "CRC-SP 2SP041745",
- "data_site": "2026-12-24"
+ "data_site": "2026-12-24",
+ "indexar": false
 }
